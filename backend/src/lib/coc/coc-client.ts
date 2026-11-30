@@ -119,7 +119,8 @@ export const LEGEND_LEAGUE_ID = 29000022;
 
 /**
  * `GET /leagues/29000022/seasons`: the ended Legend League seasons, oldest first, paged
- * (`v2-2026-10-26T05:00:00Z`: seasons of four weeks, the id is their end).
+ * (`v2-2026-10-26T05:00:00Z`: ids on a grid of four weeks that a week of break does not move, so an id
+ * may come before the real end of its tournament).
  */
 export function fetchLegendSeasons(after?: string): Promise<unknown> {
   return cocGet(`/leagues/${LEGEND_LEAGUE_ID}/seasons?limit=200${after ? `&after=${encodeURIComponent(after)}` : ''}`);

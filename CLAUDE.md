@@ -286,8 +286,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Legend League seasons (`backend/src/modules/legends/`): tournaments of four weeks, ending on Monday at
   05:00 UTC, sometimes followed by a week of break. The one in progress starts at `currentLeagueSeasonId`
   (seconds) of the profile of a player in Legend League I (for the other leagues it is the weekly
-  tournament). `GET /leagues/29000022/seasons` lists the ended ones (`v2-<end>`), `/seasons/{id}?limit=10000` gives
-  the final world ranking (the first 10,000 stay in Legend League I). The country ranking
+  tournament). `GET /leagues/29000022/seasons` lists the ended ones (`v2-<date>`, on a four-week grid the break does not
+  move: the tournament ending 30 Nov 2026 is `v2-2026-11-23T05:00:00Z`; saved as `apiSeasonId`, while `seasonId` is
+  the real end), `/seasons/{id}?limit=10000` gives the final world ranking (the first 10,000 stay in Legend League I). The country ranking
   (`/locations/{id}/rankings/players`, top 200) is reset at the end, so the scheduler reads it 3 minutes
   before (`legendCheckAt`) and the country position is worked out from the final world positions.
 - CoC API gotchas: names come back in English only; `battlelog` is lowercase; season rankings need
