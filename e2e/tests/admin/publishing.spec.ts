@@ -33,7 +33,7 @@ test.describe('Publications', () => {
     // A setting shared by the whole stack: whatever happens, it goes back to what it was.
     const initial = await enabled(admin.api, KIND);
     try {
-      await page.goto('/admin/publishing?tab=announcements');
+      await page.goto('/admin/publishing?tab=announcements&view=settings');
       const form = settingsForm(page);
       const toggle = form.getByRole('switch', {
         name: t(`announcementsAdmin.kind.${KIND}`),
@@ -68,7 +68,7 @@ test.describe('Publications', () => {
     signIn,
   }) => {
     await signIn(await users.create({ admin: true }));
-    await page.goto('/admin/publishing?tab=announcements');
+    await page.goto('/admin/publishing?tab=announcements&view=settings');
     const kindName = t(`announcementsAdmin.kind.${KIND}`);
     // The focusable switch itself carries the name and the description (BUG-02, fixed).
     const toggle = settingsForm(page).getByRole('switch', { name: kindName, exact: true });

@@ -4,7 +4,17 @@ import { map, Observable } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import { noCache } from '../http/http-cache';
 import { LanguageCode } from '../i18n/languages';
-import { Announcement, AnnouncementSettings, BaseResult } from './backend-api.types';
+import { TableQuery } from '../../shared/components/table/table-filters';
+import { TablePage, tableQueryParams } from '../../shared/components/table/table-page';
+import {
+  Announcement,
+  AnnouncementDraftRow,
+  AnnouncementDraftsSummary,
+  AnnouncementHistoryRow,
+  AnnouncementHistorySummary,
+  AnnouncementSettings,
+  BaseResult,
+} from './backend-api.types';
 
 /**
  * Announcements of the Telegram channel (ADMIN role): drafts prepared by the backend when a month
@@ -17,10 +27,34 @@ export class AnnouncementsAdminService {
   private readonly http = inject(HttpClient);
   private readonly url = `${inject(APP_CONFIG).backendBaseUrl}/admin/announcements`;
 
-  /** The drafts, then the latest published or discarded. Always fresh: drafts follow the data. */
-  list(lang: LanguageCode): Observable<Announcement[]> {
+  /** A page of the drafts (and those being published), filtered and sorted by the backend. */
+  drafts(
+    query: TableQuery,
+  ): Observable<TablePage<AnnouncementDraftRow, AnnouncementDraftsSummary>> {
     return this.http
-      .get<BaseResult<Announcement[]>>(this.url, { params: { lang }, context: noCache() })
+      .get<BaseResult<TablePage<AnnouncementDraftRow, AnnouncementDraftsSummary>>>(this.url, {
+        params: tableQueryParams(query),
+        context: noCache(),
+      })
+      .pipe(map((response) => response.result!));
+  }
+
+  /** A whole announcement: caption (generated ones in `lang`) and pictures. Always fresh: drafts follow the data. */
+  get(id: string, lang: LanguageCode): Observable<Announcement> {
+    return this.http
+      .get<BaseResult<Announcement>>(`${this.url}/${id}`, { params: { lang }, context: noCache() })
+      .pipe(map((response) => response.result!));
+  }
+
+  /** A page of the announcements published or discarded, filtered and sorted by the backend. */
+  history(
+    query: TableQuery,
+  ): Observable<TablePage<AnnouncementHistoryRow, AnnouncementHistorySummary>> {
+    return this.http
+      .get<BaseResult<TablePage<AnnouncementHistoryRow, AnnouncementHistorySummary>>>(
+        `${this.url}/history`,
+        { params: tableQueryParams(query), context: noCache() },
+      )
       .pipe(map((response) => response.result!));
   }
 
@@ -50,6 +84,13 @@ export class AnnouncementsAdminService {
     return this.http
       .post<BaseResult<Announcement>>(`${this.url}/${id}/discard`, {}, { params: { lang } })
       .pipe(map((response) => response.result!));
+  }
+
+  /** Discards several drafts at once; answers the ids discarded (those no longer drafts are left out). */
+  discardMany(ids: readonly string[]): Observable<string[]> {
+    return this.http
+      .post<BaseResult<{ discarded: string[] }>>(`${this.url}/discard`, { ids })
+      .pipe(map((response) => response.result!.discarded));
   }
 
   /** Kinds of announcement that get drafts. */

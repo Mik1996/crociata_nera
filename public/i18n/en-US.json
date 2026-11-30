@@ -493,6 +493,7 @@
     "ANNOUNCEMENT_UPDATED": "Caption saved.",
     "ANNOUNCEMENT_PUBLISHED": "Announcement published in the Telegram channel.",
     "ANNOUNCEMENT_DISCARDED": "Announcement discarded.",
+    "ANNOUNCEMENTS_DISCARDED": "Drafts discarded: {{n}}.",
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Draft settings saved.",
     "CWL_SELECTION_CLOSED": "Selection closed: the announcement draft is ready.",
     "CWL_SELECTION_REOPENED": "Selection reopened.",
@@ -1482,7 +1483,6 @@
     },
     "drafts": "Drafts",
     "draftsNote": "The figures of a draft are kept up to date until you publish it.",
-    "noDrafts": "No drafts waiting: the next one comes when the month closes or with a new record.",
     "history": "Published and discarded",
     "preparedAt": "Prepared on {{date}}",
     "failed": "Publication failed: {{error}}",
@@ -1531,6 +1531,12 @@
         "title": "Discard the announcement?",
         "intro": "“{{title}}” will not be published. For a record, the next draft comes only with a better value.",
         "confirm": "Discard"
+      },
+      "discardMany": {
+        "title": "Discard {{n}} drafts?",
+        "confirm": "Discard ({{n}})",
+        "intro": "These drafts will not be published. For a record, the next draft will come only with a better value.",
+        "more": "and {{n}} more"
       }
     },
     "interrupted": "A publication of this announcement was interrupted: it may already be in the channel. Check Telegram before publishing it again.",
@@ -1548,6 +1554,31 @@
       "tie": "draw against {{opponent}}"
     },
     "raid": "Raid Weekend of {{day}}",
-    "lineup": "CWL line-up for {{month}}"
+    "lineup": "CWL line-up for {{month}}",
+    "views": {
+      "label": "Announcement views",
+      "drafts": "To decide",
+      "history": "History",
+      "settings": "Settings"
+    },
+    "ticked": "Selected: {{n}}",
+    "tick": "Select “{{title}}”",
+    "discardTicked": "Discard selected ({{n}})",
+    "needsCheck": "To check: the publication failed or was interrupted",
+    "columns": {
+      "kind": "Kind",
+      "clan": "Clan",
+      "title": "Announcement",
+      "state": "State",
+      "date": "Date",
+      "decidedBy": "Decided by",
+      "post": "Post",
+      "createdAt": "Prepared",
+      "attention": "Notes"
+    },
+    "untick": "Clear selection",
+    "tickPage": "Select the drafts of the page",
+    "titlePlaceholder": "Clan, player, opponent…",
+    "captionEdited": "Caption written by hand"
   }
 }

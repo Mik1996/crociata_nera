@@ -430,11 +430,12 @@ export interface AnnouncementSettings {
   kinds: { kind: AnnouncementKind; enabled: boolean }[];
 }
 
-/** An announcement for the Telegram announcements channel, prepared by the backend. */
-export interface Announcement {
-  id: string;
+/**
+ * What names an announcement (its title is written by the page, in its language): the drafts and
+ * the rows of the history share it.
+ */
+export interface AnnouncementSubject {
   kind: AnnouncementKind;
-  state: AnnouncementState;
   clanTag: string;
   clanName: string;
   /**
@@ -451,6 +452,12 @@ export interface Announcement {
   /** Wars: the opponent clan and the result. */
   opponentName: string | null;
   warResult: 'win' | 'lose' | 'tie' | null;
+}
+
+/** An announcement for the Telegram announcements channel, prepared by the backend. */
+export interface Announcement extends AnnouncementSubject {
+  id: string;
+  state: AnnouncementState;
   /** Caption of the post, `**text**` in bold. */
   caption: string;
   captionEdited: boolean;
@@ -467,4 +474,42 @@ export interface Announcement {
   language: LanguageCode;
   /** Link of the post in a public channel. */
   postUrl: string | null;
+}
+
+/** A draft waiting for a decision, as the list shows it (`GET /admin/announcements`). */
+export interface AnnouncementDraftRow extends AnnouncementSubject {
+  id: string;
+  state: 'draft' | 'publishing';
+  /** When the draft was prepared. */
+  createdAt: string;
+  captionEdited: boolean;
+  /** The last publication failed (the error comes with the whole announcement). */
+  failed: boolean;
+  /** A publication was interrupted: the post may already be in the channel. */
+  interrupted: boolean;
+}
+
+/** Options of the filters of the drafts, and how many wait (whatever the filters). */
+export interface AnnouncementDraftsSummary {
+  clans: { tag: string; name: string }[];
+  drafts: number;
+}
+
+/** An announcement published or discarded (`GET /admin/announcements/history`). */
+export interface AnnouncementHistoryRow extends AnnouncementSubject {
+  id: string;
+  state: 'published' | 'discarded';
+  /** When it was published, or discarded. */
+  date: string;
+  /** Language it was published in; `null` for a discarded one. */
+  language: LanguageCode | null;
+  /** Username of the administrator who decided; `null` when unknown. */
+  decidedBy: string | null;
+  /** Link of the post in a public channel. */
+  postUrl: string | null;
+}
+
+/** Options of the filters of the history: the clans met in it. */
+export interface AnnouncementHistorySummary {
+  clans: { tag: string; name: string }[];
 }

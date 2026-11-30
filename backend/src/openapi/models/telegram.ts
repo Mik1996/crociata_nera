@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { DECIDED_STATES, OPEN_STATES } from '@/modules/announcements/announcement.tables';
 import { ANNOUNCEMENT_KINDS, ANNOUNCEMENT_STATES } from '@/modules/announcements/announcement.model';
 import { ANNOUNCEMENT_LANGUAGES } from '@/modules/announcements/announcement-texts';
 import { TELEGRAM_CHAT_PURPOSES } from '@/modules/telegram/telegram-chat.model';
 import { dateTime, model, nullableDateTime } from './common';
+import { tablePageShape } from '../table';
 
 export const TelegramChat = model(
   'TelegramChat',
@@ -65,25 +67,33 @@ export const TelegramStatus = model(
   }),
 );
 
+/** Kind of an announcement. */
+const announcementKind = z
+  .enum(ANNOUNCEMENT_KINDS)
+  .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed.');
+
+/** Fields naming an announcement (its title is written by the page, in its language). */
+const announcementSubject = {
+  clanTag: z.string().describe('Clan of the Crusade the announcement is about.'),
+  clanName: z.string().describe('Name of the clan.'),
+  subject: z.string().describe('Period (`YYYY-MM`), record name (`perfectWars`, `warWinStreak`, `cwlLeague`, `localRank`, `localCapitalRank`, `capitalPoints`), player tag (promotions), war key (wars) or start of the weekend (Raid Weekends, ISO 8601).'),
+  value: z.number().nullable().describe('Records: the new value (league id for `cwlLeague`, position for the rankings); promotions: the league id; Legend seasons: the final trophies; otherwise `null`.'),
+  leagueName: z.string().nullable().describe('League reached, as the API names it (records `cwlLeague` and promotions); otherwise `null`.'),
+  playerName: z.string().nullable().describe('Promotions and Legend seasons: the player; otherwise `null`.'),
+  opponentName: z.string().nullable().describe('Wars: the opponent clan; otherwise `null`.'),
+  warResult: z.enum(['win', 'lose', 'tie']).nullable().describe('Wars: the result for the clan; otherwise `null`.'),
+};
+
 export const Announcement = model(
   'Announcement',
   'An announcement for the Telegram announcements channel: prepared by the backend, published or discarded by an administrator.',
   z.strictObject({
     id: z.string().describe('Announcement id.'),
-    kind: z
-      .enum(ANNOUNCEMENT_KINDS)
-      .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed.'),
+    kind: announcementKind,
     state: z
       .enum(ANNOUNCEMENT_STATES)
       .describe('`draft` (its figures follow the data until published), `publishing`, `published` (frozen) or `discarded`.'),
-    clanTag: z.string().describe('Clan of the Crusade the announcement is about.'),
-    clanName: z.string().describe('Name of the clan.'),
-    subject: z.string().describe('Period (`YYYY-MM`), record name (`perfectWars`, `warWinStreak`, `cwlLeague`, `localRank`, `localCapitalRank`, `capitalPoints`), player tag (promotions), war key (wars) or start of the weekend (Raid Weekends, ISO 8601).'),
-    value: z.number().nullable().describe('Records: the new value (league id for `cwlLeague`, position for the rankings); promotions: the league id; Legend seasons: the final trophies; otherwise `null`.'),
-    leagueName: z.string().nullable().describe('League reached, as the API names it (records `cwlLeague` and promotions); otherwise `null`.'),
-    playerName: z.string().nullable().describe('Promotions and Legend seasons: the player; otherwise `null`.'),
-    opponentName: z.string().nullable().describe('Wars: the opponent clan; otherwise `null`.'),
-    warResult: z.enum(['win', 'lose', 'tie']).nullable().describe('Wars: the result for the clan; otherwise `null`.'),
+    ...announcementSubject,
     caption: z.string().describe('Caption of the post (`**text**` is bold): the one written by an administrator, or the generated one.'),
     captionEdited: z.boolean().describe('The caption was written by an administrator.'),
     pages: z.number().int().describe('Pictures of the post (an album when more than one).'),
@@ -115,5 +125,74 @@ export const AnnouncementSettings = model(
         }),
       )
       .describe('Every kind, on by default.'),
+  }),
+);
+
+const clansSummary = z
+  .array(z.strictObject({ tag: z.string().describe('Clan tag.'), name: z.string().describe('Clan name.') }))
+  .describe('Clans met in the table (whatever the filters), by name: the options of the clan filter.');
+
+export const AnnouncementDraftRow = model(
+  'AnnouncementDraftRow',
+  'A draft of an announcement waiting for a decision (or being published), as the list of drafts shows it.',
+  z.strictObject({
+    id: z.string().describe('Announcement id.'),
+    kind: announcementKind,
+    state: z.enum(OPEN_STATES).describe('`draft` or `publishing`.'),
+    ...announcementSubject,
+    createdAt: dateTime('When the draft was prepared.'),
+    captionEdited: z.boolean().describe('The caption was written by an administrator.'),
+    failed: z.boolean().describe('The last publication failed (the error is in `GET /admin/announcements/{id}`).'),
+    interrupted: z.boolean().describe('A publication was interrupted: the post may already be in the channel.'),
+  }),
+);
+
+export const AnnouncementDraftsPage = model(
+  'AnnouncementDraftsPage',
+  'A page of the drafts of the announcements.',
+  z.strictObject({
+    ...tablePageShape(AnnouncementDraftRow, 'Drafts of the page.'),
+    summary: z
+      .strictObject({
+        clans: clansSummary,
+        drafts: z.number().int().min(0).describe('Drafts waiting for a decision, whatever the filters.'),
+      })
+      .describe('Options of the filters and count of the drafts.'),
+  }),
+);
+
+export const AnnouncementHistoryRow = model(
+  'AnnouncementHistoryRow',
+  'An announcement published or discarded, in the history of the administration.',
+  z.strictObject({
+    id: z.string().describe('Announcement id.'),
+    kind: announcementKind,
+    state: z.enum(DECIDED_STATES).describe('`published` or `discarded`.'),
+    ...announcementSubject,
+    date: dateTime('When it was published, or discarded.'),
+    language: z.enum(ANNOUNCEMENT_LANGUAGES).nullable().describe('Language it was published in; `null` for a discarded one.'),
+    decidedBy: z.string().nullable().describe('Username of the administrator who published or discarded it; `null` when unknown.'),
+    postUrl: z.string().nullable().describe('Link of the post in a public channel; `null` otherwise.'),
+  }),
+);
+
+export const AnnouncementHistoryPage = model(
+  'AnnouncementHistoryPage',
+  'A page of the announcements published or discarded.',
+  z.strictObject({
+    ...tablePageShape(AnnouncementHistoryRow, 'Announcements of the page.'),
+    summary: z
+      .strictObject({
+        clans: clansSummary,
+      })
+      .describe('Options of the filters.'),
+  }),
+);
+
+export const AnnouncementsDiscarded = model(
+  'AnnouncementsDiscarded',
+  'Drafts discarded together.',
+  z.strictObject({
+    discarded: z.array(z.string()).describe('Ids discarded (those no longer drafts are left out).'),
   }),
 );

@@ -64,7 +64,7 @@
         }
         @case ('announcements') {
           <crn-announcement-channel />
-          <crn-telegram-announcements />
+          <crn-telegram-announcements [view]="view()" />
         }
         @default {
           <crn-load-state

@@ -25,7 +25,8 @@
  * Path parameters in `{}` are filled by the matrix with real values of the stack (see `PARAMS`).
  */
 
-export type Access = 'public' | 'user' | 'clan' | 'leader' | 'chief' | 'admin' | 'cron' | 'telegram';
+export type Access =
+  'public' | 'user' | 'clan' | 'leader' | 'chief' | 'admin' | 'cron' | 'telegram';
 
 export interface Probe {
   /** Path to call instead of the operation's (e.g. an id that does not exist). */
@@ -199,8 +200,14 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   },
   'POST /admin/telegram/sync': { access: 'admin', probe: TELEGRAM_OFF },
   'GET /admin/announcements': { access: 'admin', probe: ok },
+  'GET /admin/announcements/history': { access: 'admin', probe: ok },
+  'POST /admin/announcements/discard': { access: 'admin', probe: invalid() },
   'GET /admin/announcements/settings': { access: 'admin', probe: ok },
   'PUT /admin/announcements/settings': { access: 'admin', probe: invalid() },
+  'GET /admin/announcements/{id}': {
+    access: 'admin',
+    probe: { path: `/admin/announcements/${NO_ID}`, status: 404 },
+  },
   'PATCH /admin/announcements/{id}': {
     access: 'admin',
     probe: { path: `/admin/announcements/${NO_ID}`, body: INVALID_BODY, status: 400 },

@@ -18,18 +18,12 @@ import { announcementLink } from './announcement-link';
 import { AnnouncementLanguage, announcementTexts, DEFAULT_ANNOUNCEMENT_LANGUAGE } from './announcement-texts';
 import { announcementSvgs, renderAnnouncementImage, renderAnnouncementImages } from './image/announcement-image';
 
-/** Announcements already published or discarded listed after the drafts. */
-const RECENT_DECIDED = 30;
-
-/** An announcement as the administration shows it. */
-export interface AnnouncementView {
-  id: string;
-  kind: AnnouncementKind;
-  state: AnnouncementState;
-  clanTag: string;
+/**
+ * What the administration needs to name an announcement (its title is written by the page, in its
+ * language): the clan and the figures that tell it apart.
+ */
+export interface AnnouncementSubject {
   clanName: string;
-  /** Period (`2026-11`) or record name (`warWinStreak`). */
-  subject: string;
   /** Records: the new value (league id for `cwlLeague`); promotions: the league id; Legend seasons: the trophies. */
   value: number | null;
   /** League reached (English, as the API writes it): records `cwlLeague` and promotions. */
@@ -39,6 +33,16 @@ export interface AnnouncementView {
   /** Wars: the opponent and the result. */
   opponentName: string | null;
   warResult: 'win' | 'lose' | 'tie' | null;
+}
+
+/** An announcement as the administration shows it. */
+export interface AnnouncementView extends AnnouncementSubject {
+  id: string;
+  kind: AnnouncementKind;
+  state: AnnouncementState;
+  clanTag: string;
+  /** Period (`2026-11`) or record name (`warWinStreak`). */
+  subject: string;
   /**
    * Caption that goes with the pictures (`**text**` is bold): the one written by an administrator,
    * or the generated one in the language asked.
@@ -60,18 +64,9 @@ export interface AnnouncementView {
   postUrl: string | null;
 }
 
-/** The drafts (newest first), then the latest announcements published or discarded. */
-export async function listAnnouncements(language: AnnouncementLanguage): Promise<AnnouncementView[]> {
-  const [drafts, decided] = await Promise.all([
-    AnnouncementModel.find({ state: { $in: [AnnouncementState.DRAFT, AnnouncementState.PUBLISHING] } }).sort({ createdAt: -1 }),
-    AnnouncementModel.find({ state: { $in: [AnnouncementState.PUBLISHED, AnnouncementState.DISCARDED] } })
-      .sort({ updatedAt: -1 })
-      .limit(RECENT_DECIDED),
-  ]);
-  const usernames = new Map(
-    (await TelegramChatModel.find({ username: { $ne: null } }).select('chatId username').lean()).map((c) => [c.chatId, c.username!]),
-  );
-  return Promise.all([...drafts, ...decided].map((doc) => toView(doc, usernames, language)));
+/** A whole announcement (caption, pictures), as the administration opens it. */
+export async function getAnnouncement(id: string, language: AnnouncementLanguage): Promise<AnnouncementView> {
+  return viewOf(await findAnnouncement(id), language);
 }
 
 /** How many drafts wait for an administrator (the badges of the menu). */
@@ -85,18 +80,10 @@ function languageOf(doc: Pick<Announcement, 'state' | 'language'>, asked: Announ
   return (doc.language as AnnouncementLanguage | null) ?? DEFAULT_ANNOUNCEMENT_LANGUAGE;
 }
 
-async function toView(doc: AnnouncementDocument, usernames: Map<number, string>, asked: AnnouncementLanguage): Promise<AnnouncementView> {
-  const data = doc.data as AnnouncementData;
-  const language = languageOf(doc, asked);
-  const username = doc.chatId != null ? usernames.get(doc.chatId) : undefined;
-  const firstMessage = doc.messageIds[0];
+/** The fields naming an announcement, from its figures. */
+export function subjectFields(data: AnnouncementData): AnnouncementSubject {
   return {
-    id: doc._id.toString(),
-    kind: doc.kind as AnnouncementKind,
-    state: doc.state as AnnouncementState,
-    clanTag: doc.clanTag,
     clanName: data.clanName,
-    subject: doc.subject,
     value:
       data.kind === 'record'
         ? data.value
@@ -110,6 +97,33 @@ async function toView(doc: AnnouncementDocument, usernames: Map<number, string>,
     playerName: data.kind === 'promotion' || data.kind === 'legendSeason' ? data.playerName : null,
     opponentName: data.kind === 'war' ? data.opponent.name : null,
     warResult: data.kind === 'war' ? data.result : null,
+  };
+}
+
+/** Link of a published post in a public channel (`@username`); `null` otherwise. */
+export function postUrlOf(doc: Pick<Announcement, 'chatId' | 'messageIds'>, usernames: Map<number, string>): string | null {
+  const username = doc.chatId != null ? usernames.get(doc.chatId) : undefined;
+  const firstMessage = doc.messageIds[0];
+  return username && firstMessage ? `https://t.me/${username}/${firstMessage}` : null;
+}
+
+/** `@username` of the public chats, by chat id. */
+export async function chatUsernames(): Promise<Map<number, string>> {
+  return new Map(
+    (await TelegramChatModel.find({ username: { $ne: null } }).select('chatId username').lean()).map((c) => [c.chatId, c.username!]),
+  );
+}
+
+async function toView(doc: AnnouncementDocument, usernames: Map<number, string>, asked: AnnouncementLanguage): Promise<AnnouncementView> {
+  const data = doc.data as AnnouncementData;
+  const language = languageOf(doc, asked);
+  return {
+    id: doc._id.toString(),
+    kind: doc.kind as AnnouncementKind,
+    state: doc.state as AnnouncementState,
+    clanTag: doc.clanTag,
+    subject: doc.subject,
+    ...subjectFields(data),
     caption: captionOf(doc, language),
     captionEdited: doc.caption !== null,
     pages: doc.messageIds.length || (await announcementSvgs(data, language)).length,
@@ -119,7 +133,7 @@ async function toView(doc: AnnouncementDocument, usernames: Map<number, string>,
     updatedAt: doc.updatedAt.toISOString(),
     publishedAt: doc.publishedAt?.toISOString() ?? null,
     language,
-    postUrl: username && firstMessage ? `https://t.me/${username}/${firstMessage}` : null,
+    postUrl: postUrlOf(doc, usernames),
   };
 }
 
@@ -169,17 +183,39 @@ export async function announcementImage(id: string, page: number, language: Anno
   return image;
 }
 
-/** Drops a draft: it is not published (a record announcement then waits for a better value). */
-export async function discardAnnouncement(id: string, userId: string, language: AnnouncementLanguage): Promise<AnnouncementView> {
-  const doc = await findDraft(id);
+/**
+ * Discards an announcement if it is still a draft (a record announcement then waits for a better
+ * value); `null` when it is no longer one (published or discarded meanwhile).
+ */
+async function discardDraft(id: unknown, userId: string): Promise<AnnouncementDocument | null> {
   const updated = await AnnouncementModel.findOneAndUpdate(
-    { _id: doc._id, state: AnnouncementState.DRAFT },
+    { _id: id, state: AnnouncementState.DRAFT },
     { $set: { state: AnnouncementState.DISCARDED, decidedBy: userId, error: null, interrupted: false } },
     { returnDocument: 'after' },
   );
+  if (updated?.kind === AnnouncementKind.RECORD) await settleRecord(updated.data as RecordData);
+  return updated;
+}
+
+/** Drops a draft: it is not published (a record announcement then waits for a better value). */
+export async function discardAnnouncement(id: string, userId: string, language: AnnouncementLanguage): Promise<AnnouncementView> {
+  const doc = await findDraft(id);
+  const updated = await discardDraft(doc._id, userId);
   if (!updated) throwException(409, MessageKey.ANNOUNCEMENT_NOT_DRAFT);
-  if (updated.kind === AnnouncementKind.RECORD) await settleRecord(updated.data as RecordData);
   return viewOf(updated, language);
+}
+
+/**
+ * Drops several drafts at once (those piling up unwanted, e.g. wars): the ids still drafts are
+ * discarded, the others (unknown, published or discarded meanwhile) are left out. Returns the ids
+ * discarded.
+ */
+export async function discardAnnouncements(ids: string[], userId: string): Promise<string[]> {
+  const discarded: string[] = [];
+  for (const id of new Set(ids)) {
+    if (isValidObjectId(id) && (await discardDraft(id, userId))) discarded.push(id);
+  }
+  return discarded;
 }
 
 /**

@@ -40,3 +40,14 @@ export const updateAnnouncementSettingsSchema = z.object({
     )
     .min(1, { error: MessageKey.INVALID_FIELD }),
 });
+
+/** Most drafts discarded in one request. */
+export const MAX_DISCARDED_AT_ONCE = 100;
+
+/** Drafts to discard together. */
+export const discardAnnouncementsSchema = z.object({
+  ids: z
+    .array(z.string({ error: MessageKey.INVALID_FIELD }).max(64, { error: MessageKey.INVALID_FIELD }), { error: MessageKey.INVALID_FIELD })
+    .min(1, { error: MessageKey.INVALID_FIELD })
+    .max(MAX_DISCARDED_AT_ONCE, { error: MessageKey.INVALID_FIELD }),
+});

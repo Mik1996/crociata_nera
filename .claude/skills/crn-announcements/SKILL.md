@@ -31,14 +31,15 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 |---|---|
 | Data shape per kind (`MonthData`, `CwlData`, … `LineupData`) | `announcement-data.ts` |
 | When a draft is created/updated/removed | `announcement-drafts.service.ts` |
-| Publish/discard, records settling | `announcements.service.ts` |
+| Drafts list, publish/discard (one or several), records settling | `announcements.service.ts` |
+| Tables of drafts and history (server tables, light rows) | `announcement.tables.ts` (`GET /admin/announcements`, `GET /admin/announcements/history`); a whole one: `GET /admin/announcements/{id}` |
 | Caption (switch on `data.kind`), hashtags | `announcement-caption.ts` |
 | Words in it/en/es (captions, picture labels, hashtags) | `announcement-texts.ts` |
 | Link to the site page (`/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; sister clans `/`) | `announcement-link.ts` |
 | Picture (SVG → PNG/JPEG) | `image/announcement-image.ts`, theme `image/announcement-theme.ts` (equal to `--cn-pdf-*`, checked by `test/announcement-theme.test.ts`), text as paths `image/svg-text.ts`, promotions `image/promotion-look.ts` |
 | OpenAPI models | `backend/src/openapi/models/telegram.ts` |
 | Frontend types / service | `src/app/core/backend/backend-api.types.ts`, `core/backend/announcements-admin.service.ts` |
-| Admin UI | `telegram-announcements.*`, `announcement-kinds.ts` (icon per kind), `announcement-settings-form.*`, `announcement-images.ts` |
+| Admin UI | `telegram-announcements.*` (views `?view=drafts|history|settings`), `announcement-drafts.*` (`<crn-table>` of drafts, bulk discard), `announcement-draft-dialog.*` (pictures, caption, publish/discard), `announcement-history.*` (`<crn-table>`), `announcement-settings-form.*`, `announcement-title.ts` (title per kind), `announcement-kinds.ts` (icon per kind), `announcement-images.ts` |
 | UI texts (kind names, descriptions, history lines) | `public/i18n/*.json` (search an existing kind, e.g. `legendSeason`) |
 
 ## Adding a kind (checklist)
@@ -54,7 +55,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 5. OpenAPI enum/model follows automatically from `ANNOUNCEMENT_KINDS` where used; check
    `openapi/models/telegram.ts` for per-kind data.
 6. Frontend: kind in the `backend-api.types.ts` union, icon in `announcement-kinds.ts` (icon must exist,
-   see `crn-frontend-ui`), texts in `public/i18n/*.json`, any per-kind detail in `telegram-announcements.ts`.
+   see `crn-frontend-ui`), texts in `public/i18n/*.json`, the title case in `announcement-title.ts`.
 7. Tests in `backend/test/announcements.test.ts`: created once, not before the baseline, switched off →
    none, caption ends with hashtags in each language, link; frontend spec if the UI changed.
 8. Update `CLAUDE.md` (the kinds list) and README "Telegram" if behaviour visible to admins changed.

@@ -1,0 +1,104 @@
+<h2 mat-dialog-title class="head">
+  @if (a(); as a) {
+    <crn-icon class="head__icon" [name]="kindIcons[a.kind]" />
+    <span class="head__text">
+      <span class="head__title">{{ title() }}</span>
+      <span class="head__meta">
+        <crn-tag>{{ 'announcementsAdmin.kind.' + a.kind | translate }}</crn-tag>
+        <crn-tag [tone]="stateTones[a.state]">{{
+          'announcementsAdmin.state.' + a.state | translate
+        }}</crn-tag>
+        <span class="cn-muted">{{
+          'announcementsAdmin.preparedAt'
+            | translate: { date: (a.createdAt | localDate: 'dateTime') }
+        }}</span>
+      </span>
+    </span>
+  } @else {
+    {{ 'announcementsAdmin.drafts' | translate }}
+  }
+</h2>
+
+<mat-dialog-content class="content">
+  <crn-load-state
+    [loading]="announcement.isLoading() && !a()"
+    [error]="announcement.error()"
+    [empty]="false"
+    (retry)="announcement.reload()"
+  >
+    @if (a(); as a) {
+      @if (a.interrupted) {
+        <crn-alert tone="warning">
+          <p>{{ 'announcementsAdmin.interrupted' | translate }}</p>
+        </crn-alert>
+      }
+      @if (a.error) {
+        <crn-alert tone="error">
+          <p>{{ 'announcementsAdmin.failed' | translate: { error: a.error } }}</p>
+        </crn-alert>
+      }
+
+      <div class="body">
+        <crn-announcement-images [announcement]="a" />
+
+        <mat-form-field appearance="outline" class="caption" subscriptSizing="dynamic">
+          <mat-label>{{ 'announcementsAdmin.caption' | translate }}</mat-label>
+          <textarea
+            matInput
+            rows="8"
+            [value]="caption()"
+            [disabled]="a.state !== 'draft'"
+            (input)="write($any($event.target).value)"
+          ></textarea>
+          <mat-hint>{{ 'announcementsAdmin.captionHint' | translate }}</mat-hint>
+          <mat-hint align="end" [class.too-long]="tooLong()">{{ length() }} / {{ limit }}</mat-hint>
+        </mat-form-field>
+      </div>
+
+      @if (feedback(); as f) {
+        <crn-alert [tone]="f.kind">
+          @for (m of f.messages; track $index) {
+            <p>{{ m.key | translate: m.params }}</p>
+          }
+        </crn-alert>
+      }
+    }
+  </crn-load-state>
+</mat-dialog-content>
+
+<mat-dialog-actions class="actions">
+  <button mat-button type="button" mat-dialog-close>{{ 'common.close' | translate }}</button>
+  @if (a(); as a) {
+    <span class="actions__spacer"></span>
+    @if (edited()) {
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="saving() || tooLong() || !caption().trim()"
+        (click)="saveCaption()"
+      >
+        <crn-icon matButtonIcon name="check" />
+        {{ 'announcementsAdmin.saveCaption' | translate }}
+      </button>
+    } @else if (a.captionEdited) {
+      <button mat-stroked-button type="button" [disabled]="saving()" (click)="saveCaption(true)">
+        <crn-icon matButtonIcon name="refresh" />
+        {{ 'announcementsAdmin.resetCaption' | translate }}
+      </button>
+    }
+    <button
+      mat-button
+      type="button"
+      class="actions__discard"
+      [disabled]="!open()"
+      (click)="decide('discard')"
+    >
+      <crn-icon matButtonIcon name="delete" />
+      {{ 'announcementsAdmin.discard' | translate }}
+    </button>
+    <button mat-flat-button type="button" [disabled]="!open()" (click)="decide('publish')">
+      <crn-icon matButtonIcon name="send" />
+      {{ 'announcementsAdmin.publish' | translate }}
+    </button>
+  }
+</mat-dialog-actions>

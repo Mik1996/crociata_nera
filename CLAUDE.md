@@ -252,7 +252,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   season in Legend League I among the first 10,000 of the world, from `modules/legends/`; every ended war and
   every Raid Weekend once its commendations are awarded, only those ended after the kinds were added,
   `AnnouncementBaselines.kindsSince`; opponent badges read from `api-assets.clashofclans.com` only), published or
-  discarded by administrators in the Announcements tab of `/admin/publishing` (site only, no Telegram buttons),
+  discarded by administrators in the Announcements tab of `/admin/publishing` (site only, no Telegram buttons;
+  views `?view=`: drafts and history as backend tables, a draft opened in a dialog, bulk discard, settings),
   where a switch per kind turns its drafts on or off (`AnnouncementSettings`, `announcement-settings.service.ts`:
   what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). Captions and
   pictures come in the language of the page (`?lang=`, words in `announcement-texts.ts` for it/en/es) and

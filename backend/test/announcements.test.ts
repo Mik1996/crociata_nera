@@ -1,9 +1,11 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as discard } from '@/app/api/v1/admin/announcements/[id]/discard/route';
+import { POST as discardMany } from '@/app/api/v1/admin/announcements/discard/route';
+import { GET as getHistory } from '@/app/api/v1/admin/announcements/history/route';
 import { GET as getImage } from '@/app/api/v1/admin/announcements/[id]/images/[page]/route';
 import { POST as publish } from '@/app/api/v1/admin/announcements/[id]/publish/route';
-import { PATCH as updateAnnouncement } from '@/app/api/v1/admin/announcements/[id]/route';
+import { GET as getAnnouncement, PATCH as updateAnnouncement } from '@/app/api/v1/admin/announcements/[id]/route';
 import { GET as listAnnouncements } from '@/app/api/v1/admin/announcements/route';
 import { GET as getSettings, PUT as putSettings } from '@/app/api/v1/admin/announcements/settings/route';
 import { updateAnnouncementSettings } from '@/modules/announcements/announcement-settings.service';
@@ -807,6 +809,22 @@ describe('administration', () => {
     return (await AnnouncementModel.findOne({ key: `month:2026-11@${MAIN}` }))!._id.toString();
   }
 
+  /** The draft of {@link draft}, copied for the other clans of the Crusade: three drafts. */
+  async function drafts() {
+    const id = await draft();
+    const main = (await AnnouncementModel.findById(id).lean())!;
+    for (const [clanTag, clanName] of [[RED, 'Crociata Rossa'], [GOLD, "Crociata d'Oro"]] as const) {
+      await AnnouncementModel.create({
+        key: `month:2026-11@${clanTag}`,
+        kind: main.kind,
+        clanTag,
+        subject: main.subject,
+        data: { ...(main.data as object), clanTag, clanName },
+      });
+    }
+    return (await AnnouncementModel.find({ state: 'draft' }).sort({ _id: 1 })).map((d) => d._id.toString());
+  }
+
   async function announcementsChannel(canPost = true) {
     await TelegramChatModel.create({
       chatId: ANNOUNCEMENTS_CHANNEL,
@@ -823,14 +841,33 @@ describe('administration', () => {
     expect((await call(listAnnouncements, { token: await memberToken() })).status).toBe(403);
   });
 
-  it('lists the drafts with their caption and pictures', async () => {
-    await draft();
-    const res = await call(listAnnouncements, { token: await adminToken() });
+  it('lists the drafts as light rows, and gives a whole one with its caption and pictures', async () => {
+    const id = await draft();
+    const admin = await adminToken();
+    const res = await call(listAnnouncements, { token: admin });
     expect(res.status).toBe(200);
-    expect(res.body.result).toEqual([
-      expect.objectContaining({ kind: 'month', state: 'draft', subject: '2026-11', clanName: 'Crociata Nera', pages: 2, captionEdited: false }),
+    expect(res.body.result).toMatchObject({ total: 1, page: 1, limit: null, summary: { drafts: 1, clans: [{ tag: MAIN, name: 'Crociata Nera' }] } });
+    expect(res.body.result.items).toEqual([
+      { id, kind: 'month', state: 'draft', clanTag: MAIN, clanName: 'Crociata Nera', subject: '2026-11', value: null, leagueName: null, playerName: null, opponentName: null, warResult: null, createdAt: expect.any(String), captionEdited: false, failed: false, interrupted: false },
     ]);
-    expect(res.body.result[0].caption).toContain('**Crociata Nera · Novembre 2026**');
+
+    const one = await call(getAnnouncement, { token: admin, params: { id } });
+    expect(one.status).toBe(200);
+    expect(one.body.result).toMatchObject({ id, pages: 2, captionEdited: false });
+    expect(one.body.result.caption).toContain('**Crociata Nera · Novembre 2026**');
+    expect((await call(getAnnouncement, { token: admin, params: { id: 'nope' } })).status).toBe(404);
+  });
+
+  it('filters, sorts and pages the drafts', async () => {
+    const id = await draft();
+    const admin = await adminToken();
+    const path = (query: string) => `/api/v1/admin/announcements${query}`;
+    expect((await call(listAnnouncements, { token: admin, path: path('?kind=war') })).body.result.total).toBe(0);
+    expect((await call(listAnnouncements, { token: admin, path: path('?title=nera&limit=1&page=1') })).body.result.items[0].id).toBe(id);
+    await AnnouncementModel.updateOne({ _id: id }, { $set: { error: 'Bad Request' } });
+    const attention = await call(listAnnouncements, { token: admin, path: path('?attention=true') });
+    expect(attention.body.result.items).toEqual([expect.objectContaining({ id, failed: true })]);
+    expect((await call(listAnnouncements, { token: admin, path: path('?sort=nope') })).status).toBe(400);
   });
 
   it('changes the caption of a draft, and goes back to the generated one', async () => {
@@ -939,7 +976,7 @@ describe('administration', () => {
     );
     await syncAnnouncementDrafts(new Date('2026-12-01T05:11:00Z'));
     const res = await call(listAnnouncements, { token: await adminToken() });
-    expect(res.body.result[0]).toMatchObject({ state: 'draft', interrupted: true });
+    expect(res.body.result.items[0]).toMatchObject({ state: 'draft', interrupted: true });
   });
 
   it('writes the captions in the language asked, and publishes in it; a published one keeps its language', async () => {
@@ -947,13 +984,14 @@ describe('administration', () => {
     const id = await draft();
     await announcementsChannel();
     const admin = await adminToken();
-    const path = (lang: string) => `/api/v1/admin/announcements?lang=${lang}`;
+    const path = (lang: string) => `/api/v1/admin/announcements/${id}?lang=${lang}`;
+    const open = (lang: string) => call(getAnnouncement, { token: admin, params: { id }, path: path(lang) });
 
-    const english = await call(listAnnouncements, { token: admin, path: path('en-US') });
-    expect(english.body.result[0]).toMatchObject({ language: 'en-US' });
-    expect(english.body.result[0].caption).toContain('**Crociata Nera · November 2026**');
-    expect(english.body.result[0].caption).toContain('Commendations');
-    const wrong = await call(listAnnouncements, { token: admin, path: path('fr-FR') });
+    const english = await open('en-US');
+    expect(english.body.result).toMatchObject({ language: 'en-US' });
+    expect(english.body.result.caption).toContain('**Crociata Nera · November 2026**');
+    expect(english.body.result.caption).toContain('Commendations');
+    const wrong = await open('fr-FR');
     expect(wrong.status).toBe(400);
 
     const published = await call(publish, { token: admin, params: { id }, path: `/api/v1/admin/announcements/${id}/publish?lang=es-ES` });
@@ -962,9 +1000,14 @@ describe('administration', () => {
     expect(media[0]!.caption).toContain('Noviembre de 2026');
     expect(media[0]!.caption).toContain('Encomios');
 
-    const later = await call(listAnnouncements, { token: admin, path: path('it-IT') });
-    expect(later.body.result[0]).toMatchObject({ state: 'published', language: 'es-ES' });
-    expect(later.body.result[0].caption).toContain('Noviembre de 2026');
+    const later = await open('it-IT');
+    expect(later.body.result).toMatchObject({ state: 'published', language: 'es-ES' });
+    expect(later.body.result.caption).toContain('Noviembre de 2026');
+    expect((await call(listAnnouncements, { token: admin })).body.result.total).toBe(0);
+    const history = await call(getHistory, { token: admin, path: '/api/v1/admin/announcements/history?state=published' });
+    expect(history.body.result.items).toEqual([
+      expect.objectContaining({ id, state: 'published', language: 'es-ES', decidedBy: 'boss', postUrl: 'https://t.me/crociata_annunci/7' }),
+    ]);
   }, 30_000);
 
   it('names the leagues in the language asked', () => {
@@ -989,5 +1032,55 @@ describe('administration', () => {
     expect(res.status).toBe(200);
     expect(res.body.result.state).toBe('discarded');
     expect((await call(discard, { token: admin, params: { id } })).status).toBe(409);
+  });
+
+  it('discards several drafts at once, leaving out those no longer drafts', async () => {
+    const ids = await drafts();
+    const admin = await adminToken();
+    await call(discard, { token: admin, params: { id: ids[0]! } });
+
+    const res = await call(discardMany, { token: admin, body: { ids: [...ids, ids[1], 'nope', '6740a1b2c3d4e5f6a7b8c9d0'] } });
+    expect(res.status).toBe(200);
+    expect(res.body.result.discarded).toEqual(ids.slice(1));
+    expect(res.body.messages).toEqual([{ key: 'SUCCESS.ANNOUNCEMENTS_DISCARDED', params: { n: ids.length - 1 } }]);
+    expect(await AnnouncementModel.countDocuments({ state: 'draft' })).toBe(0);
+
+    expect((await call(discardMany, { token: admin, body: { ids: [] } })).status).toBe(400);
+    expect((await call(discardMany, { token: await memberToken(), body: { ids } })).status).toBe(403);
+  });
+
+  it('lists the history apart from the drafts: filtered, sorted and paged, without pictures', async () => {
+    await drafts();
+    const admin = await adminToken();
+    const all3 = await AnnouncementModel.find({ state: 'draft' }).sort({ _id: 1 });
+    const [main] = all3.filter((d) => d.clanTag === MAIN);
+    const others = all3.filter((d) => d.clanTag !== MAIN);
+    await call(discard, { token: admin, params: { id: main!._id.toString() } });
+    for (const doc of others) await AnnouncementModel.updateOne({ _id: doc._id }, { $set: { state: 'discarded', decidedBy: 'gone' } });
+
+    expect((await call(listAnnouncements, { token: admin })).body.result).toMatchObject({ total: 0, summary: { drafts: 0, clans: [] } });
+
+    const path = (query = '') => `/api/v1/admin/announcements/history${query}`;
+    const all = await call(getHistory, { token: admin, path: path() });
+    expect(all.status).toBe(200);
+    expect(all.body.result.total).toBe(3);
+    expect(all.body.result.limit).toBeNull();
+    expect(all.body.result.summary.clans.map((c: { tag: string }) => c.tag)).toEqual(expect.arrayContaining([MAIN, ...others.map((d) => d.clanTag)]));
+    expect(all.body.result.items[0]).toMatchObject({ kind: 'month', state: 'discarded', subject: '2026-11', language: null, postUrl: null });
+
+    const mine = await call(getHistory, { token: admin, path: path(`?clan=${encodeURIComponent(MAIN)}`) });
+    expect(mine.body.result.items).toEqual([expect.objectContaining({ id: main!._id.toString(), clanName: 'Crociata Nera', decidedBy: 'boss' })]);
+    const byText = await call(getHistory, { token: admin, path: path('?title=nera&decidedBy=boss') });
+    expect(byText.body.result.total).toBe(1);
+    const unknownAdmin = await call(getHistory, { token: admin, path: path(`?clan=${encodeURIComponent(others[0]!.clanTag)}`) });
+    expect(unknownAdmin.body.result.items[0].decidedBy).toBeNull();
+
+    const paged = await call(getHistory, { token: admin, path: path('?limit=1&page=2&sort=clan&order=asc') });
+    expect(paged.body.result).toMatchObject({ page: 2, limit: 1, total: 3 });
+    expect(paged.body.result.items[0].clanName).toBe('Crociata Nera');
+    expect(paged.body.result.items).toHaveLength(1);
+
+    expect((await call(getHistory, { token: admin, path: path('?state=draft') })).status).toBe(400);
+    expect((await call(getHistory, { token: await memberToken(), path: path() })).status).toBe(403);
   });
 });

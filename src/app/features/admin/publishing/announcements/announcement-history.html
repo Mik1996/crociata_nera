@@ -1,0 +1,84 @@
+<section class="cn-card cn-section">
+  <crn-table
+    [source]="history"
+    [columns]="columns"
+    [caption]="'announcementsAdmin.history' | translate"
+    [filters]="filters()"
+    [pageSize]="pageSize"
+    matSort
+    matSortActive="date"
+    matSortDirection="desc"
+  >
+    <ng-container matColumnDef="kind">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.kind' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">
+        <span class="kind">
+          <crn-icon class="kind__icon" [name]="icon(a)" />
+          {{ 'announcementsAdmin.kind.' + a.kind | translate }}
+        </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="clan">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.clan' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">{{ a.clanName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="title">
+      <th mat-header-cell *matHeaderCellDef>
+        {{ 'announcementsAdmin.columns.title' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a" class="title">{{ detail(a) }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="state">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.state' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">
+        <crn-tag [tone]="tone(a)">{{ 'announcementsAdmin.state.' + a.state | translate }}</crn-tag>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="date">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.date' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a" class="cn-num">{{ a.date | localDate: 'dateTime' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="decidedBy">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.decidedBy' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">
+        @if (a.decidedBy) {
+          {{ a.decidedBy }}
+        } @else {
+          <span class="cn-muted">—</span>
+        }
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="post">
+      <th mat-header-cell *matHeaderCellDef>
+        {{ 'announcementsAdmin.columns.post' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">
+        @if (a.postUrl) {
+          <a class="post" [href]="a.postUrl" target="_blank" rel="noopener">{{
+            'announcementsAdmin.openPost' | translate
+          }}</a>
+        } @else {
+          <span class="cn-muted">—</span>
+        }
+      </td>
+    </ng-container>
+
+    <tr mat-row *matRowDef="let a; columns: columns"></tr>
+  </crn-table>
+</section>

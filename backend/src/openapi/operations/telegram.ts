@@ -1,10 +1,26 @@
 import { z } from 'zod';
 import { ApiName } from '@/lib/http/api-name';
 import { MessageKey as K } from '@/lib/http/message-key';
-import { languageQuerySchema, updateAnnouncementSchema, updateAnnouncementSettingsSchema } from '@/modules/announcements/announcements.schemas';
+import { ANNOUNCEMENT_DRAFTS_TABLE, ANNOUNCEMENT_HISTORY_TABLE } from '@/modules/announcements/announcement.tables';
+import {
+  discardAnnouncementsSchema,
+  languageQuerySchema,
+  MAX_DISCARDED_AT_ONCE,
+  updateAnnouncementSchema,
+  updateAnnouncementSettingsSchema,
+} from '@/modules/announcements/announcements.schemas';
 import { addChatSchema, updateChatSchema } from '@/modules/telegram/telegram.schemas';
-import { Announcement, AnnouncementSettings, TelegramChat, TelegramStatus } from '../models/telegram';
+import {
+  Announcement,
+  AnnouncementDraftsPage,
+  AnnouncementHistoryPage,
+  AnnouncementsDiscarded,
+  AnnouncementSettings,
+  TelegramChat,
+  TelegramStatus,
+} from '../models/telegram';
 import { ApiOperation, requestPart } from '../operation';
+import { tableQueryPart } from '../table';
 
 const languageQuery = requestPart(languageQuerySchema, {
   lang: {
@@ -121,13 +137,59 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     path: '/admin/announcements',
     operationId: 'listAnnouncements',
     tag: 'Admin',
-    summary: 'List the Telegram announcements',
+    summary: 'List the drafts of the Telegram announcements',
     description:
-      'The drafts prepared by the backend for every clan of the Crusade (newest first), then the latest 30 announcements published or discarded. A draft is prepared when a month closes (wars, Raid Weekends and commendations of the month), a Clan War League season ends, a game season ends (donations), a record of the clan is beaten (perfect wars at every 25) or a member reaches a league higher than any before (Electro League 31 up to Legend League I, one draft per player) or a member ends a Legend League season in Legend League I among the first 10,000 of the world (trophies, world and country position); its figures follow the data until it is published.',
+      'The drafts prepared by the backend for every clan of the Crusade, and those being published, filtered, sorted and paged (newest first by default). Rows name the drafts only: `GET /admin/announcements/{id}` gives the caption and the pictures; the announcements published or discarded are in `GET /admin/announcements/history`. The query string is the one of every table (see the Tables tag). A draft is prepared when a month closes (wars, Raid Weekends and commendations of the month), a Clan War League season ends, a game season ends (donations), a record of the clan is beaten (perfect wars at every 25) or a member reaches a league higher than any before (Electro League 31 up to Legend League I, one draft per player) or a member ends a Legend League season in Legend League I among the first 10,000 of the world (trophies, world and country position); its figures follow the data until it is published.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: tableQueryPart(ANNOUNCEMENT_DRAFTS_TABLE, 'Drafts'),
+    responses: { 200: { description: 'A page of the drafts.', result: AnnouncementDraftsPage } },
+    errors: { 400: [K.INVALID_FIELD] },
+  },
+  {
+    method: 'GET',
+    path: '/admin/announcements/{id}',
+    operationId: 'getAnnouncement',
+    tag: 'Admin',
+    summary: 'Get an announcement',
+    description:
+      'A whole announcement, as the administration opens it: the caption (the one written by an administrator, or the generated one in `lang`), how many pictures it has (`GET /admin/announcements/{id}/images/{page}`), the last error of a publication.',
     access: 'admin',
     rateLimit: ApiName.ADMIN,
     query: languageQuery,
-    responses: { 200: { description: 'The announcements.', result: z.array(Announcement) } },
+    params: announcementPath,
+    responses: { 200: { description: 'The announcement.', result: Announcement } },
+    errors: { 404: [K.ANNOUNCEMENT_NOT_FOUND] },
+  },
+  {
+    method: 'GET',
+    path: '/admin/announcements/history',
+    operationId: 'listAnnouncementHistory',
+    tag: 'Admin',
+    summary: 'History of the Telegram announcements',
+    description:
+      'The announcements published or discarded, filtered, sorted and paged (most recent first by default), with who decided and the link of the post. No caption nor pictures: `GET /admin/announcements/{id}/images/{page}` draws them. The query string is the one of every table (see the Tables tag).',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: tableQueryPart(ANNOUNCEMENT_HISTORY_TABLE, 'Announcements'),
+    responses: { 200: { description: 'A page of the history.', result: AnnouncementHistoryPage } },
+    errors: { 400: [K.INVALID_FIELD] },
+  },
+  {
+    method: 'POST',
+    path: '/admin/announcements/discard',
+    operationId: 'discardAnnouncements',
+    tag: 'Admin',
+    summary: 'Discard several announcements',
+    description: `Drops up to ${MAX_DISCARDED_AT_ONCE} drafts at once without publishing them (record announcements then wait for a better value). The ids no longer drafts (published or discarded meanwhile, or unknown) are left out: the result lists those discarded.`,
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    body: requestPart(discardAnnouncementsSchema, {
+      ids: { description: `Ids of the drafts, 1–${MAX_DISCARDED_AT_ONCE}.`, example: ['6740a1b2c3d4e5f6a7b8c9d0'] },
+    }),
+    responses: {
+      200: { description: 'The drafts discarded.', result: AnnouncementsDiscarded, messages: [K.ANNOUNCEMENTS_DISCARDED] },
+    },
   },
   {
     method: 'GET',
