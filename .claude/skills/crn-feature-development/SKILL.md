@@ -7,7 +7,7 @@ description: Procedure to design and build a new feature of Crociata Nera end to
 
 The general rules (conventions, commands, colours, sizes, i18n, BaseResult, OpenAPI, rate limits,
 commit format) are in `CLAUDE.md` and are not repeated here. This skill is the order of work and the
-map of what a feature usually touches. Talk to the user in English, like the code, comments and tests.
+map of what a feature usually touches. Talk to the user in Italian; code, comments and tests are in English.
 
 ## 1. Understand the requirement before touching code
 
@@ -101,7 +101,7 @@ in both themes and at phone width.
 
 ## 6. Hand over
 
-Report to the user (English): what changed and where (links `path:line`), checks run with their result,
+Report to the user (Italian): what changed and where (links `path:line`), checks run with their result,
 what was not verifiable (e.g. pages needing a session), follow-ups. Commit only when asked, with the
 `type(scope): :gitmoji: Description` format, staging files explicitly; production deploy happens only
 through a PR merge the user asks for (`crn-release` skill).
