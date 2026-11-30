@@ -1,0 +1,22 @@
+<crn-confirm-dialog
+  danger
+  [title]="'announcementsAdmin.dialog.discardMany.title' | translate: { n: data.ids.length }"
+  [confirmLabel]="
+    'announcementsAdmin.dialog.discardMany.confirm' | translate: { n: data.ids.length }
+  "
+  [busy]="busy()"
+  [errors]="errors()"
+  (confirm)="submit()"
+>
+  <p class="intro">{{ 'announcementsAdmin.dialog.discardMany.intro' | translate }}</p>
+  <ul class="titles">
+    @for (title of listed; track $index) {
+      <li>{{ title }}</li>
+    }
+    @if (more) {
+      <li class="cn-muted">
+        {{ 'announcementsAdmin.dialog.discardMany.more' | translate: { n: more } }}
+      </li>
+    }
+  </ul>
+</crn-confirm-dialog>

@@ -1,0 +1,13 @@
+@use 'variables' as *;
+
+.intro {
+  margin: 0 0 $space-s;
+}
+
+.titles {
+  display: grid;
+  gap: $space-xs;
+  margin: 0;
+  padding-inline-start: $space-l;
+  overflow-wrap: anywhere;
+}

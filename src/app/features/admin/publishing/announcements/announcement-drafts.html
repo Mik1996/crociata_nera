@@ -1,0 +1,137 @@
+@if (feedback(); as f) {
+  <crn-alert class="feedback" [tone]="f.kind">
+    @for (m of f.messages; track $index) {
+      <p>{{ m.key | translate: m.params }}</p>
+    }
+  </crn-alert>
+}
+
+<section class="cn-card cn-section">
+  <div class="head">
+    <p class="cn-muted intro">{{ 'announcementsAdmin.draftsNote' | translate }}</p>
+    @if (tickedCount(); as n) {
+      <div class="bulk" role="status">
+        <span>{{ 'announcementsAdmin.ticked' | translate: { n } }}</span>
+        <button mat-button type="button" (click)="untickAll()">
+          {{ 'announcementsAdmin.untick' | translate }}
+        </button>
+        <button mat-stroked-button type="button" class="bulk__discard" (click)="discardTicked()">
+          <crn-icon matButtonIcon name="delete" />
+          {{ 'announcementsAdmin.discardTicked' | translate: { n } }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <crn-table
+    [source]="drafts"
+    [columns]="columns"
+    [caption]="'announcementsAdmin.drafts' | translate"
+    [filters]="filters()"
+    [pageSize]="pageSize"
+    matSort
+    matSortActive="createdAt"
+    matSortDirection="desc"
+  >
+    <ng-container matColumnDef="select">
+      <th mat-header-cell *matHeaderCellDef class="select">
+        <mat-checkbox
+          [checked]="allPageTicked()"
+          [indeterminate]="pageTicked().length > 0 && !allPageTicked()"
+          [disabled]="!drafts.rows().length"
+          [aria-label]="'announcementsAdmin.tickPage' | translate"
+          (change)="tickPage($event.checked)"
+        />
+      </th>
+      <td mat-cell *matCellDef="let a" class="select" (click)="$event.stopPropagation()">
+        <mat-checkbox
+          [checked]="isTicked(a)"
+          [disabled]="a.state !== 'draft'"
+          [aria-label]="
+            'announcementsAdmin.tick' | translate: { title: a.clanName + ' · ' + detail(a) }
+          "
+          (change)="tick(a, $event.checked)"
+        />
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="kind">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.kind' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">
+        <span class="kind">
+          <crn-icon class="kind__icon" [name]="icon(a)" />
+          {{ 'announcementsAdmin.kind.' + a.kind | translate }}
+        </span>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="clan">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.clan' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a">{{ a.clanName }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="title">
+      <th mat-header-cell *matHeaderCellDef>
+        {{ 'announcementsAdmin.columns.title' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a" class="title">
+        <button type="button" class="open" (click)="open(a); $event.stopPropagation()">
+          {{ detail(a) }}
+        </button>
+      </td>
+    </ng-container>
+
+    <ng-container matColumnDef="createdAt">
+      <th mat-header-cell *matHeaderCellDef mat-sort-header>
+        {{ 'announcementsAdmin.columns.createdAt' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a" class="cn-num">{{ a.createdAt | localDate: 'dateTime' }}</td>
+    </ng-container>
+
+    <ng-container matColumnDef="attention">
+      <th mat-header-cell *matHeaderCellDef>
+        {{ 'announcementsAdmin.columns.attention' | translate }}
+      </th>
+      <td mat-cell *matCellDef="let a" class="attention">
+        @if (a.state === 'publishing') {
+          <crn-icon
+            name="hourglass_empty"
+            role="img"
+            [attr.aria-label]="'announcementsAdmin.state.publishing' | translate"
+            [matTooltip]="'announcementsAdmin.state.publishing' | translate"
+          />
+        }
+        @if (a.failed || a.interrupted) {
+          <crn-icon
+            class="attention__warn"
+            name="warning_amber"
+            role="img"
+            [attr.aria-label]="'announcementsAdmin.needsCheck' | translate"
+            [matTooltip]="'announcementsAdmin.needsCheck' | translate"
+          />
+        }
+        @if (a.captionEdited) {
+          <crn-icon
+            class="attention__edited"
+            name="edit"
+            role="img"
+            [attr.aria-label]="'announcementsAdmin.captionEdited' | translate"
+            [matTooltip]="'announcementsAdmin.captionEdited' | translate"
+          />
+        }
+      </td>
+    </ng-container>
+
+    <tr
+      mat-row
+      *matRowDef="let a; columns: columns"
+      class="row"
+      [class.row--ticked]="isTicked(a)"
+      (click)="open(a)"
+    ></tr>
+  </crn-table>
+</section>

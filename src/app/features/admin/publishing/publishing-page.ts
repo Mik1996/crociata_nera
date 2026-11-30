@@ -84,6 +84,8 @@ export class PublishingPage {
   readonly tab = input<string>();
   /** `?status=approved|rejected` of the bases tab, bound by the router. */
   readonly status = input<string>();
+  /** `?view=history|settings` of the announcements tab, bound by the router. */
+  readonly view = input<string>();
   protected readonly active = computed<PublishingTab>(
     () => (PUBLISHING_TABS.find((t) => t.id === this.tab()) ?? PUBLISHING_TABS[0]).id,
   );

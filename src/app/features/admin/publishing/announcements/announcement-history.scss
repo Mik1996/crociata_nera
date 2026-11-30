@@ -1,0 +1,25 @@
+@use 'variables' as *;
+
+:host {
+  display: block;
+}
+
+.kind {
+  display: inline-flex;
+  gap: $space-xs;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.kind__icon {
+  color: var(--cn-gold);
+}
+
+.title {
+  min-width: 14rem;
+  overflow-wrap: anywhere;
+}
+
+.post {
+  white-space: nowrap;
+}

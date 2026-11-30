@@ -493,6 +493,7 @@
     "ANNOUNCEMENT_UPDATED": "Texto guardado.",
     "ANNOUNCEMENT_PUBLISHED": "Anuncio publicado en el canal de Telegram.",
     "ANNOUNCEMENT_DISCARDED": "Anuncio descartado.",
+    "ANNOUNCEMENTS_DISCARDED": "Borradores descartados: {{n}}.",
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Ajustes de los borradores guardados.",
     "CWL_SELECTION_CLOSED": "Selección cerrada: el borrador del anuncio está listo.",
     "CWL_SELECTION_REOPENED": "Selección reabierta.",
@@ -1482,7 +1483,6 @@
     },
     "drafts": "Borradores",
     "draftsNote": "Las cifras de un borrador se actualizan hasta que lo publicas.",
-    "noDrafts": "No hay borradores pendientes: el próximo llegará al cerrarse el mes o con un nuevo récord.",
     "history": "Publicados y descartados",
     "preparedAt": "Preparado el {{date}}",
     "failed": "La publicación falló: {{error}}",
@@ -1531,6 +1531,12 @@
         "title": "¿Descartar el anuncio?",
         "intro": "«{{title}}» no se publicará. Para un récord, el próximo borrador llegará solo con un valor mejor.",
         "confirm": "Descartar"
+      },
+      "discardMany": {
+        "title": "¿Descartar {{n}} borradores?",
+        "confirm": "Descartar ({{n}})",
+        "intro": "Estos borradores no se publicarán. Para un récord, el próximo borrador llegará solo con un valor mejor.",
+        "more": "y {{n}} más"
       }
     },
     "interrupted": "Una publicación de este anuncio se interrumpió: puede que ya esté en el canal. Revisa Telegram antes de publicarlo de nuevo.",
@@ -1548,6 +1554,31 @@
       "tie": "empate contra {{opponent}}"
     },
     "raid": "Raid Weekend del {{day}}",
-    "lineup": "Alineación de la CWL de {{month}}"
+    "lineup": "Alineación de la CWL de {{month}}",
+    "views": {
+      "label": "Vistas de los anuncios",
+      "drafts": "Por decidir",
+      "history": "Historial",
+      "settings": "Ajustes"
+    },
+    "ticked": "Seleccionados: {{n}}",
+    "tick": "Seleccionar «{{title}}»",
+    "discardTicked": "Descartar seleccionados ({{n}})",
+    "needsCheck": "Por revisar: la publicación falló o se interrumpió",
+    "columns": {
+      "kind": "Tipo",
+      "clan": "Clan",
+      "title": "Anuncio",
+      "state": "Estado",
+      "date": "Fecha",
+      "decidedBy": "Decidido por",
+      "post": "Post",
+      "createdAt": "Preparado",
+      "attention": "Notas"
+    },
+    "untick": "Deseleccionar",
+    "tickPage": "Seleccionar los borradores de la página",
+    "titlePlaceholder": "Clan, jugador, rival…",
+    "captionEdited": "Leyenda escrita a mano"
   }
 }

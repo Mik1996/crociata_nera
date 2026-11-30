@@ -493,6 +493,7 @@
     "ANNOUNCEMENT_UPDATED": "Didascalia salvata.",
     "ANNOUNCEMENT_PUBLISHED": "Annuncio pubblicato nel canale Telegram.",
     "ANNOUNCEMENT_DISCARDED": "Annuncio scartato.",
+    "ANNOUNCEMENTS_DISCARDED": "Bozze scartate: {{n}}.",
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Impostazioni delle bozze salvate.",
     "CWL_SELECTION_CLOSED": "Selezioni chiuse: la bozza dell'annuncio è pronta.",
     "CWL_SELECTION_REOPENED": "Selezioni riaperte.",
@@ -1482,7 +1483,6 @@
     },
     "drafts": "Bozze",
     "draftsNote": "I numeri di una bozza si aggiornano finché non la pubblichi.",
-    "noDrafts": "Nessuna bozza in attesa: la prossima arriverà alla chiusura del mese o con un nuovo record.",
     "history": "Pubblicati e scartati",
     "preparedAt": "Preparata il {{date}}",
     "failed": "Pubblicazione non riuscita: {{error}}",
@@ -1531,6 +1531,12 @@
         "title": "Scartare l'annuncio?",
         "intro": "«{{title}}» non verrà pubblicato. Per un record, la prossima bozza arriverà solo con un valore migliore.",
         "confirm": "Scarta"
+      },
+      "discardMany": {
+        "title": "Scartare {{n}} bozze?",
+        "confirm": "Scarta ({{n}})",
+        "intro": "Queste bozze non verranno pubblicate. Per un record, la prossima bozza arriverà solo con un valore migliore.",
+        "more": "e altre {{n}}"
       }
     },
     "interrupted": "Una pubblicazione di questo annuncio si è interrotta: potrebbe essere già nel canale. Controlla Telegram prima di pubblicarlo di nuovo.",
@@ -1548,6 +1554,31 @@
       "tie": "pareggio contro {{opponent}}"
     },
     "raid": "Raid Weekend del {{day}}",
-    "lineup": "Formazione CWL di {{month}}"
+    "lineup": "Formazione CWL di {{month}}",
+    "views": {
+      "label": "Viste degli annunci",
+      "drafts": "Da decidere",
+      "history": "Storico",
+      "settings": "Impostazioni"
+    },
+    "ticked": "Selezionate: {{n}}",
+    "tick": "Seleziona «{{title}}»",
+    "discardTicked": "Scarta selezionate ({{n}})",
+    "needsCheck": "Da controllare: la pubblicazione non è riuscita o si è interrotta",
+    "columns": {
+      "kind": "Tipo",
+      "clan": "Clan",
+      "title": "Annuncio",
+      "state": "Stato",
+      "date": "Data",
+      "decidedBy": "Deciso da",
+      "post": "Post",
+      "createdAt": "Preparata",
+      "attention": "Note"
+    },
+    "untick": "Deseleziona",
+    "tickPage": "Seleziona le bozze della pagina",
+    "titlePlaceholder": "Clan, giocatore, avversario…",
+    "captionEdited": "Didascalia scritta a mano"
   }
 }

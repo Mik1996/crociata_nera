@@ -1,0 +1,110 @@
+@use 'variables' as *;
+@use 'color-palette' as palette;
+
+:host {
+  display: block;
+}
+
+.feedback {
+  margin-bottom: $space-m;
+
+  p {
+    margin: 0.1rem 0;
+  }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: $space-m;
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--cn-fs-sm);
+}
+
+/* What to do with the drafts ticked: shown only while some are. */
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+.bulk__discard {
+  color: var(--cn-red-text);
+}
+
+.select {
+  width: 3rem;
+}
+
+.row {
+  cursor: pointer;
+
+  &:hover {
+    background: palette.alpha(var(--cn-gold), 8%);
+  }
+}
+
+.row--ticked {
+  background: palette.alpha(var(--cn-gold), 14%);
+}
+
+.kind {
+  display: inline-flex;
+  gap: $space-xs;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.kind__icon {
+  color: var(--cn-gold);
+}
+
+.title {
+  min-width: 14rem;
+}
+
+/* The title opens the draft from the keyboard too (the whole row does on click). */
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cn-gold);
+    outline-offset: 2px;
+  }
+}
+
+.attention {
+  white-space: nowrap;
+
+  crn-icon + crn-icon {
+    margin-inline-start: $space-xs;
+  }
+}
+
+.attention__warn {
+  color: var(--cn-red-text);
+}
+
+.attention__edited {
+  color: var(--cn-gold);
+}
