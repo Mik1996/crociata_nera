@@ -146,6 +146,32 @@ describe('Legend League seasons', () => {
     expect(await LegendSeasonModel.findOne({ seasonId: 'v2-2026-11-30T05:00:00Z' }).lean()).toMatchObject({ processedAt: null });
   });
 
+  it('after a week of break, finds the ended season under the id the API lists it with (four-week grid)', async () => {
+    await member('#MIK', 'Mik', LEGEND_ONE);
+    await syncAnnouncementDrafts(NOW);
+    const END = 'v2-2026-11-30T05:00:00Z';
+    // The tournament of 2–30 November: the API lists it as `v2-2026-11-23T05:00:00Z` (NEXT).
+    api({ started: Date.parse('2026-11-02T05:00:00Z') / 1000 });
+    await syncLegendSeason(NOW);
+    await syncLegendSeason(new Date('2026-11-30T04:57:30Z'));
+    // NEXT listed before the end would be another season: only read once the tracked one has ended.
+    api({ started: Date.parse('2026-11-02T05:00:00Z') / 1000, nextListed: true });
+    expect((await syncLegendSeason(new Date('2026-11-29T12:00:00Z'))).processed).toBeNull();
+
+    const afterEnd = new Date('2026-11-30T05:20:00Z');
+    expect((await syncLegendSeason(afterEnd)).processed).toBe(END);
+    const season = await LegendSeasonModel.findOne({ seasonId: END }).lean();
+    expect(season).toMatchObject({ apiSeasonId: NEXT, endTime: new Date('2026-11-30T05:00:00Z') });
+    expect(season!.results).toEqual([
+      { tag: '#MIK', name: 'Mik', clanTag: '#2J8JVVCLC', rank: 3752, trophies: 5091, countryRank: 2 },
+    ]);
+    expect((await syncAnnouncementDrafts(afterEnd)).created).toEqual([`legend:${END}:#MIK`]);
+
+    // The next tournament (30 November – 28 December) waits for an id listed after NEXT.
+    api({ started: Date.parse('2026-11-30T05:00:00Z') / 1000, nextListed: true });
+    expect((await syncLegendSeason(new Date('2026-12-28T05:20:00Z'))).processed).toBeNull();
+  });
+
   it('waits while no member is in Legend League I, and forgets a season the API never lists', async () => {
     await member('#TWO', 'Two', LEGEND_TWO);
     api();

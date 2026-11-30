@@ -34,8 +34,14 @@ const resultSchema = new Schema(
  */
 const legendSeasonSchema = new Schema(
   {
-    /** `v2-2026-10-26T05:00:00Z`, as the API names it (the end of the season). */
+    /** `v2-2026-10-26T05:00:00Z`: the real end of the season. */
     seasonId: { type: String, required: true, unique: true },
+    /**
+     * Id under which the API lists the season (`/leagues/29000022/seasons`), set when processed: its ids
+     * stay on a grid of four weeks that a week of break does not move, so it may come before the real
+     * end. `null` when equal to `seasonId` (the season of the first run, saved from the API's list).
+     */
+    apiSeasonId: { type: String, default: null },
     endTime: { type: Date, required: true },
     /** Country of the clan (`clan.location`) whose ranking was read. */
     countryCode: { type: String, default: null },

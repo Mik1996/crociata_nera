@@ -20,10 +20,13 @@ import { LegendSeasonModel, LegendSeasonResult } from './legend-season.model';
  * 10,000 of the world go down to Legend League II and the best of Legend League II come up. A week
  * outside the tournament may come between two of them (26 October – 2 November 2026).
  *
- * The API lists the ended tournaments (`GET /leagues/29000022/seasons`, ids `v2-<end>`); the one in
- * progress is known from a member in Legend League I, whose profile gives its start
- * (`currentLeagueSeasonId`, seconds, the same for every player in Legend League I; for the other leagues
- * it is the weekly tournament): its end is four weeks later.
+ * The API lists the ended tournaments (`GET /leagues/29000022/seasons`, oldest first), but its ids
+ * (`v2-<date>`) stay on a grid of four weeks that the week of break did not move: the tournament of
+ * 2–30 November 2026 is listed as `v2-2026-11-23T05:00:00Z`. So the id of a season here is its real end
+ * (`legendSeasonId`), and the API's id (`apiSeasonId`) is the newest one listed after the last processed
+ * season and not later than that end. The one in progress is known from a member in Legend League I,
+ * whose profile gives its start (`currentLeagueSeasonId`, seconds, the same for every player in Legend
+ * League I; for the other leagues it is the weekly tournament): its end is four weeks later.
  * - A few minutes before that end the country ranking of the clan is read (top 200: the API resets it
  *   when the season ends) with the members in Legend League I at that moment.
  * - Once the season is listed, its final world ranking (`/seasons/{id}`, the first 10,000: those who
@@ -67,6 +70,26 @@ const clanSchema = z.object({
 /** `v2-2026-10-26T05:00:00Z` of a season ending at `end`. */
 export function legendSeasonId(end: Date): string {
   return `v2-${end.toISOString().replace('.000Z', 'Z')}`;
+}
+
+/** The API's id of a saved season (the season of the first run was saved under it). */
+function apiIdOf(season: { seasonId: string; apiSeasonId?: string | null }): string {
+  return season.apiSeasonId ?? season.seasonId;
+}
+
+/**
+ * The API's id of the season ending at `end`: the newest listed after the last processed season
+ * (`lastApiId`) and not dated after `end` (the API's ids may come before the real end, never after);
+ * `null` while the API does not list it.
+ */
+export function listedAs(listed: readonly string[], lastApiId: string, end: Date): string | null {
+  const after = endOf(lastApiId);
+  if (!after) return null;
+  const candidates = listed.filter((id) => {
+    const date = endOf(id);
+    return date !== null && date > after && date <= end;
+  });
+  return candidates.at(-1) ?? null;
 }
 
 /** End of a season from its id; `null` for the seasons before the four-week ones (`2026-04`). */
@@ -132,14 +155,15 @@ export async function syncLegendSeason(now = new Date()): Promise<LegendSeasonRe
       return report;
     }
     // Ended: its final ranking comes once the API lists it.
-    if (!(await listedSeasons()).includes(season.seasonId)) {
+    const apiSeasonId = listedAs(await listedSeasons(), apiIdOf(last), end);
+    if (!apiSeasonId) {
       if (now.getTime() - end.getTime() > UNLISTED_GIVE_UP_MS) {
         console.warn(`[legends] season ${season.seasonId} never listed by the API: forgotten`);
         await LegendSeasonModel.deleteOne({ seasonId: season.seasonId, processedAt: null });
       }
       return report;
     }
-    await processSeason(season.seasonId, end, now);
+    await processSeason(season.seasonId, apiSeasonId, end, now);
     report.processed = season.seasonId;
   } catch (error) {
     if (!(error instanceof CocApiError)) throw error;
@@ -183,11 +207,11 @@ async function readCountryRanking(seasonId: string, end: Date, now: Date): Promi
 }
 
 /** The results of the members from the final world ranking; then the season is processed. */
-async function processSeason(seasonId: string, end: Date, now: Date): Promise<void> {
-  const results = await seasonResults(seasonId);
+async function processSeason(seasonId: string, apiSeasonId: string, end: Date, now: Date): Promise<void> {
+  const results = await seasonResults(seasonId, apiSeasonId);
   await LegendSeasonModel.updateOne(
     { seasonId },
-    { $set: { results, processedAt: now }, $setOnInsert: { seasonId, endTime: end } },
+    { $set: { results, apiSeasonId, processedAt: now }, $setOnInsert: { seasonId, endTime: end } },
     { upsert: true },
   );
 }
@@ -206,14 +230,18 @@ async function readLateResults(now: Date): Promise<void> {
     resultsReadLateAt: null,
     'results.0': { $exists: false },
   })
-    .select('seasonId')
+    .select('seasonId apiSeasonId')
     .lean();
   if (!late.length) return;
   const listed = new Set(await listedSeasons());
-  for (const { seasonId } of late) {
-    if (!listed.has(seasonId)) continue;
+  for (const season of late) {
+    const { seasonId } = season;
+    if (!listed.has(apiIdOf(season))) continue;
     try {
-      await LegendSeasonModel.updateOne({ seasonId }, { $set: { results: await seasonResults(seasonId), resultsReadLateAt: now } });
+      await LegendSeasonModel.updateOne(
+        { seasonId },
+        { $set: { results: await seasonResults(seasonId, apiIdOf(season)), resultsReadLateAt: now } },
+      );
     } catch (error) {
       // Never blocks the season in progress: tried again at the next sync.
       if (!(error instanceof CocApiError)) throw error;
@@ -223,8 +251,8 @@ async function readLateResults(now: Date): Promise<void> {
 }
 
 /** The members who ended a season among the first 10,000 of the world in Legend League I, best first. */
-async function seasonResults(seasonId: string): Promise<LegendSeasonResult[]> {
-  const final = rankingSchema.parse(await fetchLegendSeasonRankings(seasonId, LEGEND_ONE_PLACES)).items;
+async function seasonResults(seasonId: string, apiSeasonId: string): Promise<LegendSeasonResult[]> {
+  const final = rankingSchema.parse(await fetchLegendSeasonRankings(apiSeasonId, LEGEND_ONE_PLACES)).items;
   const finalByTag = new Map(final.map((item) => [item.tag, item]));
   const season = await LegendSeasonModel.findOne({ seasonId }).lean();
   const legendOne = season?.legendOneTags ? new Set(season.legendOneTags) : null;
