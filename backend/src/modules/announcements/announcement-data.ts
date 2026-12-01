@@ -190,6 +190,32 @@ export interface LineupData extends ClanPart {
   reserves: LineupPlayer[];
 }
 
+/** A clan of the Crusade that reached a new level. */
+export interface ClanLevelData extends ClanPart {
+  kind: 'clanLevel';
+  level: number;
+  /** Badge of the clan in the game (from the game's servers); `null` when unknown: the crest of the Crusade instead. */
+  badgeUrl: string | null;
+}
+
+/** Kind of war a war call is for. */
+export const WAR_CALL_TYPES = ['regular', 'friendly'] as const;
+export type WarCallType = (typeof WAR_CALL_TYPES)[number];
+
+/**
+ * A call to a war written by an administrator: the clan, when the war search starts, the kind of war,
+ * the opponent (friendly wars) and words of their own, put in the caption.
+ */
+export interface WarCallData extends ClanPart {
+  kind: 'warCall';
+  /** Start of the war search (ISO, UTC); shown in the time of Italy. */
+  startsAt: string;
+  warType: WarCallType;
+  opponent: string | null;
+  /** Words of the administrator (`**text**` is bold); `null`: none. */
+  message: string | null;
+}
+
 export type AnnouncementData =
   | MonthData
   | CwlData
@@ -199,7 +225,9 @@ export type AnnouncementData =
   | LegendSeasonData
   | WarData
   | RaidData
-  | LineupData;
+  | LineupData
+  | ClanLevelData
+  | WarCallData;
 
 export function clanName(clanTag: string): string {
   return CRUSADE_CLAN_NAMES[clanTag] ?? clanTag;

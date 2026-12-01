@@ -5,7 +5,8 @@ import { HydratedDocument, InferSchemaType, model, models, Model, Schema } from 
  * month), a Clan War League season, the donations of a game season, a new record of the clan, or a
  * player promoted to a league never reached before (Electro League 31 and up), or a player who ended
  * a Legend League season in Legend League I (among the first 10,000 of the world), the result of a
- * war, a Raid Weekend, the Clan War League line-up of a season (when its selection is closed).
+ * war, a Raid Weekend, the Clan War League line-up of a season (when its selection is closed), a clan
+ * of the Crusade reaching a new level (`clanLevel`), or a call to a war written by an administrator (`warCall`: clan, day and time, words of their own).
  */
 export const AnnouncementKind = {
   MONTH: 'month',
@@ -17,9 +18,44 @@ export const AnnouncementKind = {
   WAR: 'war',
   RAID: 'raid',
   LINEUP: 'lineup',
+  CLAN_LEVEL: 'clanLevel',
+  WAR_CALL: 'warCall',
 } as const;
 export type AnnouncementKind = (typeof AnnouncementKind)[keyof typeof AnnouncementKind];
 export const ANNOUNCEMENT_KINDS = Object.values(AnnouncementKind);
+
+/** Kinds written by the administrators: never prepared by the backend, so no switch in the settings. */
+export const MANUAL_KINDS: readonly AnnouncementKind[] = [AnnouncementKind.WAR_CALL];
+/** Kinds whose drafts the backend prepares (the switches of the settings). */
+export const AUTOMATIC_KINDS = ANNOUNCEMENT_KINDS.filter((kind) => !MANUAL_KINDS.includes(kind));
+
+/** Answer of a member to the "I'm in / I'm out" buttons of a war call. */
+export const RsvpAnswer = { YES: 'yes', NO: 'no' } as const;
+export type RsvpAnswer = (typeof RsvpAnswer)[keyof typeof RsvpAnswer];
+export const RSVP_ANSWERS = Object.values(RsvpAnswer);
+
+/** Automatic publication of a draft: when, in which language, asked by whom (user id). */
+const scheduleSchema = new Schema(
+  {
+    at: { type: Date, required: true },
+    language: { type: String, required: true },
+    by: { type: String, required: true },
+  },
+  { _id: false },
+);
+
+/** One answer to the buttons of a war call: the Telegram user, the last answer given. */
+const rsvpSchema = new Schema(
+  {
+    userId: { type: Number, required: true },
+    /** First and last name on Telegram. */
+    name: { type: String, required: true },
+    username: { type: String, default: null },
+    answer: { type: String, enum: RSVP_ANSWERS, required: true },
+    answeredAt: { type: Date, required: true },
+  },
+  { _id: false },
+);
 
 /**
  * `draft`: prepared by the backend, waiting for an administrator (its figures are brought up to date
@@ -46,14 +82,17 @@ const announcementSchema = new Schema(
      * value (`record:warWinStreak:57@#TAG`), which changes while the draft follows the record;
      * promotions the player and the league (`promotion:#PLAYER:105000032`), same; wars their key
      * (`war:20261119T213344-JPLL8YGG@#TAG`), Raid Weekends their start (`raid:2026-11-13T07:00:00.000Z@#TAG`),
-     * line-ups their season and closing (`lineup:2026-12:1764547200000@#TAG`: closed again after a reopening, a new one).
+     * line-ups their season and closing (`lineup:2026-12:1764547200000@#TAG`: closed again after a reopening, a new one),
+     * clan levels the level reached (`clanLevel:17@#TAG`, which changes while the draft follows the clan),
+     * war calls their own id (`warCall:<id>`).
      */
     key: { type: String, required: true, unique: true },
     kind: { type: String, enum: ANNOUNCEMENT_KINDS, required: true },
     clanTag: { type: String, required: true },
     /**
      * Period (`2026-11`, also the season of a line-up), record name (`warWinStreak`), player tag
-     * (promotions), war key (wars) or start of the weekend (Raid Weekends, ISO).
+     * (promotions), war key (wars), start of the weekend (Raid Weekends, ISO), `clanLevel` (clan levels) or start of
+     * the war (war calls, ISO).
      */
     subject: { type: String, required: true },
     state: { type: String, enum: ANNOUNCEMENT_STATES, required: true, default: AnnouncementState.DRAFT },
@@ -75,10 +114,18 @@ const announcementSchema = new Schema(
     messageIds: { type: [Number], default: [] },
     /** Who published or discarded it (user id). */
     decidedBy: { type: String, default: null },
+    /** A draft to publish by itself at `schedule.at`; `null`: published by hand only. */
+    schedule: { type: scheduleSchema, default: null },
+    /** War calls: the post carries the "I'm in / I'm out" buttons (can change after publication too). */
+    rsvpButtons: { type: Boolean, default: false },
+    /** War calls: the answers given with the buttons, one per Telegram user. */
+    rsvps: { type: [rsvpSchema], default: [] },
   },
   { collection: 'Announcements', timestamps: true, versionKey: false },
 );
 announcementSchema.index({ state: 1, createdAt: -1 });
+// The drafts due for their automatic publication.
+announcementSchema.index({ 'schedule.at': 1 }, { partialFilterExpression: { state: AnnouncementState.DRAFT, schedule: { $type: 'object' } } });
 // One open draft per record of a clan: it follows the record until it is published or discarded.
 announcementSchema.index(
   { kind: 1, clanTag: 1, subject: 1 },
@@ -89,6 +136,12 @@ announcementSchema.index(
 announcementSchema.index(
   { kind: 1, subject: 1 },
   { unique: true, partialFilterExpression: { kind: AnnouncementKind.PROMOTION, state: AnnouncementState.DRAFT } },
+);
+
+// One open draft per clan for its level: a clan rising again before it is published gets it updated.
+announcementSchema.index(
+  { kind: 1, clanTag: 1 },
+  { unique: true, partialFilterExpression: { kind: AnnouncementKind.CLAN_LEVEL, state: AnnouncementState.DRAFT } },
 );
 
 export type Announcement = InferSchemaType<typeof announcementSchema>;
@@ -113,6 +166,11 @@ const announcementBaselineSchema = new Schema(
     kindsSince: { type: Schema.Types.Mixed, default: null },
     /** Record name -> value (league id for `cwlLeague`). */
     records: { type: Schema.Types.Mixed, default: null },
+    /**
+     * Last clan level announced (or the starting point, set the first time the level is looked for):
+     * a higher level gets a draft. `null`: not looked for yet.
+     */
+    clanLevel: { type: Number, default: null },
   },
   { collection: 'AnnouncementBaselines', versionKey: false },
 );

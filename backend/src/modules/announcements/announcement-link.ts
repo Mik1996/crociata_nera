@@ -21,6 +21,7 @@ export function announcementLink(data: AnnouncementData): string | null {
     case 'donations':
       return `${base}/players`;
     case 'record':
+    case 'clanLevel':
       return `${base}/`;
     case 'promotion':
     case 'legendSeason':
@@ -31,5 +32,7 @@ export function announcementLink(data: AnnouncementData): string | null {
       return `${base}/raids?weekend=${encodeURIComponent(data.startTime)}`;
     case 'lineup':
       return `${base}/cwl`;
+    case 'warCall':
+      return `${base}/wars`;
   }
 }

@@ -15,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnnouncementsAdminService } from '../../../../core/backend/announcements-admin.service';
 import {
+  Announcement,
   AnnouncementDraftRow,
   AnnouncementKind,
   BackendMessage,
@@ -39,6 +40,7 @@ import {
 } from './announcement-draft-dialog';
 import { KIND_ICONS } from './announcement-kinds';
 import { announcementDetail, announcementTitle } from './announcement-title';
+import { WarCallDialog } from './war-call-dialog';
 
 /** Rows per page. */
 const PAGE_SIZE = 25;
@@ -46,6 +48,13 @@ const PAGE_SIZE = 25;
 /** Wide enough for the pictures beside the caption (one column on phones). */
 const DRAFT_DIALOG = {
   width: '64rem',
+  maxWidth: 'calc(100vw - 2rem)',
+  autoFocus: 'first-tabbable',
+} as const;
+
+/** The form of a war call: wide enough for two fields side by side. */
+const FORM_DIALOG = {
+  width: '36rem',
   maxWidth: 'calc(100vw - 2rem)',
   autoFocus: 'first-tabbable',
 } as const;
@@ -60,7 +69,8 @@ const CONFIRM_DIALOG = {
  * The drafts of the announcements waiting for a decision: a table filtered, sorted and paged by the
  * backend (`GET /admin/announcements`), newest first, with the drafts needing a check marked. A row
  * opens the draft in a dialog (pictures, caption, publish or discard); drafts ticked (on any page)
- * are discarded together. Column ids and filters match `ANNOUNCEMENT_DRAFTS_TABLE` of the backend.
+ * are discarded together. "New war call" writes one by hand, then opens its draft. Column ids and
+ * filters match `ANNOUNCEMENT_DRAFTS_TABLE` of the backend.
  */
 @Component({
   selector: 'crn-announcement-drafts',
@@ -174,8 +184,21 @@ export class AnnouncementDrafts {
     this.ticked.set(new Set());
   }
 
+  /** Writes a war call; once saved its draft opens (pictures, caption, publish). */
+  protected newWarCall(): void {
+    this.feedback.set(null);
+    this.dialog
+      .open<WarCallDialog, undefined, Announcement>(WarCallDialog, FORM_DIALOG)
+      .afterClosed()
+      .subscribe((created) => {
+        if (!created) return;
+        this.drafts.reload();
+        this.open(created);
+      });
+  }
+
   /** Opens a draft; the list is read again when it closes (caption saved, published, discarded). */
-  protected open(row: AnnouncementDraftRow): void {
+  protected open(row: Pick<AnnouncementDraftRow, 'id'>): void {
     this.feedback.set(null);
     this.dialog
       .open<AnnouncementDraftDialog, AnnouncementDraftDialogData, AnnouncementDraftOutcome>(

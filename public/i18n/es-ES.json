@@ -497,7 +497,12 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Ajustes de los borradores guardados.",
     "CWL_SELECTION_CLOSED": "Selección cerrada: el borrador del anuncio está listo.",
     "CWL_SELECTION_REOPENED": "Selección reabierta.",
-    "CWL_LINEUP_SIZE_CHANGED": "Alineación configurada: {{starters}} titulares y {{reserves}} reservas."
+    "CWL_LINEUP_SIZE_CHANGED": "Alineación configurada: {{starters}} titulares y {{reserves}} reservas.",
+    "ANNOUNCEMENT_CREATED": "Borrador creado.",
+    "ANNOUNCEMENT_SCHEDULED": "Publicación programada.",
+    "ANNOUNCEMENT_UNSCHEDULED": "Programación cancelada: lo publicarás tú.",
+    "RSVP_BUTTONS_ADDED": "Botones de respuesta añadidos.",
+    "RSVP_BUTTONS_REMOVED": "Botones de respuesta quitados."
   },
   "ERROR": {
     "UNAUTHORIZED": "Debes iniciar sesión para continuar.",
@@ -589,7 +594,9 @@
     "CWL_SELECTION_NOT_CLOSED": "La selección de esta temporada ya está abierta.",
     "CWL_SELECTION_CANNOT_REOPEN": "Ya no se puede reabrir: la liga ya empezó o se cerró una temporada posterior.",
     "CWL_LINEUP_NOT_VALID": "La alineación no es válida: revisa titulares y reservas (como máximo 15 y 3, solo jugadores elegibles) e inténtalo de nuevo.",
-    "CWL_LINEUP_SIZE_NOT_VALID": "La alineación solo puede tener 15 o 30 titulares."
+    "CWL_LINEUP_SIZE_NOT_VALID": "La alineación solo puede tener 15 o 30 titulares.",
+    "ANNOUNCEMENT_NOT_WAR_CALL": "Este anuncio no es un anuncio de guerra.",
+    "SCHEDULE_IN_THE_PAST": "La hora de publicación debe estar en el futuro."
   },
   "welcome": {
     "clanLevel": "Nivel {{n}}",
@@ -1475,7 +1482,8 @@
         "legendSeason": "Un jugador termina la temporada Leyenda entre los 10.000 primeros del mundo.",
         "war": "Termina una guerra de un clan de la Cruzada.",
         "raid": "Se cierra un Raid Weekend (tras las distinciones).",
-        "lineup": "Se cierra la selección de la CWL: la alineación del mes."
+        "lineup": "Se cierra la selección de la CWL: la alineación del mes.",
+        "clanLevel": "Un clan de la Cruzada sube de nivel."
       },
       "note": "Un tipo desactivado no recibe nuevos borradores (los ya preparados se quedan) y, al volver a activarlo, lo ocurrido mientras tanto no se recupera: un récord batido mientras estaba desactivado pasa a ser el nuevo punto de partida.",
       "save": "Guardar",
@@ -1505,7 +1513,9 @@
       "legendSeason": "Temporada Leyenda",
       "war": "Guerra",
       "raid": "Raid Weekend",
-      "lineup": "Alineación CWL"
+      "lineup": "Alineación CWL",
+      "clanLevel": "Nivel del clan",
+      "warCall": "Anuncio de guerra"
     },
     "state": {
       "draft": "Borrador",
@@ -1555,6 +1565,7 @@
     },
     "raid": "Raid Weekend del {{day}}",
     "lineup": "Alineación de la CWL de {{month}}",
+    "clanLevel": "Nivel {{level}}",
     "views": {
       "label": "Vistas de los anuncios",
       "drafts": "Por decidir",
@@ -1579,6 +1590,64 @@
     "untick": "Deseleccionar",
     "tickPage": "Seleccionar los borradores de la página",
     "titlePlaceholder": "Clan, jugador, rival…",
-    "captionEdited": "Leyenda escrita a mano"
+    "captionEdited": "Leyenda escrita a mano",
+    "warCall": "guerra del {{when}}",
+    "warCallAgainst": "guerra contra {{opponent}}, {{when}}",
+    "newWarCall": "Nuevo anuncio de guerra",
+    "editWarCall": "Editar",
+    "schedule": "Programar",
+    "unschedule": "Cancelar programación",
+    "scheduledFor": "Se publicará solo el {{date}}, en {{language}}.",
+    "scheduledAt": "Publicación programada: {{date}}",
+    "languages": {
+      "it-IT": "italiano",
+      "en-US": "inglés",
+      "es-ES": "español"
+    },
+    "scheduleDialog": {
+      "title": "¿Programar la publicación?",
+      "intro": "«{{title}}» se publicará en el canal de anuncios a la hora elegida, en el idioma de la página. Hasta entonces sigue siendo un borrador: puedes editarlo, publicarlo ya o cancelar la programación.",
+      "confirm": "Programar"
+    },
+    "rsvp": {
+      "title": "Respuestas",
+      "buttons": "Botones «Estoy» / «No estoy»",
+      "noteDraft": "Aparecerán bajo el post: cada uno puede responder una vez y cambiar de idea; los botones muestran cuántos respondieron.",
+      "notePublished": "Quitarlos o volver a ponerlos cambia el post de Telegram al momento; las respuestas ya dadas se conservan.",
+      "yes": "Están ({{n}})",
+      "no": "No están ({{n}})",
+      "none": "Ninguna respuesta por ahora."
+    }
+  },
+  "warCall": {
+    "newTitle": "Nuevo anuncio de guerra",
+    "editTitle": "Editar anuncio de guerra",
+    "save": "Guardar",
+    "create": "Crear borrador",
+    "intro": "Se convierte en un borrador como los demás: ves su imagen y su texto antes de publicarlo.",
+    "clan": "Clan",
+    "type": "Tipo de guerra",
+    "types": {
+      "regular": "Guerra",
+      "friendly": "Guerra amistosa"
+    },
+    "day": "Día de la guerra",
+    "time": "Inicio de la búsqueda",
+    "timeHint": "Hora de tu dispositivo; el anuncio muestra la hora de Italia.",
+    "opponent": "Rival (opcional)",
+    "opponentHint": "Útil para las amistosas.",
+    "message": "Mensaje (opcional)",
+    "messageHint": "Va en el texto del post. **texto** en negrita.",
+    "rsvpButtons": "Botones «Estoy» / «No estoy»",
+    "rsvpButtonsNote": "Bajo el post: los miembros responden con un toque y tú ves quién está. También puedes quitarlos después.",
+    "scheduleOn": "Publicar automáticamente",
+    "scheduleNote": "Sale solo a la hora elegida, en el idioma de la página. Si no, lo publicas tú desde el borrador.",
+    "scheduleDay": "Día de publicación",
+    "scheduleTime": "Hora de publicación",
+    "errors": {
+      "when": "Elige el día y la hora de la guerra.",
+      "opponent": "Nombre del rival demasiado largo.",
+      "scheduleWhen": "Elige el día y la hora de la publicación."
+    }
   }
 }

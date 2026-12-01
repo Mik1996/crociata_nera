@@ -396,15 +396,15 @@ describe('records of the other clans', () => {
   it('start from nothing and are set by their first read', async () => {
     mockCocApi({
       [`/clans/${encodeURIComponent(RED)}`]: {
-        body: { tag: RED, warWinStreak: 4, clanCapitalPoints: 3000, warLeague: { id: 48000008, name: 'Gold League I' } },
+        body: { tag: RED, clanLevel: 10, badgeUrls: { large: 'https://api-assets.clashofclans.com/badges/512/red.png' }, warWinStreak: 4, clanCapitalPoints: 3000, warLeague: { id: 48000008, name: 'Gold League I' } },
       },
     });
     const reports = await syncOtherClanRecords(T0);
     expect(reports.find((r) => r.clanTag === RED)).toMatchObject({ error: null });
-    expect(reports.find((r) => r.clanTag === RED)!.improved.sort()).toEqual(['capitalPoints', 'cwlLeague', 'warWinStreak']);
+    expect(reports.find((r) => r.clanTag === RED)!.improved.sort()).toEqual(['capitalPoints', 'clanLevel', 'cwlLeague', 'warWinStreak']);
     expect(reports.find((r) => r.clanTag === GOLD)!.error).toMatchObject({ status: 404 });
     const red = await ClanRecordsModel.findOne({ clanTag: RED }).lean();
-    expect(red).toMatchObject({ perfectWars: { value: 0 }, warWinStreak: { value: 4 }, lastSyncedAt: T0 });
+    expect(red).toMatchObject({ perfectWars: { value: 0 }, warWinStreak: { value: 4 }, clanLevel: { value: 10 }, badgeUrl: 'https://api-assets.clashofclans.com/badges/512/red.png', lastSyncedAt: T0 });
     expect((await ClanRecordsModel.findOne({ clanTag: GOLD }).lean())!.lastSyncedAt).toBeNull();
   });
 });
@@ -437,6 +437,7 @@ describe('captions', () => {
     expect(of({ kind: 'promotion', playerTag: '#ABC' })).toBe('https://crociatanera.it/players/%23ABC');
     expect(of({ kind: 'legendSeason', playerTag: '#ABC' })).toBe('https://crociatanera.it/players/%23ABC');
     expect(of({ kind: 'lineup', season: '2026-12' })).toBe('https://crociatanera.it/cwl');
+    expect(of({ kind: 'clanLevel', level: 17 })).toBe('https://crociatanera.it/');
     expect(of({ kind: 'month', month: '2026-10', clanTag: '#2JU8RPR2G' })).toBe('https://crociatanera.it/');
 
     // Telegram refuses buttons to other addresses than https (development).
@@ -727,6 +728,102 @@ describe('drafts of the wars and Raid Weekends', () => {
   });
 });
 
+describe('drafts of the clan levels', () => {
+  /** The clan level as the records sync saves it. */
+  const level = (clanTag: string, value: number) =>
+    ClanRecordsModel.updateOne({ clanTag }, { $set: { clanLevel: { value, achievedAt: LATER } } }, { upsert: true, strict: false });
+
+  /** A war of the clan started at `start`, with the clan's level then. */
+  const warAt = (clanTag: string, start: Date, clanLevel: number) =>
+    WarModel.create({
+      warKey: `${start.toISOString()}-${clanTag}`,
+      clanTag,
+      state: 'warEnded',
+      stateRank: 2,
+      teamSize: 5,
+      attacksPerMember: 2,
+      preparationStartTime: start,
+      startTime: new Date(start.getTime() + 24 * 3600_000),
+      endTime: new Date(start.getTime() + 48 * 3600_000),
+      result: 'win',
+      clan: { tag: clanTag, name: 'Us', clanLevel, stars: 10, destructionPercentage: 90 },
+      opponent: { tag: '#OPP', name: 'Them', clanLevel: 10, stars: 5, destructionPercentage: 50 },
+      lastSyncedAt: start,
+    });
+
+  it('takes the level first read as the starting point, then follows a clan rising in one draft', async () => {
+    await level(RED, 10);
+    await syncAnnouncementDrafts(T0);
+    expect(await AnnouncementModel.countDocuments({ kind: 'clanLevel' })).toBe(0);
+
+    await level(RED, 11);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`clanLevel:11@${RED}`]);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
+    await level(RED, 12);
+    expect((await syncAnnouncementDrafts(LATER)).updated).toEqual([`clanLevel:12@${RED}`]);
+    const drafts = await AnnouncementModel.find({ kind: 'clanLevel' }).lean();
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({ subject: 'clanLevel', data: { clanName: 'Crociata Rossa', level: 12, badgeUrl: null } });
+
+    // The badge read after the draft was prepared gets in it.
+    await ClanRecordsModel.updateOne({ clanTag: RED }, { $set: { badgeUrl: 'https://api-assets.clashofclans.com/badges/512/red.png' } });
+    expect((await syncAnnouncementDrafts(LATER)).updated).toEqual([`clanLevel:12@${RED}`]);
+    expect((await AnnouncementModel.findOne({ kind: 'clanLevel' }).lean())!.data).toEqual({
+      kind: 'clanLevel',
+      clanTag: RED,
+      clanName: 'Crociata Rossa',
+      level: 12,
+      badgeUrl: 'https://api-assets.clashofclans.com/badges/512/red.png',
+    });
+  });
+
+  it('announces a level reached in the last days before the level was first looked for', async () => {
+    await warAt(MAIN, new Date(LATER.getTime() - 5 * 24 * 3600_000), 16);
+    await warAt(MAIN, new Date(LATER.getTime() - 20 * 24 * 3600_000), 15);
+    await level(MAIN, 17);
+    await ClanRecordsModel.updateOne({ clanTag: MAIN }, { $set: { badgeUrl: 'https://api-assets.clashofclans.com/badges/512/nera.png' } });
+    await level(GOLD, 5);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`clanLevel:17@${MAIN}`]);
+    expect((await AnnouncementModel.findOne({ kind: 'clanLevel' }).lean())!.data).toMatchObject({ level: 17, badgeUrl: 'https://api-assets.clashofclans.com/badges/512/nera.png' });
+  });
+
+  it('a level published or discarded is the new starting point', async () => {
+    const admin = await adminToken();
+    await level(GOLD, 5);
+    await syncAnnouncementDrafts(T0);
+    await level(GOLD, 6);
+    await syncAnnouncementDrafts(LATER);
+    const draft = await AnnouncementModel.findOne({ kind: 'clanLevel' }).lean();
+    expect((await call(discard, { token: admin, params: { id: draft!._id.toString() } })).status).toBe(200);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
+
+    await level(GOLD, 7);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`clanLevel:7@${GOLD}`]);
+  });
+
+  it('levels reached while the kind is off are not announced later', async () => {
+    await level(RED, 10);
+    await syncAnnouncementDrafts(T0);
+    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: false }], T0);
+    await level(RED, 11);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
+    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: true }], LATER);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
+    await level(RED, 12);
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`clanLevel:12@${RED}`]);
+  });
+
+  it('has a caption ending with its hashtags in every language, and a picture', async () => {
+    const data = { kind: 'clanLevel', clanTag: MAIN, clanName: 'Crociata Nera', level: 17, badgeUrl: null } as AnnouncementData;
+    expect(generatedCaption(data, 'it-IT')).toContain('Crociata Nera sale al livello 17!');
+    expect(generatedCaption(data, 'it-IT').split('\n').at(-1)).toBe('#LivelloClan #CrociataNera');
+    expect(generatedCaption(data, 'en-US').split('\n').at(-1)).toBe('#ClanLevel #CrociataNera');
+    expect(generatedCaption(data, 'es-ES').split('\n').at(-1)).toBe('#NivelDelClan #CrociataNera');
+    const [jpeg] = await renderAnnouncementImages(data);
+    expect((await sharp(jpeg!).metadata()).width).toBe(1080);
+  });
+});
+
 describe('kinds turned off', () => {
   const OFF_AT = new Date('2026-11-10T00:00:00Z');
   const ON_AT = new Date('2026-11-20T00:00:00Z');
@@ -739,7 +836,7 @@ describe('kinds turned off', () => {
     const admin = await adminToken();
     const initial = await call(getSettings, { token: admin });
     expect(initial.status).toBe(200);
-    expect(initial.body.result.kinds).toHaveLength(9);
+    expect(initial.body.result.kinds).toHaveLength(10);
     expect(initial.body.result.kinds.every((k: { enabled: boolean }) => k.enabled)).toBe(true);
 
     const changed = await call(putSettings, { method: 'PUT', token: admin, body: { kinds: [{ kind: 'war', enabled: false }] } });
@@ -848,7 +945,7 @@ describe('administration', () => {
     expect(res.status).toBe(200);
     expect(res.body.result).toMatchObject({ total: 1, page: 1, limit: null, summary: { drafts: 1, clans: [{ tag: MAIN, name: 'Crociata Nera' }] } });
     expect(res.body.result.items).toEqual([
-      { id, kind: 'month', state: 'draft', clanTag: MAIN, clanName: 'Crociata Nera', subject: '2026-11', value: null, leagueName: null, playerName: null, opponentName: null, warResult: null, createdAt: expect.any(String), captionEdited: false, failed: false, interrupted: false },
+      { id, kind: 'month', state: 'draft', clanTag: MAIN, clanName: 'Crociata Nera', subject: '2026-11', value: null, leagueName: null, playerName: null, opponentName: null, warResult: null, createdAt: expect.any(String), captionEdited: false, failed: false, interrupted: false, scheduledAt: null },
     ]);
 
     const one = await call(getAnnouncement, { token: admin, params: { id } });

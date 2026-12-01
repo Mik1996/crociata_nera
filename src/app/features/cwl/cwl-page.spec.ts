@@ -4,6 +4,14 @@ import { provideCocApiTest } from '../../testing/fixtures';
 import { CwlPage } from './cwl-page';
 
 describe('CwlPage', () => {
+  // The mock seasons start from the current month: mid-month its CWL is over (on the first days it has
+  // just started, with few players).
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it('shows standings, rounds and player statistics of the latest season', async () => {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
     const fixture = TestBed.createComponent(CwlPage);

@@ -251,11 +251,18 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `PlayerLeagueBests`; large badges in `public/game/league-tiers/large/`; a member ending a Legend League
   season in Legend League I among the first 10,000 of the world, from `modules/legends/`; every ended war and
   every Raid Weekend once its commendations are awarded, only those ended after the kinds were added,
-  `AnnouncementBaselines.kindsSince`; opponent badges read from `api-assets.clashofclans.com` only), published or
+  `AnnouncementBaselines.kindsSince`; a clan reaching a new level, read with its records (`ClanRecords.clanLevel`, picture: its game badge `badgeUrl`),
+  one open draft per clan, the first time starting from the lowest level of its wars of the last 14 days,
+  `AnnouncementBaselines.clanLevel`; opponent badges read from `api-assets.clashofclans.com` only), published or
   discarded by administrators in the Announcements tab of `/admin/publishing` (site only, no Telegram buttons;
   views `?view=`: drafts and history as backend tables, a draft opened in a dialog, bulk discard, settings),
   where a switch per kind turns its drafts on or off (`AnnouncementSettings`, `announcement-settings.service.ts`:
-  what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). Captions and
+  what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). War calls (`warCall`, `war-call.service.ts`) are written by
+  administrators ("New war announcement": clan, day and time of the war, kind, opponent, words), never prepared, so no
+  switch; their post may carry "I'm in / I'm out" buttons (bot `callback_query`, one answer per Telegram user, counts
+  on the buttons, on/off also once published). Any draft can publish by itself at a time (`schedule`,
+  `announcement-schedule.service.ts`, checked every 30 s by `startTelegram`; failed or missed by over an hour: a draft
+  with the error). Captions and
   pictures come in the language of the page (`?lang=`, words in `announcement-texts.ts` for it/en/es) and
   a post goes out in it; a published one keeps its `language`. Captions end with hashtags (kind and clan,
   base posts `#TH17`); `announcementLink` gives the page of the site an announcement leads to (main clan:

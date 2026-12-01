@@ -12,4 +12,6 @@ export const KIND_ICONS: Record<AnnouncementKind, IconName> = {
   war: 'flag',
   raid: 'castle',
   lineup: 'groups',
+  clanLevel: 'shield',
+  warCall: 'campaign',
 };

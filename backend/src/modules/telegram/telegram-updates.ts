@@ -1,6 +1,8 @@
 import { env } from '@/lib/config/env';
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { isTelegramConfigured, TelegramApiError, telegramApi } from '@/lib/telegram/telegram-client';
+import { publishDueAnnouncements, SCHEDULE_CHECK_EVERY_MS } from '@/modules/announcements/announcement-schedule.service';
+import { handleRsvpUpdate } from '@/modules/announcements/war-call.service';
 import { requestBasePostSync } from './base-posts.service';
 import { handleTelegramUpdate, TELEGRAM_UPDATE_TYPES } from './telegram-chats.service';
 
@@ -16,11 +18,12 @@ interface TelegramState {
   started: boolean;
   mode: TelegramUpdatesMode | null;
   timer: NodeJS.Timeout | null;
+  scheduleTimer: NodeJS.Timeout | null;
 }
 
 // One per process, even if the module is evaluated again (dev hot reload).
 const globalState = globalThis as typeof globalThis & { __telegram?: TelegramState };
-const state: TelegramState = (globalState.__telegram ??= { started: false, mode: null, timer: null });
+const state: TelegramState = (globalState.__telegram ??= { started: false, mode: null, timer: null, scheduleTimer: null });
 
 /** How updates arrive (`null` while Telegram is off). */
 export function telegramUpdatesMode(): TelegramUpdatesMode | null {
@@ -34,7 +37,7 @@ export const TELEGRAM_WEBHOOK_PATH = '/api/v1/telegram/webhook';
  * Starts the Telegram bot once, when the server boots (`src/instrumentation.ts`): with
  * `TELEGRAM_WEBHOOK_SECRET` Telegram sends the updates to the webhook (production), otherwise the
  * backend asks for them (`getUpdates`, local development). Either way the base posts are brought in
- * line now and every few minutes.
+ * line now and every few minutes, and the announcements due are published every half a minute.
  */
 export function startTelegram(): void {
   if (state.started) return;
@@ -55,6 +58,19 @@ export function startTelegram(): void {
   void sync();
   state.timer = setInterval(sync, RETRY_EVERY_MS);
   state.timer.unref?.();
+
+  let publishing = false;
+  const publishDue = () => {
+    // A slow publication is not overtaken by the next round.
+    if (publishing) return;
+    publishing = true;
+    connectToDatabase()
+      .then(() => publishDueAnnouncements())
+      .catch((error: unknown) => console.error('[telegram] scheduled announcements not published:', (error as Error).message))
+      .finally(() => (publishing = false));
+  };
+  state.scheduleTimer = setInterval(publishDue, SCHEDULE_CHECK_EVERY_MS);
+  state.scheduleTimer.unref?.();
 }
 
 async function registerWebhook(): Promise<void> {
@@ -103,11 +119,13 @@ async function poll(): Promise<void> {
 }
 
 /**
- * Reads an update (webhook or `getUpdates`): a chat seen or changed may let the bases waiting for a
- * channel go out. Never throws: a bad update must not stop the next ones.
+ * Reads an update (webhook or `getUpdates`): a tap on the buttons of a war call is saved; a chat seen
+ * or changed may let the bases waiting for a channel go out. Never throws: a bad update must not stop
+ * the next ones.
  */
 export async function receiveUpdate(update: unknown): Promise<void> {
   try {
+    if (await handleRsvpUpdate(update)) return;
     const chatId = await handleTelegramUpdate(update);
     if (chatId !== null) void requestBasePostSync();
   } catch (error) {

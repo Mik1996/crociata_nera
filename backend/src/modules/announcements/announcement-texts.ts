@@ -4,8 +4,8 @@ import {
   GradedCommendationType,
   SingleCommendationType,
 } from '@/modules/commendations/commendation-rules';
-import type { RecordName } from './announcement-data';
-import type { AnnouncementKind } from './announcement.model';
+import type { RecordName, WarCallType } from './announcement-data';
+import type { AnnouncementKind, RsvpAnswer } from './announcement.model';
 
 /**
  * Words of the announcements (captions and pictures) in the languages of the site: they follow the
@@ -51,6 +51,12 @@ export interface AnnouncementTexts {
   day(iso: string): string;
   /** A Raid Weekend by the day it starts: `Weekend del 13 novembre 2026`. */
   weekend(iso: string): string;
+  /** Day of the week and date in Italy, no year: `Sabato 6 dicembre`. */
+  weekday(iso: string): string;
+  /** Time of the day in Italy: `21:00`, `9:00 PM`. */
+  time(iso: string): string;
+  /** The parts of a day in Italy, apart: `{ weekday: 'domenica', day: '6', month: 'dicembre' }`. */
+  dayParts(iso: string): { weekday: string; day: string; month: string };
 
   caption: {
     month: {
@@ -80,6 +86,12 @@ export interface AnnouncementTexts {
       cwlLeague(league: string, previous: string | null): string;
       ranking(label: string, place: string, previous: string | null): string;
       capitalPoints(value: string, previous: string | null): string;
+      footer: string;
+    };
+    clanLevel: {
+      title(clan: string, level: number): string;
+      rise(level: number): string;
+      thanks(clan: string): string;
       footer: string;
     };
     promotion: {
@@ -124,6 +136,14 @@ export interface AnnouncementTexts {
       move: string;
       /** Always: the players not selected who want to play the CWL go to this clan. */
       others(clan: string): string;
+      footer: string;
+    };
+    warCall: {
+      /** First line, by kind of war: `⚔️ **Annuncio di guerra · Crociata Nera**`. */
+      title(type: WarCallType, clan: string): string;
+      /** Day and time in Italy (`Sabato 6 dicembre`, `21:00`). */
+      when(day: string, time: string): string;
+      opponent(name: string): string;
       footer: string;
     };
     honours: string;
@@ -173,6 +193,7 @@ export interface AnnouncementTexts {
       leagueBefore(league: string): string;
       leagueHighest: string;
     };
+    clanLevel: { title: string; subtitle: string; level(level: number): string };
     promotion: { title: string; reaches(league: string): string; top: string; legend: string; electro: string };
     legendSeason: {
       title: string;
@@ -215,6 +236,23 @@ export interface AnnouncementTexts {
       reserves: string;
       empty: string;
     };
+    warCall: {
+      /** The title over the Crusader: `Annuncio di guerra`, `Guerra amichevole`. */
+      headline: Readonly<Record<WarCallType, string>>;
+      /** Label on the banner: when the war search starts. */
+      starts: string;
+      /** Under the time: the time is the one of Italy. */
+      timeZone: string;
+    };
+  };
+  /** The "I'm in / I'm out" buttons of a war call and Telegram's answers to a tap. */
+  rsvp: {
+    yes: string;
+    no: string;
+    /** Shown to who tapped: the answer is saved. */
+    saved(answer: RsvpAnswer): string;
+    /** Shown to who tapped a button no longer open. */
+    closed: string;
   };
 }
 
@@ -255,6 +293,31 @@ function countries(locale: string) {
 
 function days(locale: string) {
   const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' });
+  return (iso: string) => format.format(new Date(iso));
+}
+
+/** `Sabato 6 dicembre`: the day of the week and the date in Italy (war calls are close: no year). */
+function weekdays(locale: string) {
+  const format = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  return (iso: string) => {
+    const label = format.format(new Date(iso));
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
+}
+
+function dayParts(locale: string) {
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'Europe/Rome' });
+  const weekday = part({ weekday: 'long' });
+  const day = part({ day: 'numeric' });
+  const month = part({ month: 'long' });
+  return (iso: string) => {
+    const date = new Date(iso);
+    return { weekday: weekday.format(date), day: day.format(date), month: month.format(date) };
+  };
+}
+
+function times(locale: string) {
+  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Rome' });
   return (iso: string) => format.format(new Date(iso));
 }
 
@@ -310,6 +373,9 @@ const ITALIAN: AnnouncementTexts = {
   country: countries('it-IT'),
   day: days('it-IT'),
   weekend: (iso) => `Weekend del ${days('it-IT')(iso)}`,
+  weekday: weekdays('it-IT'),
+  time: times('it-IT'),
+  dayParts: dayParts('it-IT'),
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
@@ -340,6 +406,12 @@ const ITALIAN: AnnouncementTexts = {
       ranking: (label, place, previous) => `📈 ${label}: **${place} posto**${previous ? ` (precedente: ${previous})` : ''}.`,
       capitalPoints: (value, previous) => `🏰 **${value} trofei della capitale**${previous ? ` (precedente: ${previous})` : ''}.`,
       footer: `Tutti i record su ${SITE}`,
+    },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **${clan} sale al livello ${level}!** 🛡️`,
+      rise: (level) => `📈 **Livello ${level}** raggiunto: frutto di ogni guerra combattuta insieme.`,
+      thanks: (clan) => `Grazie a tutti i guerrieri della ${clan}! ⚔️`,
+      footer: `Segui il clan su ${SITE}`,
     },
     promotion: {
       title: (player, league) => `**${player}** sale in **${league}**!`,
@@ -381,6 +453,12 @@ const ITALIAN: AnnouncementTexts = {
       others: (clan) => `Gli altri che vogliono partecipare alla CWL si spostino in ${clan}.`,
       footer: `In bocca al lupo, guerrieri! Seguite la CWL su ${SITE}`,
     },
+    warCall: {
+      title: (type, clan) => (type === 'friendly' ? `🤝 **Guerra amichevole · ${clan}**` : `⚔️ **Annuncio di guerra · ${clan}**`),
+      when: (day, time) => `🗓️ **${day}** · ore **${time}**`,
+      opponent: (name) => `🎯 Avversario: **${name}**`,
+      footer: `Tutte le guerre su ${SITE}`,
+    },
     honours: 'Encomi',
     andOthers: (n) => ` e altri ${n}`,
     openSite: '🌐 Apri sul sito',
@@ -394,6 +472,8 @@ const ITALIAN: AnnouncementTexts = {
       war: 'Guerra',
       raid: 'RaidWeekend',
       lineup: 'FormazioneCWL',
+      clanLevel: 'LivelloClan',
+      warCall: 'AnnuncioDiGuerra',
     },
   },
   image: {
@@ -446,6 +526,7 @@ const ITALIAN: AnnouncementTexts = {
       leagueBefore: (league) => `Prima: ${league}`,
       leagueHighest: 'La lega più alta mai raggiunta',
     },
+    clanLevel: { title: 'Nuovo livello', subtitle: 'Il clan sale di livello', level: (level) => `Livello ${level}` },
     promotion: {
       title: 'Promozione!',
       reaches: (league) => `sale in ${league}`,
@@ -490,6 +571,17 @@ const ITALIAN: AnnouncementTexts = {
       reserves: 'Riserve',
       empty: 'Nessun giocatore selezionato',
     },
+    warCall: {
+      headline: { regular: 'Annuncio di guerra', friendly: 'Guerra amichevole' },
+      starts: 'Inizio ricerca',
+      timeZone: 'ora italiana',
+    },
+  },
+  rsvp: {
+    yes: '✅ Ci sono',
+    no: '❌ Non ci sono',
+    saved: (answer) => (answer === 'yes' ? 'Registrato: ci sei! ⚔️' : 'Registrato: non ci sei.'),
+    closed: 'Le adesioni sono chiuse.',
   },
 };
 
@@ -545,6 +637,9 @@ const ENGLISH: AnnouncementTexts = {
   country: countries('en-US'),
   day: days('en-US'),
   weekend: (iso) => `Weekend of ${days('en-US')(iso)}`,
+  weekday: weekdays('en-US'),
+  time: times('en-US'),
+  dayParts: dayParts('en-US'),
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
@@ -574,6 +669,12 @@ const ENGLISH: AnnouncementTexts = {
       ranking: (label, place, previous) => `📈 ${label}: **${place}**${previous ? ` (previous: ${previous})` : ''}.`,
       capitalPoints: (value, previous) => `🏰 **${value} capital trophies**${previous ? ` (previous: ${previous})` : ''}.`,
       footer: `All the records on ${SITE}`,
+    },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **${clan} reaches level ${level}!** 🛡️`,
+      rise: (level) => `📈 **Level ${level}** reached: earned in every war we fought together.`,
+      thanks: (clan) => `Thanks to every warrior of ${clan}! ⚔️`,
+      footer: `Follow the clan on ${SITE}`,
     },
     promotion: {
       title: (player, league) => `**${player}** reaches **${league}**!`,
@@ -615,6 +716,12 @@ const ENGLISH: AnnouncementTexts = {
       others: (clan) => `Everyone else who wants to play the CWL: move to ${clan}.`,
       footer: `Good luck, warriors! Follow the CWL on ${SITE}`,
     },
+    warCall: {
+      title: (type, clan) => (type === 'friendly' ? `🤝 **Friendly war · ${clan}**` : `⚔️ **War announcement · ${clan}**`),
+      when: (day, time) => `🗓️ **${day}** · **${time}** (Italy time)`,
+      opponent: (name) => `🎯 Opponent: **${name}**`,
+      footer: `Every war on ${SITE}`,
+    },
     honours: 'Commendations',
     andOthers: (n) => ` and ${n} more`,
     openSite: '🌐 Open on the site',
@@ -628,6 +735,8 @@ const ENGLISH: AnnouncementTexts = {
       war: 'War',
       raid: 'RaidWeekend',
       lineup: 'CWLLineup',
+      clanLevel: 'ClanLevel',
+      warCall: 'WarAnnouncement',
     },
   },
   image: {
@@ -680,6 +789,7 @@ const ENGLISH: AnnouncementTexts = {
       leagueBefore: (league) => `Before: ${league}`,
       leagueHighest: 'The highest league ever reached',
     },
+    clanLevel: { title: 'New level', subtitle: 'The clan levels up', level: (level) => `Level ${level}` },
     promotion: {
       title: 'Promotion!',
       reaches: (league) => `reaches ${league}`,
@@ -724,6 +834,17 @@ const ENGLISH: AnnouncementTexts = {
       reserves: 'Reserves',
       empty: 'No players selected',
     },
+    warCall: {
+      headline: { regular: 'War announcement', friendly: 'Friendly war' },
+      starts: 'Search starts',
+      timeZone: 'Italy time',
+    },
+  },
+  rsvp: {
+    yes: "✅ I'm in",
+    no: "❌ I'm out",
+    saved: (answer) => (answer === 'yes' ? "Saved: you're in! ⚔️" : "Saved: you're out."),
+    closed: 'Answers are closed.',
   },
 };
 
@@ -779,6 +900,9 @@ const SPANISH: AnnouncementTexts = {
   country: countries('es-ES'),
   day: days('es-ES'),
   weekend: (iso) => `Fin de semana del ${days('es-ES')(iso)}`,
+  weekday: weekdays('es-ES'),
+  time: times('es-ES'),
+  dayParts: dayParts('es-ES'),
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
@@ -809,6 +933,12 @@ const SPANISH: AnnouncementTexts = {
       ranking: (label, place, previous) => `📈 ${label}: **${place} puesto**${previous ? ` (anterior: ${previous})` : ''}.`,
       capitalPoints: (value, previous) => `🏰 **${value} trofeos de capital**${previous ? ` (anterior: ${previous})` : ''}.`,
       footer: `Todos los récords en ${SITE}`,
+    },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **¡${clan} sube al nivel ${level}!** 🛡️`,
+      rise: (level) => `📈 **Nivel ${level}** alcanzado: fruto de cada guerra librada juntos.`,
+      thanks: (clan) => `¡Gracias a todos los guerreros de ${clan}! ⚔️`,
+      footer: `Sigue al clan en ${SITE}`,
     },
     promotion: {
       title: (player, league) => `¡**${player}** sube a **${league}**!`,
@@ -850,6 +980,12 @@ const SPANISH: AnnouncementTexts = {
       others: (clan) => `Los demás que quieran participar en la CWL, que se muevan a ${clan}.`,
       footer: `¡Suerte, guerreros! Seguid la CWL en ${SITE}`,
     },
+    warCall: {
+      title: (type, clan) => (type === 'friendly' ? `🤝 **Guerra amistosa · ${clan}**` : `⚔️ **Anuncio de guerra · ${clan}**`),
+      when: (day, time) => `🗓️ **${day}** · a las **${time}** (hora de Italia)`,
+      opponent: (name) => `🎯 Rival: **${name}**`,
+      footer: `Todas las guerras en ${SITE}`,
+    },
     honours: 'Encomios',
     andOthers: (n) => ` y ${n} más`,
     openSite: '🌐 Abrir en el sitio',
@@ -863,6 +999,8 @@ const SPANISH: AnnouncementTexts = {
       war: 'Guerra',
       raid: 'RaidWeekend',
       lineup: 'AlineacionCWL',
+      clanLevel: 'NivelDelClan',
+      warCall: 'AnuncioDeGuerra',
     },
   },
   image: {
@@ -915,6 +1053,7 @@ const SPANISH: AnnouncementTexts = {
       leagueBefore: (league) => `Antes: ${league}`,
       leagueHighest: 'La liga más alta jamás alcanzada',
     },
+    clanLevel: { title: 'Nuevo nivel', subtitle: 'El clan sube de nivel', level: (level) => `Nivel ${level}` },
     promotion: {
       title: '¡Ascenso!',
       reaches: (league) => `sube a ${league}`,
@@ -959,6 +1098,17 @@ const SPANISH: AnnouncementTexts = {
       reserves: 'Reservas',
       empty: 'Ningún jugador seleccionado',
     },
+    warCall: {
+      headline: { regular: 'Anuncio de guerra', friendly: 'Guerra amistosa' },
+      starts: 'Inicio de la búsqueda',
+      timeZone: 'hora de Italia',
+    },
+  },
+  rsvp: {
+    yes: '✅ Estoy',
+    no: '❌ No estoy',
+    saved: (answer) => (answer === 'yes' ? '¡Anotado: estás! ⚔️' : 'Anotado: no estás.'),
+    closed: 'Las respuestas están cerradas.',
   },
 };
 

@@ -1,0 +1,14 @@
+@use 'variables' as *;
+
+.intro {
+  margin: 0 0 $space-m;
+}
+
+.row {
+  display: grid;
+  gap: $space-m;
+
+  mat-form-field {
+    width: 100%;
+  }
+}

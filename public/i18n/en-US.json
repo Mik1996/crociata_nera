@@ -497,7 +497,12 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Draft settings saved.",
     "CWL_SELECTION_CLOSED": "Selection closed: the announcement draft is ready.",
     "CWL_SELECTION_REOPENED": "Selection reopened.",
-    "CWL_LINEUP_SIZE_CHANGED": "Line-up set: {{starters}} starters and {{reserves}} reserves."
+    "CWL_LINEUP_SIZE_CHANGED": "Line-up set: {{starters}} starters and {{reserves}} reserves.",
+    "ANNOUNCEMENT_CREATED": "Draft created.",
+    "ANNOUNCEMENT_SCHEDULED": "Publication scheduled.",
+    "ANNOUNCEMENT_UNSCHEDULED": "Schedule cancelled: you will publish it yourself.",
+    "RSVP_BUTTONS_ADDED": "Answer buttons added.",
+    "RSVP_BUTTONS_REMOVED": "Answer buttons removed."
   },
   "ERROR": {
     "UNAUTHORIZED": "You need to sign in to continue.",
@@ -589,7 +594,9 @@
     "CWL_SELECTION_NOT_CLOSED": "The selection of this season is already open.",
     "CWL_SELECTION_CANNOT_REOPEN": "It can no longer be reopened: the league has started or a later season was closed.",
     "CWL_LINEUP_NOT_VALID": "The line-up is not valid: check starters and reserves (at most 15 and 3, eligible players only) and try again.",
-    "CWL_LINEUP_SIZE_NOT_VALID": "The line-up can only have 15 or 30 starters."
+    "CWL_LINEUP_SIZE_NOT_VALID": "The line-up can only have 15 or 30 starters.",
+    "ANNOUNCEMENT_NOT_WAR_CALL": "This announcement is not a war announcement.",
+    "SCHEDULE_IN_THE_PAST": "The publication time must be in the future."
   },
   "welcome": {
     "clanLevel": "Level {{n}}",
@@ -1475,7 +1482,8 @@
         "legendSeason": "A player ends the Legend season among the top 10,000 in the world.",
         "war": "A war of a clan of the Crusade ends.",
         "raid": "A Raid Weekend closes (after the commendations).",
-        "lineup": "The CWL selection closes: the line-up of the month."
+        "lineup": "The CWL selection closes: the line-up of the month.",
+        "clanLevel": "A clan of the Crusade reaches a new level."
       },
       "note": "A kind turned off gets no new drafts (those already prepared stay) and, when you turn it on again, what happened meanwhile is not recovered: a record beaten while it was off becomes the new starting point.",
       "save": "Save",
@@ -1505,7 +1513,9 @@
       "legendSeason": "Legend season",
       "war": "War",
       "raid": "Raid Weekend",
-      "lineup": "CWL line-up"
+      "lineup": "CWL line-up",
+      "clanLevel": "Clan level",
+      "warCall": "War announcement"
     },
     "state": {
       "draft": "Draft",
@@ -1555,6 +1565,7 @@
     },
     "raid": "Raid Weekend of {{day}}",
     "lineup": "CWL line-up for {{month}}",
+    "clanLevel": "Level {{level}}",
     "views": {
       "label": "Announcement views",
       "drafts": "To decide",
@@ -1579,6 +1590,64 @@
     "untick": "Clear selection",
     "tickPage": "Select the drafts of the page",
     "titlePlaceholder": "Clan, player, opponent…",
-    "captionEdited": "Caption written by hand"
+    "captionEdited": "Caption written by hand",
+    "warCall": "war of {{when}}",
+    "warCallAgainst": "war against {{opponent}}, {{when}}",
+    "newWarCall": "New war announcement",
+    "editWarCall": "Edit",
+    "schedule": "Schedule",
+    "unschedule": "Cancel schedule",
+    "scheduledFor": "It will be published by itself on {{date}}, in {{language}}.",
+    "scheduledAt": "Scheduled publication: {{date}}",
+    "languages": {
+      "it-IT": "Italian",
+      "en-US": "English",
+      "es-ES": "Spanish"
+    },
+    "scheduleDialog": {
+      "title": "Schedule the publication?",
+      "intro": "\"{{title}}\" will be published in the announcements channel at the time chosen, in the language of the page. Until then it stays a draft: you can edit it, publish it now or cancel the schedule.",
+      "confirm": "Schedule"
+    },
+    "rsvp": {
+      "title": "Answers",
+      "buttons": "\"I'm in\" / \"I'm out\" buttons",
+      "noteDraft": "They will appear under the post: everyone can answer once and change their mind; the buttons show how many answered.",
+      "notePublished": "Removing or adding them changes the Telegram post at once; the answers already given are kept.",
+      "yes": "In ({{n}})",
+      "no": "Out ({{n}})",
+      "none": "No answers yet."
+    }
+  },
+  "warCall": {
+    "newTitle": "New war announcement",
+    "editTitle": "Edit war announcement",
+    "save": "Save",
+    "create": "Create draft",
+    "intro": "It becomes a draft like the others: you see its picture and caption before publishing it.",
+    "clan": "Clan",
+    "type": "Kind of war",
+    "types": {
+      "regular": "War",
+      "friendly": "Friendly war"
+    },
+    "day": "Day of the war",
+    "time": "Search starts",
+    "timeHint": "Time of your device; the announcement shows the time of Italy.",
+    "opponent": "Opponent (optional)",
+    "opponentHint": "Useful for friendly wars.",
+    "message": "Message (optional)",
+    "messageHint": "Goes in the caption. **text** in bold.",
+    "rsvpButtons": "\"I'm in\" / \"I'm out\" buttons",
+    "rsvpButtonsNote": "Under the post: members answer with a tap, you see who is in. You can remove them later too.",
+    "scheduleOn": "Publish automatically",
+    "scheduleNote": "Goes out by itself at the time chosen, in the language of the page. Otherwise you publish it from the draft.",
+    "scheduleDay": "Publication day",
+    "scheduleTime": "Publication time",
+    "errors": {
+      "when": "Choose the day and time of the war.",
+      "opponent": "Opponent name too long.",
+      "scheduleWhen": "Choose the day and time of the publication."
+    }
   }
 }

@@ -29,6 +29,7 @@ const month: AnnouncementDraftRow = {
   captionEdited: false,
   failed: false,
   interrupted: false,
+  scheduledAt: null,
 };
 const record: AnnouncementDraftRow = {
   ...month,
@@ -114,7 +115,7 @@ describe('AnnouncementDrafts', () => {
     expect(TestBed.inject(PendingPublications).counts().announcements).toBe(3);
   });
 
-  it('names promotions, Legend seasons and Raid Weekends in the language of the page', async () => {
+  it('names promotions, Legend seasons, Raid Weekends and clan levels in the language of the page', async () => {
     const { el } = await render([
       {
         ...month,
@@ -127,6 +128,7 @@ describe('AnnouncementDrafts', () => {
       },
       { ...month, id: 'l', kind: 'legendSeason', subject: '#P', value: 5091, playerName: 'Mik' },
       { ...month, id: 'r', kind: 'raid', subject: '2026-11-13T07:00:00.000Z' },
+      { ...month, id: 'c', kind: 'clanLevel', subject: 'clanLevel', value: 17 },
     ]);
     const text = rows(el)
       .map((r) => r.textContent)
@@ -134,6 +136,7 @@ describe('AnnouncementDrafts', () => {
     expect(text).toContain('Dragone Nero sale in Lega Leggende II');
     expect(text).toContain('Mik chiude la stagione Leggenda con 5.091 trofei');
     expect(text).toContain('Raid Weekend del 13 novembre 2026');
+    expect(text).toContain('Livello 17');
   });
 
   it('opens a draft in a dialog, and reads the list again when it closes', async () => {
