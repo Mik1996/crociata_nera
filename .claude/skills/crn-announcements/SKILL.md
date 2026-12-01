@@ -12,7 +12,8 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 
 ## Lifecycle (verified)
 
-- Kinds: `AnnouncementKind` / `ANNOUNCEMENT_KINDS` in `announcement.model.ts`.
+- Kinds: `AnnouncementKind` / `ANNOUNCEMENT_KINDS` in `announcement.model.ts`. `MANUAL_KINDS` (`warCall`) are
+  written by administrators, never prepared: they are left out of the settings (`AUTOMATIC_KINDS`).
 - States: `draft` → `publishing` (atomic) → `published`; or `draft` → `discarded`. A failed publish goes back
   to `draft` with `error`; a publish stuck in `publishing` > 10 min returns to draft (`interrupted`).
   A 403 from Telegram marks the chat `canPost: false`. Publishing needs the single chat with purpose
@@ -24,6 +25,16 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   start from `kindsSince`; a kind switched off (`AnnouncementSettings`, `announcement-settings.service.ts`,
   `kindGate().since(kind)`) loses what closes meanwhile, and records beaten meanwhile become the baseline.
 - Open drafts keep their figures updated; published ones are frozen and keep their `language`.
+- War calls (`war-call.service.ts`): `POST /admin/announcements` creates the draft (`warCall:<id>`, subject = start
+  ISO), `PUT …/{id}/war-call` changes it while a draft. `rsvpButtons` puts "I'm in / I'm out" under the post
+  (`postKeyboard`, `callback_data` `rsvp:<id>:yes|no`); taps arrive as `callback_query` updates (`receiveUpdate` →
+  `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
+  (one edit at a time per post). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
+  Picture: `warCallPage` (the Crusader of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
+  colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
+- Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`
+  (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the
+  schedule, then publishes it; failed, or missed by over `SCHEDULE_MISSED_AFTER_MS`: a draft with the error.
 
 ## Files per concern
 
@@ -40,6 +51,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 | OpenAPI models | `backend/src/openapi/models/telegram.ts` |
 | Frontend types / service | `src/app/core/backend/backend-api.types.ts`, `core/backend/announcements-admin.service.ts` |
 | Admin UI | `telegram-announcements.*` (views `?view=drafts|history|settings`), `announcement-drafts.*` (`<crn-table>` of drafts, bulk discard), `announcement-draft-dialog.*` (pictures, caption, publish/discard), `announcement-history.*` (`<crn-table>`), `announcement-settings-form.*`, `announcement-title.ts` (title per kind), `announcement-kinds.ts` (icon per kind), `announcement-images.ts` |
+| War calls (create/change, buttons, taps) / scheduled publication | `war-call.service.ts` / `announcement-schedule.service.ts`; UI `war-call-dialog.*`, `announcement-schedule-dialog.*` |
 | UI texts (kind names, descriptions, history lines) | `public/i18n/*.json` (search an existing kind, e.g. `legendSeason`) |
 
 ## Adding a kind (checklist)

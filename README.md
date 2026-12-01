@@ -465,6 +465,12 @@ sul sito modifica o elimina anche il post. La direzione è sempre sito → Teleg
   appena un canale viene collegato a quel municipio.
 - **Errori**: un invio non riuscito viene ritentato da solo (dopo 5 minuti, poi a intervalli crescenti) o
   subito con **Riprova ora**.
+- **Annunci di guerra**: nel tab **Annunci**, **Nuovo annuncio di guerra** crea a mano un annuncio di guerra
+  (clan, giorno e ora di inizio ricerca, tipo, avversario, messaggio libero) che diventa una bozza come le altre.
+  Può avere i pulsanti **Ci sono / Non ci sono** sotto il post (ognuno risponde una volta e può cambiare idea; i
+  pulsanti mostrano i conteggi, il sito chi ha risposto; si possono togliere o rimettere anche dopo la
+  pubblicazione). Qualsiasi bozza si può **programmare**: esce da sola all'ora scelta, nella lingua della pagina;
+  se l'invio non riesce (o il server era spento da oltre un'ora) resta una bozza con l'errore.
 
 Configurazione:
 
