@@ -1,4 +1,4 @@
-import { ANNOUNCEMENT_KINDS, AnnouncementKind, AnnouncementSettingsModel } from './announcement.model';
+import { AnnouncementKind, AnnouncementSettingsModel, AUTOMATIC_KINDS } from './announcement.model';
 
 const SETTINGS_KEY = 'kinds';
 
@@ -13,7 +13,7 @@ export interface AnnouncementKindSetting {
 }
 
 export interface AnnouncementSettings {
-  /** Every kind, in the order of `ANNOUNCEMENT_KINDS`. */
+  /** Every kind the backend prepares, in the order of `ANNOUNCEMENT_KINDS` (war calls are written by hand). */
   kinds: AnnouncementKindSetting[];
 }
 
@@ -30,7 +30,7 @@ async function savedKinds(): Promise<Partial<Record<AnnouncementKind, KindState>
 }
 
 function toSettings(kinds: Partial<Record<AnnouncementKind, KindState>>): AnnouncementSettings {
-  return { kinds: ANNOUNCEMENT_KINDS.map((kind) => ({ kind, enabled: kinds[kind]?.enabled ?? true })) };
+  return { kinds: AUTOMATIC_KINDS.map((kind) => ({ kind, enabled: kinds[kind]?.enabled ?? true })) };
 }
 
 export async function announcementSettings(): Promise<AnnouncementSettings> {

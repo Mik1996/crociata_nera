@@ -5,7 +5,7 @@ import { TelegramApiError, telegramApi } from '@/lib/telegram/telegram-client';
 import { TelegramChatModel, TelegramChatPurpose } from '@/modules/telegram/telegram-chat.model';
 import { assertConfigured } from '@/modules/telegram/telegram-chats.service';
 import { captionToHtml, fitCaption, generatedCaption } from './announcement-caption';
-import { AnnouncementData, RecordData } from './announcement-data';
+import { AnnouncementData, RecordData, WarCallData } from './announcement-data';
 import { settleRecord } from './announcement-drafts.service';
 import {
   Announcement,
@@ -13,6 +13,7 @@ import {
   AnnouncementKind,
   AnnouncementModel,
   AnnouncementState,
+  RsvpAnswer,
 } from './announcement.model';
 import { announcementLink } from './announcement-link';
 import { AnnouncementLanguage, announcementTexts, DEFAULT_ANNOUNCEMENT_LANGUAGE } from './announcement-texts';
@@ -62,6 +63,20 @@ export interface AnnouncementView extends AnnouncementSubject {
   language: AnnouncementLanguage;
   /** Link of the post in a public channel (`null`: private channel or not published). */
   postUrl: string | null;
+  /** A draft that publishes by itself: when, and in which language; `null`: by hand only. */
+  schedule: { at: string; language: AnnouncementLanguage } | null;
+  /** War calls: what the administrator wrote (to change it); `null` for the other kinds. */
+  warCall: Pick<WarCallData, 'startsAt' | 'warType' | 'opponent' | 'message'> | null;
+  /** War calls: the "I'm in / I'm out" buttons and the answers given; `null` for the other kinds. */
+  rsvp: RsvpView | null;
+}
+
+/** The answers to the buttons of a war call. */
+export interface RsvpView {
+  /** The post carries the buttons. */
+  buttons: boolean;
+  /** Every answer, latest first. */
+  answers: { name: string; username: string | null; answer: RsvpAnswer; answeredAt: string }[];
 }
 
 /** A whole announcement (caption, pictures), as the administration opens it. */
@@ -95,7 +110,7 @@ export function subjectFields(data: AnnouncementData): AnnouncementSubject {
     leagueName:
       data.kind === 'record' ? (data.leagueName ?? null) : data.kind === 'promotion' ? data.league.name : null,
     playerName: data.kind === 'promotion' || data.kind === 'legendSeason' ? data.playerName : null,
-    opponentName: data.kind === 'war' ? data.opponent.name : null,
+    opponentName: data.kind === 'war' ? data.opponent.name : data.kind === 'warCall' ? data.opponent : null,
     warResult: data.kind === 'war' ? data.result : null,
   };
 }
@@ -134,6 +149,21 @@ async function toView(doc: AnnouncementDocument, usernames: Map<number, string>,
     publishedAt: doc.publishedAt?.toISOString() ?? null,
     language,
     postUrl: postUrlOf(doc, usernames),
+    schedule: doc.schedule ? { at: doc.schedule.at.toISOString(), language: doc.schedule.language as AnnouncementLanguage } : null,
+    warCall:
+      data.kind === 'warCall'
+        ? { startsAt: data.startsAt, warType: data.warType, opponent: data.opponent, message: data.message }
+        : null,
+    rsvp: data.kind === 'warCall' ? rsvpView(doc) : null,
+  };
+}
+
+function rsvpView(doc: Pick<Announcement, 'rsvpButtons' | 'rsvps'>): RsvpView {
+  return {
+    buttons: doc.rsvpButtons,
+    answers: [...doc.rsvps]
+      .sort((a, b) => b.answeredAt.getTime() - a.answeredAt.getTime())
+      .map((r) => ({ name: r.name, username: r.username ?? null, answer: r.answer as RsvpAnswer, answeredAt: r.answeredAt.toISOString() })),
   };
 }
 
@@ -141,19 +171,19 @@ function captionOf(doc: Pick<Announcement, 'caption' | 'data'>, language: Announ
   return doc.caption ?? fitCaption(generatedCaption(doc.data as AnnouncementData, language));
 }
 
-async function findAnnouncement(id: string): Promise<AnnouncementDocument> {
+export async function findAnnouncement(id: string): Promise<AnnouncementDocument> {
   const doc = isValidObjectId(id) ? await AnnouncementModel.findById(id) : null;
   if (!doc) throwException(404, MessageKey.ANNOUNCEMENT_NOT_FOUND);
   return doc;
 }
 
-async function findDraft(id: string): Promise<AnnouncementDocument> {
+export async function findDraft(id: string): Promise<AnnouncementDocument> {
   const doc = await findAnnouncement(id);
   if (doc.state !== AnnouncementState.DRAFT) throwException(409, MessageKey.ANNOUNCEMENT_NOT_DRAFT);
   return doc;
 }
 
-async function viewOf(doc: AnnouncementDocument, language: AnnouncementLanguage): Promise<AnnouncementView> {
+export async function viewOf(doc: AnnouncementDocument, language: AnnouncementLanguage): Promise<AnnouncementView> {
   const usernames = new Map<number, string>();
   if (doc.chatId != null) {
     const chat = await TelegramChatModel.findOne({ chatId: doc.chatId }).select('username').lean();
@@ -241,8 +271,7 @@ export async function publishAnnouncement(id: string, userId: string, language: 
     const data = doc.data as AnnouncementData;
     const images = await renderAnnouncementImages(data, language);
     const link = announcementLink(data);
-    const button = link ? { text: announcementTexts(language).caption.openSite, url: link } : null;
-    messageIds = await sendPost(chat.chatId, images, captionToHtml(captionOf(doc, language), link), button);
+    messageIds = await sendPost(chat.chatId, images, captionToHtml(captionOf(doc, language), link), postKeyboard(doc, language));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await AnnouncementModel.updateOne({ _id: doc._id }, { $set: { state: AnnouncementState.DRAFT, error: message.slice(0, 300) } });
@@ -261,6 +290,7 @@ export async function publishAnnouncement(id: string, userId: string, language: 
     decidedBy: userId,
     error: null,
     interrupted: false,
+    schedule: null,
   });
   await doc.save();
   if (doc.kind === AnnouncementKind.RECORD) await settleRecord(doc.data as RecordData);
@@ -270,18 +300,52 @@ export async function publishAnnouncement(id: string, userId: string, language: 
 
 const jpeg = (image: Buffer) => new Blob([new Uint8Array(image)], { type: 'image/jpeg' });
 
+/** A button under a post: a link, or an answer sent back to the bot (`callback_data`). */
+export type InlineButton = { text: string; url: string } | { text: string; callback_data: string };
+
+/** Value sent back by a button of the "I'm in / I'm out" row of a war call. */
+export function rsvpCallbackData(id: string, answer: RsvpAnswer): string {
+  return `rsvp:${id}:${answer}`;
+}
+
+/**
+ * Buttons under a post: the "I'm in / I'm out" row of a war call when on (with how many answered
+ * each), then the link to the site. `[]`: none.
+ */
+export function postKeyboard(
+  doc: Pick<Announcement, 'kind' | 'data' | 'rsvpButtons' | 'rsvps'> & { _id: { toString(): string } },
+  language: AnnouncementLanguage,
+): InlineButton[][] {
+  const t = announcementTexts(language);
+  const rows: InlineButton[][] = [];
+  if (doc.kind === AnnouncementKind.WAR_CALL && doc.rsvpButtons) {
+    const id = doc._id.toString();
+    const label = (text: string, answer: RsvpAnswer) => {
+      const n = doc.rsvps.filter((r) => r.answer === answer).length;
+      return n ? `${text} · ${n}` : text;
+    };
+    rows.push([
+      { text: label(t.rsvp.yes, RsvpAnswer.YES), callback_data: rsvpCallbackData(id, RsvpAnswer.YES) },
+      { text: label(t.rsvp.no, RsvpAnswer.NO), callback_data: rsvpCallbackData(id, RsvpAnswer.NO) },
+    ]);
+  }
+  const link = announcementLink(doc.data as AnnouncementData);
+  if (link) rows.push([{ text: t.caption.openSite, url: link }]);
+  return rows;
+}
+
 /**
  * Sends the pictures with the caption; returns the ids of the messages. A single picture gets the
- * button to the site: Telegram allows no buttons on an album (its caption links the site instead).
+ * buttons: Telegram allows none on an album (its caption links the site instead).
  */
-async function sendPost(chatId: number, images: Buffer[], caption: string, button: { text: string; url: string } | null): Promise<number[]> {
+async function sendPost(chatId: number, images: Buffer[], caption: string, keyboard: InlineButton[][]): Promise<number[]> {
   const form = new FormData();
   form.append('chat_id', String(chatId));
   if (images.length === 1) {
     form.append('photo', jpeg(images[0]!), 'announcement.jpg');
     form.append('caption', caption);
     form.append('parse_mode', 'HTML');
-    if (button) form.append('reply_markup', JSON.stringify({ inline_keyboard: [[button]] }));
+    if (keyboard.length) form.append('reply_markup', JSON.stringify({ inline_keyboard: keyboard }));
     const message = await telegramApi<{ message_id: number }>('sendPhoto', form);
     return [message.message_id];
   }

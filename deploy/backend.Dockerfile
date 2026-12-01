@@ -22,6 +22,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --chown=node:node public/assets/fonts/pdf ./site-assets/assets/fonts/pdf
 COPY --chown=node:node public/commendations ./site-assets/commendations
 COPY --chown=node:node public/images/clan-crest-black.webp public/images/clan-crest-red.webp public/images/clan-crest-gold.webp ./site-assets/images/
+COPY --chown=node:node public/images/crusader/crusader-stand-1024.webp public/images/crusader/crusader-red-stand-1024.webp public/images/crusader/crusader-gold-stand-1024.webp ./site-assets/images/crusader/
 COPY --chown=node:node public/game/war-leagues ./site-assets/game/war-leagues
 COPY --chown=node:node public/game/league-tiers/large ./site-assets/game/league-tiers/large
 COPY --chown=node:node public/flags ./site-assets/flags

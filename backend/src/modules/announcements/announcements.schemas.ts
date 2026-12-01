@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { MessageKey } from '@/lib/http/message-key';
-import { ANNOUNCEMENT_KINDS } from './announcement.model';
+import { AUTOMATIC_KINDS } from './announcement.model';
 import { ANNOUNCEMENT_CAPTION_LIMIT, captionLength } from './announcement-caption';
 import { ANNOUNCEMENT_LANGUAGES, DEFAULT_ANNOUNCEMENT_LANGUAGE } from './announcement-texts';
+import { CRUSADE_CLAN_TAGS } from '@/lib/coc/crusade-clans';
+import { WAR_CALL_TYPES } from './announcement-data';
 
 /** `?lang=`: language of the captions and pictures (the post goes out in it); Italian by default. */
 export const languageQuerySchema = z.object({
@@ -33,7 +35,7 @@ export const updateAnnouncementSettingsSchema = z.object({
   kinds: z
     .array(
       z.object({
-        kind: z.enum(ANNOUNCEMENT_KINDS, { error: MessageKey.INVALID_FIELD }).describe('Kind of announcement.'),
+        kind: z.enum(AUTOMATIC_KINDS, { error: MessageKey.INVALID_FIELD }).describe('Kind of announcement.'),
         enabled: z.boolean({ error: MessageKey.INVALID_FIELD }).describe('`true`: drafts of the kind are prepared.'),
       }),
       { error: MessageKey.INVALID_FIELD },
@@ -50,4 +52,47 @@ export const discardAnnouncementsSchema = z.object({
     .array(z.string({ error: MessageKey.INVALID_FIELD }).max(64, { error: MessageKey.INVALID_FIELD }), { error: MessageKey.INVALID_FIELD })
     .min(1, { error: MessageKey.INVALID_FIELD })
     .max(MAX_DISCARDED_AT_ONCE, { error: MessageKey.INVALID_FIELD }),
+});
+
+/** Longest words of an administrator in a war call (the caption adds title, day, time and hashtags). */
+export const WAR_CALL_MESSAGE_LIMIT = 700;
+/** Longest opponent name (a clan name of the game is at most 15 characters; room for a note). */
+export const WAR_CALL_OPPONENT_LIMIT = 50;
+
+/** An instant with its offset (`2026-12-06T20:00:00.000Z`), as a `Date`. */
+const instant = z.iso.datetime({ offset: true, error: MessageKey.INVALID_FIELD }).transform((value) => new Date(value));
+
+/** Optional text: trimmed, empty or missing becomes `null`. */
+const optionalText = (max: number, tooLong: MessageKey) =>
+  z
+    .string({ error: MessageKey.INVALID_FIELD })
+    .trim()
+    .refine((text) => captionLength(text) <= max, { error: tooLong })
+    .nullish()
+    .transform((text) => text || null);
+
+/** What an administrator writes in a war call. */
+export const warCallSchema = z.object({
+  clanTag: z.enum(CRUSADE_CLAN_TAGS as [string, ...string[]], { error: MessageKey.INVALID_FIELD }),
+  startsAt: instant,
+  warType: z.enum(WAR_CALL_TYPES, { error: MessageKey.INVALID_FIELD }).default('regular'),
+  opponent: optionalText(WAR_CALL_OPPONENT_LIMIT, MessageKey.INVALID_FIELD),
+  message: optionalText(WAR_CALL_MESSAGE_LIMIT, MessageKey.CAPTION_IS_TOO_LONG),
+});
+export type WarCallInput = z.output<typeof warCallSchema>;
+
+/** A new war call: its fields, the buttons, and optionally when it publishes by itself. */
+export const createWarCallSchema = warCallSchema.extend({
+  rsvpButtons: z.boolean({ error: MessageKey.INVALID_FIELD }).default(false),
+  scheduledAt: instant.nullish().transform((at) => at ?? null),
+});
+
+/** When a draft publishes by itself; `null`: by hand only. */
+export const scheduleAnnouncementSchema = z.object({
+  at: instant.nullable(),
+});
+
+/** The "I'm in / I'm out" buttons of a war call on or off. */
+export const rsvpButtonsSchema = z.object({
+  enabled: z.boolean({ error: MessageKey.INVALID_FIELD }),
 });

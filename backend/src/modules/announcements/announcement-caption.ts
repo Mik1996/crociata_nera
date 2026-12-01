@@ -13,6 +13,7 @@ import {
   RaidData,
   raidMedals,
   RecordData,
+  WarCallData,
   WarData,
 } from './announcement-data';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from './announcement-texts';
@@ -61,7 +62,18 @@ function captionBody(t: AnnouncementTexts, data: AnnouncementData): string {
       return raidCaption(t, data);
     case 'lineup':
       return lineupCaption(t, data);
+    case 'warCall':
+      return warCallCaption(t, data);
   }
+}
+
+function warCallCaption(t: AnnouncementTexts, data: WarCallData): string {
+  const c = t.caption.warCall;
+  const lines = [c.title(data.warType, data.clanName), '', c.when(t.weekday(data.startsAt), t.time(data.startsAt))];
+  if (data.opponent) lines.push(c.opponent(data.opponent));
+  if (data.message) lines.push('', data.message);
+  lines.push('', c.footer);
+  return lines.join('\n');
 }
 
 /** Clan where the players not picked for the line-up play the CWL (Crociata Rossa). */

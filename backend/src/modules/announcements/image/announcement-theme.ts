@@ -47,6 +47,59 @@ export const IRON_THEME = {
   divisionNumeral: '#f8efc2',
 } as const;
 
+/** Colours of the banner of a war call, in the colour of the clan's Crusader. */
+export interface WarCallBanner {
+  /** Gradient of the cloth, top to bottom. */
+  top: string;
+  bottom: string;
+  /** Small labels ("Search starts"), the day and month, the big figures, the note under the time. */
+  label: string;
+  text: string;
+  value: string;
+  muted: string;
+  /** Outline of the banner and its inner line. */
+  trim: string;
+  /** Vignette of the page around the Crusader. */
+  vignette: string;
+}
+
+/**
+ * The banners of the war calls, by the Crusader of the clan: black (Crociata Nera), red (Rossa),
+ * gold (d'Oro, dark words on the gold cloth). Colours of the pictures only: no palette token.
+ */
+export const WAR_CALL_BANNERS: Readonly<Record<'black' | 'red' | 'gold', WarCallBanner>> = {
+  black: {
+    top: '#2e292a',
+    bottom: '#0b0909',
+    label: IRON_THEME.gold,
+    text: IRON_THEME.text,
+    value: IRON_THEME.goldText,
+    muted: IRON_THEME.muted,
+    trim: IRON_THEME.gold,
+    vignette: IRON_THEME.crimson,
+  },
+  red: {
+    top: '#9a1b22',
+    bottom: '#2a0709',
+    label: IRON_THEME.goldText,
+    text: IRON_THEME.text,
+    value: IRON_THEME.goldText,
+    muted: '#e0c3b0',
+    trim: IRON_THEME.gold,
+    vignette: '#7a1419',
+  },
+  gold: {
+    top: '#f0c96a',
+    bottom: '#a8781f',
+    label: '#4a2f08',
+    text: '#21160a',
+    value: '#21160a',
+    muted: '#4a3412',
+    trim: '#fff0c2',
+    vignette: '#6b4a12',
+  },
+};
+
 /**
  * Token of `src/styles/_color-palette.scss` each colour is copied from (`test/announcement-theme.test.ts`
  * compares them). Colours of the pictures only (league shades, division tags) have none.

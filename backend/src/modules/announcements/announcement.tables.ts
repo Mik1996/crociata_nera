@@ -37,6 +37,8 @@ export interface AnnouncementDraftRow extends AnnouncementRow {
   failed: boolean;
   /** A publication was interrupted: the post may already be in the channel. */
   interrupted: boolean;
+  /** When it publishes by itself; `null`: by hand only. */
+  scheduledAt: string | null;
 }
 
 export interface AnnouncementHistoryRow extends AnnouncementRow {
@@ -106,7 +108,7 @@ function clansOf(rows: readonly AnnouncementRow[]): AnnouncementClans['clans'] {
 /** A page of the drafts (and those being published), newest first by default. */
 export async function listAnnouncementDrafts(query: TableQuery): Promise<AnnouncementDraftsPage> {
   const docs = await AnnouncementModel.find({ state: { $in: OPEN_STATES } })
-    .select('kind state clanTag subject data createdAt caption error interrupted')
+    .select('kind state clanTag subject data createdAt caption error interrupted schedule')
     .lean();
   const rows: AnnouncementDraftRow[] = docs.map((doc) => ({
     id: doc._id.toString(),
@@ -119,6 +121,7 @@ export async function listAnnouncementDrafts(query: TableQuery): Promise<Announc
     captionEdited: doc.caption !== null,
     failed: !!doc.error,
     interrupted: doc.interrupted ?? false,
+    scheduledAt: doc.schedule?.at.toISOString() ?? null,
   }));
   return {
     ...queryTable(rows, ANNOUNCEMENT_DRAFTS_TABLE, query),

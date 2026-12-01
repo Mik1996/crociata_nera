@@ -190,6 +190,24 @@ export interface LineupData extends ClanPart {
   reserves: LineupPlayer[];
 }
 
+/** Kind of war a war call is for. */
+export const WAR_CALL_TYPES = ['regular', 'friendly'] as const;
+export type WarCallType = (typeof WAR_CALL_TYPES)[number];
+
+/**
+ * A call to a war written by an administrator: the clan, when the war search starts, the kind of war,
+ * the opponent (friendly wars) and words of their own, put in the caption.
+ */
+export interface WarCallData extends ClanPart {
+  kind: 'warCall';
+  /** Start of the war search (ISO, UTC); shown in the time of Italy. */
+  startsAt: string;
+  warType: WarCallType;
+  opponent: string | null;
+  /** Words of the administrator (`**text**` is bold); `null`: none. */
+  message: string | null;
+}
+
 export type AnnouncementData =
   | MonthData
   | CwlData
@@ -199,7 +217,8 @@ export type AnnouncementData =
   | LegendSeasonData
   | WarData
   | RaidData
-  | LineupData;
+  | LineupData
+  | WarCallData;
 
 export function clanName(clanTag: string): string {
   return CRUSADE_CLAN_NAMES[clanTag] ?? clanTag;

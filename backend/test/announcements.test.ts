@@ -848,7 +848,7 @@ describe('administration', () => {
     expect(res.status).toBe(200);
     expect(res.body.result).toMatchObject({ total: 1, page: 1, limit: null, summary: { drafts: 1, clans: [{ tag: MAIN, name: 'Crociata Nera' }] } });
     expect(res.body.result.items).toEqual([
-      { id, kind: 'month', state: 'draft', clanTag: MAIN, clanName: 'Crociata Nera', subject: '2026-11', value: null, leagueName: null, playerName: null, opponentName: null, warResult: null, createdAt: expect.any(String), captionEdited: false, failed: false, interrupted: false },
+      { id, kind: 'month', state: 'draft', clanTag: MAIN, clanName: 'Crociata Nera', subject: '2026-11', value: null, leagueName: null, playerName: null, opponentName: null, warResult: null, createdAt: expect.any(String), captionEdited: false, failed: false, interrupted: false, scheduledAt: null },
     ]);
 
     const one = await call(getAnnouncement, { token: admin, params: { id } });

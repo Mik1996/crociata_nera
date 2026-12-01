@@ -31,5 +31,7 @@ export function announcementLink(data: AnnouncementData): string | null {
       return `${base}/raids?weekend=${encodeURIComponent(data.startTime)}`;
     case 'lineup':
       return `${base}/cwl`;
+    case 'warCall':
+      return `${base}/wars`;
   }
 }

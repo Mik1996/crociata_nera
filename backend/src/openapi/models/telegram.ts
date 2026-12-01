@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DECIDED_STATES, OPEN_STATES } from '@/modules/announcements/announcement.tables';
-import { ANNOUNCEMENT_KINDS, ANNOUNCEMENT_STATES } from '@/modules/announcements/announcement.model';
+import { ANNOUNCEMENT_KINDS, ANNOUNCEMENT_STATES, AUTOMATIC_KINDS, RSVP_ANSWERS } from '@/modules/announcements/announcement.model';
+import { WAR_CALL_TYPES } from '@/modules/announcements/announcement-data';
 import { ANNOUNCEMENT_LANGUAGES } from '@/modules/announcements/announcement-texts';
 import { TELEGRAM_CHAT_PURPOSES } from '@/modules/telegram/telegram-chat.model';
 import { dateTime, model, nullableDateTime } from './common';
@@ -70,7 +71,7 @@ export const TelegramStatus = model(
 /** Kind of an announcement. */
 const announcementKind = z
   .enum(ANNOUNCEMENT_KINDS)
-  .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed.');
+  .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed. `warCall`: a call to a war written by an administrator (clan, day and time, words of their own), with optional "I\'m in / I\'m out" buttons.');
 
 /** Fields naming an announcement (its title is written by the page, in its language). */
 const announcementSubject = {
@@ -80,7 +81,7 @@ const announcementSubject = {
   value: z.number().nullable().describe('Records: the new value (league id for `cwlLeague`, position for the rankings); promotions: the league id; Legend seasons: the final trophies; otherwise `null`.'),
   leagueName: z.string().nullable().describe('League reached, as the API names it (records `cwlLeague` and promotions); otherwise `null`.'),
   playerName: z.string().nullable().describe('Promotions and Legend seasons: the player; otherwise `null`.'),
-  opponentName: z.string().nullable().describe('Wars: the opponent clan; otherwise `null`.'),
+  opponentName: z.string().nullable().describe('Wars: the opponent clan; war calls: the opponent written, if any; otherwise `null`.'),
   warResult: z.enum(['win', 'lose', 'tie']).nullable().describe('Wars: the result for the clan; otherwise `null`.'),
 };
 
@@ -108,6 +109,38 @@ export const Announcement = model(
       .enum(ANNOUNCEMENT_LANGUAGES)
       .describe('Language of the caption and the pictures: the one it was published in, otherwise the one asked (`lang`).'),
     postUrl: z.string().nullable().describe('Link of the post in a public channel; `null` otherwise.'),
+    schedule: z
+      .strictObject({
+        at: dateTime('When it publishes by itself.'),
+        language: z.enum(ANNOUNCEMENT_LANGUAGES).describe('Language it goes out in.'),
+      })
+      .nullable()
+      .describe('A draft that publishes by itself; `null`: published by hand only.'),
+    warCall: z
+      .strictObject({
+        startsAt: dateTime('Start of the war search.'),
+        warType: z.enum(WAR_CALL_TYPES).describe('`regular` or `friendly`.'),
+        opponent: z.string().nullable().describe('Opponent written by the administrator, if any.'),
+        message: z.string().nullable().describe('Words of the administrator in the caption (`**text**` is bold), if any.'),
+      })
+      .nullable()
+      .describe('War calls: what the administrator wrote; `null` for the other kinds.'),
+    rsvp: z
+      .strictObject({
+        buttons: z.boolean().describe('The post carries the "I\'m in / I\'m out" buttons.'),
+        answers: z
+          .array(
+            z.strictObject({
+              name: z.string().describe('Name of the Telegram user.'),
+              username: z.string().nullable().describe('`@username` without `@`, if any.'),
+              answer: z.enum(RSVP_ANSWERS).describe('`yes` (in) or `no` (out).'),
+              answeredAt: dateTime('When the answer was given (or last changed).'),
+            }),
+          )
+          .describe('One answer per Telegram user, latest first.'),
+      })
+      .nullable()
+      .describe('War calls: the buttons and the answers; `null` for the other kinds.'),
   }),
 );
 
@@ -118,7 +151,7 @@ export const AnnouncementSettings = model(
     kinds: z
       .array(
         z.strictObject({
-          kind: z.enum(ANNOUNCEMENT_KINDS).describe('Kind of announcement (`Announcement.kind`).'),
+          kind: z.enum(AUTOMATIC_KINDS).describe('Kind of announcement (`Announcement.kind`; war calls are written by hand, never prepared).'),
           enabled: z
             .boolean()
             .describe('Drafts of the kind are prepared. Off: none, and what closes while off is not announced later (records beaten meanwhile become the starting point).'),
@@ -144,6 +177,7 @@ export const AnnouncementDraftRow = model(
     captionEdited: z.boolean().describe('The caption was written by an administrator.'),
     failed: z.boolean().describe('The last publication failed (the error is in `GET /admin/announcements/{id}`).'),
     interrupted: z.boolean().describe('A publication was interrupted: the post may already be in the channel.'),
+    scheduledAt: nullableDateTime('When it publishes by itself; `null`: by hand only.'),
   }),
 );
 

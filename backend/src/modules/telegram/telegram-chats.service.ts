@@ -27,8 +27,8 @@ interface TelegramUpdate {
   message?: { chat?: TelegramChatInfo };
 }
 
-/** Updates the site asks Telegram for (webhook and `getUpdates`). */
-export const TELEGRAM_UPDATE_TYPES = ['my_chat_member', 'channel_post', 'message'];
+/** Updates the site asks Telegram for (webhook and `getUpdates`); `callback_query`: taps on the buttons of the war calls. */
+export const TELEGRAM_UPDATE_TYPES = ['my_chat_member', 'channel_post', 'message', 'callback_query'];
 
 /**
  * Reads an update sent by Telegram: the chat it comes from is saved (or refreshed), so channels

@@ -3,9 +3,15 @@ import { ApiName } from '@/lib/http/api-name';
 import { MessageKey as K } from '@/lib/http/message-key';
 import { ANNOUNCEMENT_DRAFTS_TABLE, ANNOUNCEMENT_HISTORY_TABLE } from '@/modules/announcements/announcement.tables';
 import {
+  createWarCallSchema,
   discardAnnouncementsSchema,
   languageQuerySchema,
   MAX_DISCARDED_AT_ONCE,
+  rsvpButtonsSchema,
+  scheduleAnnouncementSchema,
+  WAR_CALL_MESSAGE_LIMIT,
+  WAR_CALL_OPPONENT_LIMIT,
+  warCallSchema,
   updateAnnouncementSchema,
   updateAnnouncementSettingsSchema,
 } from '@/modules/announcements/announcements.schemas';
@@ -34,6 +40,18 @@ const announcementPath = requestPart(z.object({ id: z.string() }), {
   id: { description: 'Announcement id.', example: '6740a1b2c3d4e5f6a7b8c9d0' },
 });
 
+/** Fields of a war call, as the body describes them. */
+const warCallFields = {
+  clanTag: { description: 'Clan of the Crusade the war is for: `#2J8JVVCLC` (Nera), `#2JU8RPR2G` (Rossa), `#2RRYUGQYJ` (d\'Oro).', example: '#2J8JVVCLC' },
+  startsAt: { description: 'Start of the war search, ISO 8601 with offset (shown in the time of Italy).', example: '2026-12-06T20:00:00.000Z' },
+  warType: { description: '`regular` (default) or `friendly`.', example: 'regular' },
+  opponent: { description: `Opponent, at most ${WAR_CALL_OPPONENT_LIMIT} characters. Optional.`, example: 'Les Invincibles' },
+  message: {
+    description: `Words of the administrator in the caption (\`**text**\` is bold), at most ${WAR_CALL_MESSAGE_LIMIT} visible characters. Optional.`,
+    example: 'Tutti dentro: **attacchi entro le prime 12 ore!**',
+  },
+} as const;
+
 const chatIdPath = requestPart(z.object({ chatId: z.string() }), {
   chatId: { description: 'Telegram id of the chat (channels are negative).', example: '-1001234567890' },
 });
@@ -46,7 +64,7 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     tag: 'System',
     summary: 'Receive an update of the Telegram bot',
     description:
-      'Called by Telegram for every update of the bot (added to a channel, a post in a channel where it is an administrator…), with the header `X-Telegram-Bot-Api-Secret-Token`. The chats seen are saved for the administration. Disabled (404) while `TELEGRAM_WEBHOOK_SECRET` is not set.',
+      'Called by Telegram for every update of the bot (added to a channel, a post in a channel where it is an administrator, a tap on the "I\'m in / I\'m out" buttons of a war call…), with the header `X-Telegram-Bot-Api-Secret-Token`. The chats seen are saved for the administration, the answers to the war calls with their post. Disabled (404) while `TELEGRAM_WEBHOOK_SECRET` is not set.',
     access: 'telegram',
     rateLimit: ApiName.TELEGRAM_WEBHOOK,
     responses: { 200: { description: 'Update received.', result: null } },
@@ -145,6 +163,87 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     query: tableQueryPart(ANNOUNCEMENT_DRAFTS_TABLE, 'Drafts'),
     responses: { 200: { description: 'A page of the drafts.', result: AnnouncementDraftsPage } },
     errors: { 400: [K.INVALID_FIELD] },
+  },
+  {
+    method: 'POST',
+    path: '/admin/announcements',
+    operationId: 'createWarCall',
+    tag: 'Admin',
+    summary: 'Write a war call',
+    description:
+      'A new announcement of kind `warCall`, written by the administrator whenever they like: the clan, when the war search starts (shown in the time of Italy), the kind of war, the opponent and words of their own put in the caption. It is a draft like the others (looked at, caption changed, published or discarded). `rsvpButtons` puts the "I\'m in / I\'m out" buttons under the post: each Telegram user has one answer, which they can change, the buttons count them. `scheduledAt` publishes it by itself at that time, in `lang` (`PUT /admin/announcements/{id}/schedule` changes it).',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: languageQuery,
+    body: requestPart(createWarCallSchema, {
+      ...warCallFields,
+      rsvpButtons: { description: 'Put the "I\'m in / I\'m out" buttons under the post. Default `false`.', example: true },
+      scheduledAt: { description: 'When it publishes by itself (future, ISO 8601); `null` or missing: by hand only.', example: '2026-12-05T17:00:00.000Z' },
+    }),
+    responses: { 201: { description: 'The draft of the war call.', result: Announcement, messages: [K.ANNOUNCEMENT_CREATED] } },
+    errors: { 400: [K.INVALID_FIELD, K.CAPTION_IS_TOO_LONG, K.SCHEDULE_IN_THE_PAST] },
+  },
+  {
+    method: 'PUT',
+    path: '/admin/announcements/{id}/war-call',
+    operationId: 'updateWarCall',
+    tag: 'Admin',
+    summary: 'Change a war call',
+    description: 'Changes what a war call says (every field, as when written), while it is a draft. A caption written by hand stays as written.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: languageQuery,
+    params: announcementPath,
+    body: requestPart(warCallSchema, warCallFields),
+    responses: { 200: { description: 'The war call.', result: Announcement, messages: [K.ANNOUNCEMENT_UPDATED] } },
+    errors: {
+      400: [K.INVALID_FIELD, K.CAPTION_IS_TOO_LONG],
+      404: [K.ANNOUNCEMENT_NOT_FOUND],
+      409: [K.ANNOUNCEMENT_NOT_DRAFT, K.ANNOUNCEMENT_NOT_WAR_CALL],
+    },
+  },
+  {
+    method: 'PUT',
+    path: '/admin/announcements/{id}/schedule',
+    operationId: 'scheduleAnnouncement',
+    tag: 'Admin',
+    summary: 'Schedule the publication of an announcement',
+    description:
+      'A draft (of any kind) publishes by itself at `at`, in the language `lang`, as if published by the administrator who set it. `at: null` takes it off the schedule. Checked every half a minute; if the publication fails the draft stays, with the error and no schedule; a time missed by more than an hour (backend down) is not published.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: languageQuery,
+    params: announcementPath,
+    body: requestPart(scheduleAnnouncementSchema, {
+      at: { description: 'When it publishes (future, ISO 8601), or `null`.', example: '2026-12-05T17:00:00.000Z' },
+    }),
+    responses: {
+      200: { description: 'The announcement.', result: Announcement, messages: [K.ANNOUNCEMENT_SCHEDULED, K.ANNOUNCEMENT_UNSCHEDULED] },
+    },
+    errors: { 400: [K.INVALID_FIELD, K.SCHEDULE_IN_THE_PAST], 404: [K.ANNOUNCEMENT_NOT_FOUND], 409: [K.ANNOUNCEMENT_NOT_DRAFT] },
+  },
+  {
+    method: 'PUT',
+    path: '/admin/announcements/{id}/rsvp',
+    operationId: 'setRsvpButtons',
+    tag: 'Admin',
+    summary: 'Put the "I\'m in / I\'m out" buttons on a war call, or take them off',
+    description:
+      'A draft gets the buttons when published; a published war call has its post changed at once (the answers given are kept and come back with the buttons). Taps on buttons taken off are answered "closed".',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    query: languageQuery,
+    params: announcementPath,
+    body: requestPart(rsvpButtonsSchema, { enabled: { description: '`true`: buttons on.', example: true } }),
+    responses: {
+      200: { description: 'The war call.', result: Announcement, messages: [K.RSVP_BUTTONS_ADDED, K.RSVP_BUTTONS_REMOVED] },
+    },
+    errors: {
+      400: [K.INVALID_FIELD],
+      404: [K.ANNOUNCEMENT_NOT_FOUND],
+      409: [K.ANNOUNCEMENT_NOT_DRAFT, K.ANNOUNCEMENT_NOT_WAR_CALL],
+      502: [K.TELEGRAM_API_UNAVAILABLE],
+    },
   },
   {
     method: 'GET',

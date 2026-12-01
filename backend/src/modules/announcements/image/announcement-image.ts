@@ -1,10 +1,10 @@
 import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
-import { AnnouncementData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarData } from '../announcement-data';
+import { AnnouncementData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
 import { commendationName } from '@/modules/commendations/commendation-rules';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from '../announcement-texts';
 import { promotionLook, seededRandom } from './promotion-look';
-import { IRON_THEME as T } from './announcement-theme';
+import { IRON_THEME as T, WAR_CALL_BANNERS } from './announcement-theme';
 import { SvgText } from './svg-text';
 import { attackTime, percent } from '../announcement-caption';
 
@@ -203,6 +203,8 @@ export async function announcementSvgs(data: AnnouncementData, language?: Announ
       return (await lineupBodies(text, t, data))
         .map((body, i) => page({ kicker: data.clanName, title: t.image.lineup.title, subtitle: pageSubtitle(t.month(data.season), i + 1) }, body))
         .slice(0, MAX_PAGES);
+    case 'warCall':
+      return [await warCallPage(text, t, data)];
   }
 }
 
@@ -234,25 +236,9 @@ function renderSvg(svg: string): Promise<Buffer> {
 
 // --- frame -------------------------------------------------------------------
 
-function framePage(
-  text: SvgText,
-  crest: string | null,
-  header: Header,
-  body: string,
-  look: FrameLook = IRON_LOOK,
-  layers: PageLayers = {},
-): string {
-  const kickerY = layers.headerShift ? 268 + layers.headerShift : 268;
-  const studs = [
-    [36, 36], [W / 2, 36], [W - 36, 36],
-    [36, H / 2], [W - 36, H / 2],
-    [36, H - 36], [W / 2, H - 36], [W - 36, H - 36],
-  ]
-    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="url(#stud)" stroke="${T.edge}" stroke-width="2"/>`)
-    .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-<defs>
-  <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+/** Gradients and filters of the iron plate and its frame (`plate`, `brushed`, `vignette`, `ember`, `stud`, `rule`). */
+function ironDefs(look: FrameLook): string {
+  return `<linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="${T.stripe}"/><stop offset="0.5" stop-color="${T.plate}"/><stop offset="1" stop-color="${T.background}"/>
   </linearGradient>
   <filter id="brushed" x="0" y="0" width="100%" height="100%">
@@ -270,18 +256,55 @@ function framePage(
   </radialGradient>
   <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
     <stop offset="0" stop-color="${look.frame}" stop-opacity="0"/><stop offset="0.5" stop-color="${look.frame}"/><stop offset="1" stop-color="${look.frame}" stop-opacity="0"/>
-  </linearGradient>
-  ${layers.defs ?? ''}
-</defs>
-<rect width="${W}" height="${H}" fill="${T.background}"/>
+  </linearGradient>`;
+}
+
+/** The brushed iron plate, its vignette and the embers at its foot. */
+function ironPlate(): string {
+  return `<rect width="${W}" height="${H}" fill="${T.background}"/>
 <rect width="${W}" height="${H}" fill="url(#plate)"/>
 <rect width="${W}" height="${H}" filter="url(#brushed)"/>
 <rect width="${W}" height="${H}" fill="url(#vignette)"/>
-<rect y="${H * 0.55}" width="${W}" height="${H * 0.45}" fill="url(#ember)"/>
-${layers.backdrop ?? ''}
-<rect x="24" y="24" width="${W - 48}" height="${H - 48}" fill="none" stroke="${look.frame}" stroke-width="6"/>
+<rect y="${H * 0.55}" width="${W}" height="${H * 0.45}" fill="url(#ember)"/>`;
+}
+
+/** The double gold frame with its studs. */
+function ironFrame(look: FrameLook): string {
+  const studs = [
+    [36, 36], [W / 2, 36], [W - 36, 36],
+    [36, H / 2], [W - 36, H / 2],
+    [36, H - 36], [W / 2, H - 36], [W - 36, H - 36],
+  ]
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="url(#stud)" stroke="${T.edge}" stroke-width="2"/>`)
+    .join('');
+  return `<rect x="24" y="24" width="${W - 48}" height="${H - 48}" fill="none" stroke="${look.frame}" stroke-width="6"/>
 <rect x="44" y="44" width="${W - 88}" height="${H - 88}" fill="none" stroke="${look.frame}" stroke-width="2" stroke-opacity="0.8"/>
-${studs}
+${studs}`;
+}
+
+/** The name of the site at the foot of every page. */
+function siteFooter(text: SvgText): string {
+  return `<rect x="${LEFT}" y="1238" width="${RIGHT - LEFT}" height="2" fill="url(#rule)"/>
+${text.draw('crociatanera.it', { font: 'title', size: 28, x: W / 2, y: 1284, fill: T.muted, anchor: 'middle' })}`;
+}
+
+function framePage(
+  text: SvgText,
+  crest: string | null,
+  header: Header,
+  body: string,
+  look: FrameLook = IRON_LOOK,
+  layers: PageLayers = {},
+): string {
+  const kickerY = layers.headerShift ? 268 + layers.headerShift : 268;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs>
+  ${ironDefs(look)}
+  ${layers.defs ?? ''}
+</defs>
+${ironPlate()}
+${layers.backdrop ?? ''}
+${ironFrame(look)}
 ${layers.ornaments ?? ''}
 ${image(crest, W / 2 - 75, 68, 150)}
 ${text.draw(header.kicker.toUpperCase(), { font: 'title', size: 34, x: W / 2, y: kickerY, fill: look.kicker, anchor: 'middle', maxWidth: RIGHT - LEFT, minSize: 24 })}
@@ -290,8 +313,7 @@ ${text.draw(header.subtitle, { font: 'semibold', size: 30, x: W / 2, y: 398, fil
 <rect x="${LEFT}" y="420" width="${RIGHT - LEFT}" height="3" fill="url(#rule)"/>
 <rect x="${W / 2 - 160}" y="427" width="320" height="2" fill="${look.ember}" fill-opacity="0.7"/>
 ${body}
-<rect x="${LEFT}" y="1238" width="${RIGHT - LEFT}" height="2" fill="url(#rule)"/>
-${text.draw('crociatanera.it', { font: 'title', size: 28, x: W / 2, y: 1284, fill: T.muted, anchor: 'middle' })}
+${siteFooter(text)}
 </svg>`;
 }
 
@@ -464,6 +486,133 @@ function podium(text: SvgText, t: AnnouncementTexts, top: number, rows: { name: 
       ].join('');
     })
     .join('');
+}
+
+/** The Crusader of each clan of the Crusade (its armour gives the colour of the banner). */
+const CRUSADER_OF: Readonly<Record<string, { file: string; banner: keyof typeof WAR_CALL_BANNERS }>> = {
+  '#2J8JVVCLC': { file: 'images/crusader/crusader-stand-1024.webp', banner: 'black' },
+  '#2JU8RPR2G': { file: 'images/crusader/crusader-red-stand-1024.webp', banner: 'red' },
+  '#2RRYUGQYJ': { file: 'images/crusader/crusader-gold-stand-1024.webp', banner: 'gold' },
+};
+
+/** A picture of `public/` as a PNG data URI at a height, with its size (kept in memory). */
+const tallPictures = new Map<string, Promise<{ uri: string; width: number; height: number } | null>>();
+function tallPicture(file: string, height: number): Promise<{ uri: string; width: number; height: number } | null> {
+  const id = `${file}@h${height}`;
+  let found = tallPictures.get(id);
+  if (!found) {
+    found = readSiteAsset(file)
+      .then((data) => sharp(data).resize({ height, withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true }))
+      .then(({ data, info }) => ({ uri: `data:image/png;base64,${data.toString('base64')}`, width: info.width, height: info.height }))
+      .catch((error: unknown) => {
+        console.warn(`[announcements] picture ${file} not drawn: ${(error as Error).message}`);
+        tallPictures.delete(id);
+        return null;
+      });
+    tallPictures.set(id, found);
+  }
+  return found;
+}
+
+/** Embers scattered over the page (the same ones for the same seed). */
+function embers(count: number, seed: number, top: number): string {
+  const random = seededRandom(seed);
+  let svg = '';
+  for (let i = 0; i < count; i++) {
+    const x = 60 + random() * (W - 120);
+    const y = top + random() * (H - 60 - top);
+    const r = 1.5 + random() * 3;
+    svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${random() < 0.5 ? T.ember : T.goldText}" fill-opacity="${(0.35 + random() * 0.6).toFixed(2)}"/>`;
+  }
+  return svg;
+}
+
+/**
+ * A war call: the Crusader of the clan, full length on the left in an ember glow; the call on top
+ * ("Annuncio di guerra"); on the right a banner in the colour of the Crusader hung from a rod, with the
+ * crest, the day and the time of Italy; the clan against the opponent at the foot when one is
+ * written. The words of the administrator stay in the caption (long texts read badly in a picture).
+ */
+async function warCallPage(text: SvgText, t: AnnouncementTexts, data: WarCallData): Promise<string> {
+  const w = t.image.warCall;
+  const crusader = CRUSADER_OF[data.clanTag] ?? CRUSADER_OF['#2J8JVVCLC']!;
+  const banner = WAR_CALL_BANNERS[crusader.banner];
+  const look: FrameLook = { ...IRON_LOOK, vignette: banner.vignette, vignetteOpacity: 0.7, emberOpacity: 0.45 };
+  const [figure, crest] = await Promise.all([
+    tallPicture(crusader.file, 1080),
+    picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 220),
+  ]);
+  const { weekday, day, month } = t.dayParts(data.startsAt);
+
+  // The Crusader, standing on the line above the footer.
+  const figureHeight = 950;
+  const figureWidth = figure ? (figure.width / figure.height) * figureHeight : 0;
+  const figureX = 40;
+  const figureY = 1236 - figureHeight;
+  const figureSvg = figure
+    ? `<ellipse cx="${figureX + figureWidth / 2}" cy="${figureY + figureHeight * 0.45}" rx="380" ry="560" fill="url(#glow)"/>
+<image href="${figure.uri}" x="${figureX}" y="${figureY}" width="${figureWidth.toFixed(1)}" height="${figureHeight}" preserveAspectRatio="xMidYMax meet" filter="url(#shadow)"/>`
+    : '';
+
+  // The banner, a swallowtail hung from a rod.
+  const bx = 600;
+  const bw = 400;
+  const by = 320;
+  const bh = 730;
+  const tail = 70;
+  const cx = bx + bw / 2;
+  const inner = 14;
+  const bannerSvg = `<g filter="url(#shadow)">
+  <path d="M${bx},${by} H${bx + bw} V${by + bh} L${cx},${by + bh - tail} L${bx},${by + bh} Z" fill="url(#banner)" stroke="${banner.trim}" stroke-width="5"/>
+  <path d="M${bx + inner},${by + inner} H${bx + bw - inner} V${by + bh - 18} L${cx},${by + bh - tail - inner} L${bx + inner},${by + bh - 18} Z" fill="none" stroke="${banner.trim}" stroke-width="1.5" stroke-opacity="0.7"/>
+</g>
+<rect x="${bx - 20}" y="${by - 16}" width="${bw + 40}" height="22" rx="11" fill="${T.edge}" stroke="${T.background}" stroke-width="2"/>
+<circle cx="${bx - 20}" cy="${by - 5}" r="16" fill="url(#stud)"/><circle cx="${bx + bw + 20}" cy="${by - 5}" r="16" fill="url(#stud)"/>
+${image(crest, cx - 55, by + 34, 110)}
+${text.draw(w.starts.toUpperCase(), { font: 'title', size: 26, x: cx, y: by + 190, fill: banner.label, anchor: 'middle', maxWidth: bw - 60, minSize: 18 })}
+${text.draw(weekday.toUpperCase(), { font: 'semibold', size: 34, x: cx, y: by + 245, fill: banner.text, anchor: 'middle', maxWidth: bw - 60, minSize: 22 })}
+${
+    // The figures of the display font are old style (3, 4, 5, 7, 9 go below the line, 6 and 8 above):
+    // the day is centred on its ink between the weekday and the month.
+    text.draw(day, { font: 'display', size: 150, x: cx, y: by + 330, fill: banner.value, anchor: 'middle', centered: true })
+  }
+${text.draw(month.toUpperCase(), { font: 'title', size: 40, x: cx, y: by + 440, fill: banner.text, anchor: 'middle', maxWidth: bw - 60, minSize: 26 })}
+<rect x="${bx + 60}" y="${by + 470}" width="${bw - 120}" height="2" fill="${banner.trim}" fill-opacity="0.6"/>
+${text.draw(t.time(data.startsAt), { font: 'display', size: 110, x: cx, y: by + 568, fill: banner.value, anchor: 'middle', maxWidth: bw - 110, minSize: 54 })}
+${text.draw(w.timeZone, { font: 'regular', size: 26, x: cx, y: by + 630, fill: banner.muted, anchor: 'middle', maxWidth: bw - 60, minSize: 18 })}`;
+
+  // The clan against the opponent, over the feet of the Crusader.
+  const versus = data.opponent
+    ? `<rect x="64" y="1070" width="${W - 128}" height="150" rx="16" fill="${T.plate}" fill-opacity="0.88" stroke="${T.gold}" stroke-width="3"/>
+${text.draw(data.clanName.toUpperCase(), { font: 'title', size: 40, x: 300, y: 1160, fill: T.goldText, anchor: 'middle', maxWidth: 330, minSize: 22 })}
+<circle cx="${W / 2}" cy="1145" r="48" fill="url(#banner)" stroke="${T.gold}" stroke-width="3"/>
+${text.draw('VS', { font: 'display', size: 44, x: W / 2, y: 1145, fill: banner.value, anchor: 'middle', centered: true })}
+${text.draw(data.opponent, { font: 'title', size: 40, x: 780, y: 1160, fill: T.text, anchor: 'middle', maxWidth: 330, minSize: 22 })}`
+    : '';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+<defs>
+  ${ironDefs(look)}
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="${T.ember}" stop-opacity="0.55"/><stop offset="0.5" stop-color="${banner.vignette}" stop-opacity="0.35"/><stop offset="1" stop-color="${banner.vignette}" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="banner" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${banner.top}"/><stop offset="1" stop-color="${banner.bottom}"/>
+  </linearGradient>
+  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="${T.background}" flood-opacity="0.7"/></filter>
+  <clipPath id="inside"><rect x="48" y="48" width="${W - 96}" height="${H - 96}"/></clipPath>
+</defs>
+${ironPlate()}
+<g clip-path="url(#inside)">${embers(70, 11, 300)}</g>
+${figureSvg}
+${ironFrame(look)}
+${text.draw(data.clanName.toUpperCase(), { font: 'title', size: 36, x: W / 2, y: 120, fill: T.gold, anchor: 'middle', maxWidth: RIGHT - LEFT, minSize: 24 })}
+${text.draw(w.headline[data.warType].toUpperCase(), { font: 'display', size: 120, x: W / 2, y: 250, fill: T.goldText, anchor: 'middle', maxWidth: W - 160, minSize: 60 })}
+<rect x="${LEFT}" y="284" width="${RIGHT - LEFT}" height="3" fill="url(#rule)"/>
+${bannerSvg}
+${versus}
+${siteFooter(text)}
+</svg>`;
 }
 
 /** Height of a row of the best attackers of a war (with its gap). */
