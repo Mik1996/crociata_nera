@@ -224,6 +224,19 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     access: 'admin',
     probe: { path: `/admin/announcements/${NO_ID}/images/1`, status: 404 },
   },
+  'POST /admin/announcements': { access: 'admin', probe: invalid() },
+  'PUT /admin/announcements/{id}/war-call': {
+    access: 'admin',
+    probe: { path: `/admin/announcements/${NO_ID}/war-call`, body: INVALID_BODY, status: 400 },
+  },
+  'PUT /admin/announcements/{id}/rsvp': {
+    access: 'admin',
+    probe: { path: `/admin/announcements/${NO_ID}/rsvp`, body: INVALID_BODY, status: 400 },
+  },
+  'PUT /admin/announcements/{id}/schedule': {
+    access: 'admin',
+    probe: { path: `/admin/announcements/${NO_ID}/schedule`, body: INVALID_BODY, status: 400 },
+  },
   // The API documentation: administrators only in production (the stack runs in production mode).
   'GET /openapi.json': { access: 'admin', probe: ok },
   'GET /docs': { access: 'admin', probe: ok },
