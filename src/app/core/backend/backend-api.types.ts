@@ -421,7 +421,8 @@ export type AnnouncementKind =
   | 'legendSeason'
   | 'war'
   | 'raid'
-  | 'lineup';
+  | 'lineup'
+  | 'warCall';
 export type AnnouncementState = 'draft' | 'publishing' | 'published' | 'discarded';
 
 /** Kinds of announcement whose drafts the backend prepares (`GET /admin/announcements/settings`). */
@@ -474,6 +475,49 @@ export interface Announcement extends AnnouncementSubject {
   language: LanguageCode;
   /** Link of the post in a public channel. */
   postUrl: string | null;
+  /** A draft that publishes by itself: when and in which language; `null`: by hand only. */
+  schedule: { at: string; language: LanguageCode } | null;
+  /** War calls: what the administrator wrote; `null` for the other kinds. */
+  warCall: WarCallFields | null;
+  /** War calls: the "I'm in / I'm out" buttons and the answers given; `null` for the other kinds. */
+  rsvp: {
+    buttons: boolean;
+    /** One per Telegram user, latest first. */
+    answers: RsvpAnswer[];
+  } | null;
+}
+
+/** Kind of war of a war call. */
+export type WarCallType = 'regular' | 'friendly';
+
+/** What an administrator writes in a war call. */
+export interface WarCallFields {
+  /** Start of the war search (ISO). */
+  startsAt: string;
+  warType: WarCallType;
+  opponent: string | null;
+  /** Words put in the caption (`**text**` in bold). */
+  message: string | null;
+}
+
+/** A war call as sent to the backend (`POST /admin/announcements`, `PUT …/war-call`). */
+export interface WarCallInput extends WarCallFields {
+  clanTag: string;
+}
+
+/** A new war call: its fields, the buttons and, optionally, when it publishes by itself. */
+export interface NewWarCall extends WarCallInput {
+  rsvpButtons: boolean;
+  scheduledAt: string | null;
+}
+
+/** An answer to the buttons of a war call. */
+export interface RsvpAnswer {
+  /** Name on Telegram. */
+  name: string;
+  username: string | null;
+  answer: 'yes' | 'no';
+  answeredAt: string;
 }
 
 /** A draft waiting for a decision, as the list shows it (`GET /admin/announcements`). */
@@ -487,6 +531,8 @@ export interface AnnouncementDraftRow extends AnnouncementSubject {
   failed: boolean;
   /** A publication was interrupted: the post may already be in the channel. */
   interrupted: boolean;
+  /** When it publishes by itself; `null`: by hand only. */
+  scheduledAt: string | null;
 }
 
 /** Options of the filters of the drafts, and how many wait (whatever the filters). */

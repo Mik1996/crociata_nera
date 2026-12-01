@@ -497,7 +497,12 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Impostazioni delle bozze salvate.",
     "CWL_SELECTION_CLOSED": "Selezioni chiuse: la bozza dell'annuncio è pronta.",
     "CWL_SELECTION_REOPENED": "Selezioni riaperte.",
-    "CWL_LINEUP_SIZE_CHANGED": "Formazione impostata: {{starters}} titolari e {{reserves}} riserve."
+    "CWL_LINEUP_SIZE_CHANGED": "Formazione impostata: {{starters}} titolari e {{reserves}} riserve.",
+    "ANNOUNCEMENT_CREATED": "Bozza creata.",
+    "ANNOUNCEMENT_SCHEDULED": "Pubblicazione programmata.",
+    "ANNOUNCEMENT_UNSCHEDULED": "Programmazione annullata: lo pubblicherai tu.",
+    "RSVP_BUTTONS_ADDED": "Pulsanti di adesione aggiunti.",
+    "RSVP_BUTTONS_REMOVED": "Pulsanti di adesione tolti."
   },
   "ERROR": {
     "UNAUTHORIZED": "Devi accedere per continuare.",
@@ -589,7 +594,9 @@
     "CWL_SELECTION_NOT_CLOSED": "Le selezioni di questa stagione sono già aperte.",
     "CWL_SELECTION_CANNOT_REOPEN": "Non si possono più riaprire: la lega è già iniziata o è stata chiusa una stagione successiva.",
     "CWL_LINEUP_NOT_VALID": "La formazione non è valida: controlla titolari e riserve (al massimo 15 e 3, solo giocatori idonei) e riprova.",
-    "CWL_LINEUP_SIZE_NOT_VALID": "La formazione può avere solo 15 o 30 titolari."
+    "CWL_LINEUP_SIZE_NOT_VALID": "La formazione può avere solo 15 o 30 titolari.",
+    "ANNOUNCEMENT_NOT_WAR_CALL": "Questo annuncio non è un annuncio di guerra.",
+    "SCHEDULE_IN_THE_PAST": "L'ora di pubblicazione deve essere nel futuro."
   },
   "welcome": {
     "clanLevel": "Livello {{n}}",
@@ -1505,7 +1512,8 @@
       "legendSeason": "Stagione Leggenda",
       "war": "Guerra",
       "raid": "Raid Weekend",
-      "lineup": "Formazione CWL"
+      "lineup": "Formazione CWL",
+      "warCall": "Annuncio di guerra"
     },
     "state": {
       "draft": "Bozza",
@@ -1579,6 +1587,64 @@
     "untick": "Deseleziona",
     "tickPage": "Seleziona le bozze della pagina",
     "titlePlaceholder": "Clan, giocatore, avversario…",
-    "captionEdited": "Didascalia scritta a mano"
+    "captionEdited": "Didascalia scritta a mano",
+    "warCall": "guerra di {{when}}",
+    "warCallAgainst": "guerra contro {{opponent}}, {{when}}",
+    "newWarCall": "Nuovo annuncio di guerra",
+    "editWarCall": "Modifica",
+    "schedule": "Programma",
+    "unschedule": "Annulla programmazione",
+    "scheduledFor": "Verrà pubblicato da solo il {{date}}, in {{language}}.",
+    "scheduledAt": "Pubblicazione programmata: {{date}}",
+    "languages": {
+      "it-IT": "italiano",
+      "en-US": "inglese",
+      "es-ES": "spagnolo"
+    },
+    "scheduleDialog": {
+      "title": "Programmare la pubblicazione?",
+      "intro": "«{{title}}» verrà pubblicato nel canale annunci all'ora scelta, nella lingua della pagina. Fino ad allora resta una bozza: puoi modificarlo, pubblicarlo subito o annullare la programmazione.",
+      "confirm": "Programma"
+    },
+    "rsvp": {
+      "title": "Adesioni",
+      "buttons": "Pulsanti «Ci sono» / «Non ci sono»",
+      "noteDraft": "Compariranno sotto il post: ognuno può rispondere una volta e cambiare idea; i pulsanti mostrano quanti hanno risposto.",
+      "notePublished": "Toglierli o rimetterli cambia subito il post su Telegram; le risposte già date restano.",
+      "yes": "Ci sono ({{n}})",
+      "no": "Non ci sono ({{n}})",
+      "none": "Nessuna risposta per ora."
+    }
+  },
+  "warCall": {
+    "newTitle": "Nuovo annuncio di guerra",
+    "editTitle": "Modifica annuncio di guerra",
+    "save": "Salva",
+    "create": "Crea bozza",
+    "intro": "Diventa una bozza come le altre: ne vedi immagine e didascalia prima di pubblicarla.",
+    "clan": "Clan",
+    "type": "Tipo di guerra",
+    "types": {
+      "regular": "Guerra",
+      "friendly": "Guerra amichevole"
+    },
+    "day": "Giorno della guerra",
+    "time": "Inizio ricerca",
+    "timeHint": "Ora del tuo dispositivo; nell'annuncio compare l'ora italiana.",
+    "opponent": "Avversario (facoltativo)",
+    "opponentHint": "Utile per le amichevoli.",
+    "message": "Messaggio (facoltativo)",
+    "messageHint": "Finisce nella didascalia. **testo** in grassetto.",
+    "rsvpButtons": "Pulsanti «Ci sono» / «Non ci sono»",
+    "rsvpButtonsNote": "Sotto il post: i membri rispondono con un tocco, tu vedi chi c'è. Puoi toglierli anche dopo.",
+    "scheduleOn": "Pubblica automaticamente",
+    "scheduleNote": "Esce da solo all'ora scelta, nella lingua della pagina. Senza, lo pubblichi tu dalla bozza.",
+    "scheduleDay": "Giorno di pubblicazione",
+    "scheduleTime": "Ora di pubblicazione",
+    "errors": {
+      "when": "Scegli giorno e ora della guerra.",
+      "opponent": "Nome dell'avversario troppo lungo.",
+      "scheduleWhen": "Scegli giorno e ora della pubblicazione."
+    }
   }
 }

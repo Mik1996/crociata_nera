@@ -14,6 +14,8 @@ import {
   AnnouncementHistorySummary,
   AnnouncementSettings,
   BaseResult,
+  NewWarCall,
+  WarCallInput,
 } from './backend-api.types';
 
 /**
@@ -91,6 +93,34 @@ export class AnnouncementsAdminService {
     return this.http
       .post<BaseResult<{ discarded: string[] }>>(`${this.url}/discard`, { ids })
       .pipe(map((response) => response.result!.discarded));
+  }
+
+  /** Writes a war call: a new draft (published by hand, or by itself at `scheduledAt` in `lang`). */
+  createWarCall(warCall: NewWarCall, lang: LanguageCode): Observable<Announcement> {
+    return this.http
+      .post<BaseResult<Announcement>>(this.url, warCall, { params: { lang } })
+      .pipe(map((response) => response.result!));
+  }
+
+  /** Changes what a war call says, while it is a draft. */
+  updateWarCall(id: string, warCall: WarCallInput, lang: LanguageCode): Observable<Announcement> {
+    return this.http
+      .put<BaseResult<Announcement>>(`${this.url}/${id}/war-call`, warCall, { params: { lang } })
+      .pipe(map((response) => response.result!));
+  }
+
+  /** A draft publishes by itself at `at`, in `lang`; `null`: by hand only. */
+  schedule(id: string, at: string | null, lang: LanguageCode): Observable<Announcement> {
+    return this.http
+      .put<BaseResult<Announcement>>(`${this.url}/${id}/schedule`, { at }, { params: { lang } })
+      .pipe(map((response) => response.result!));
+  }
+
+  /** Puts the "I'm in / I'm out" buttons on a war call or takes them off (a published post changes at once). */
+  setRsvpButtons(id: string, enabled: boolean, lang: LanguageCode): Observable<Announcement> {
+    return this.http
+      .put<BaseResult<Announcement>>(`${this.url}/${id}/rsvp`, { enabled }, { params: { lang } })
+      .pipe(map((response) => response.result!));
   }
 
   /** Kinds of announcement that get drafts. */

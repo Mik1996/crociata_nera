@@ -24,6 +24,12 @@ export function announcementDetail(a: AnnouncementSubject, language: LanguageSer
       });
     case 'lineup':
       return language.t('announcementsAdmin.lineup', { month: monthLabel(a.subject, language) });
+    case 'warCall': {
+      const when = formatLocalDate(a.subject, 'EEEE d LLLL, HH:mm', lang);
+      return a.opponentName
+        ? language.t('announcementsAdmin.warCallAgainst', { when, opponent: a.opponentName })
+        : language.t('announcementsAdmin.warCall', { when });
+    }
     case 'legendSeason':
       return language.t('announcementsAdmin.legendSeason', {
         player: a.playerName,

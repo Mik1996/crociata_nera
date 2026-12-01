@@ -29,6 +29,7 @@ const month: AnnouncementDraftRow = {
   captionEdited: false,
   failed: false,
   interrupted: false,
+  scheduledAt: null,
 };
 const record: AnnouncementDraftRow = {
   ...month,

@@ -33,6 +33,31 @@ const month: Announcement = {
   publishedAt: null,
   language: 'it-IT',
   postUrl: null,
+  schedule: null,
+  warCall: null,
+  rsvp: null,
+};
+const warCall: Announcement = {
+  ...month,
+  id: 'w1',
+  kind: 'warCall',
+  subject: '2026-12-06T20:00:00.000Z',
+  opponentName: null,
+  caption: '⚔️ **Annuncio di guerra · Crociata Nera**',
+  pages: 1,
+  warCall: {
+    startsAt: '2026-12-06T20:00:00.000Z',
+    warType: 'regular',
+    opponent: null,
+    message: null,
+  },
+  rsvp: {
+    buttons: true,
+    answers: [
+      { name: 'Ada', username: 'ada', answer: 'yes', answeredAt: '2026-12-05T10:02:00Z' },
+      { name: 'Bruno', username: null, answer: 'no', answeredAt: '2026-12-05T10:01:00Z' },
+    ],
+  },
 };
 const ok = <T>(result: T, messages: unknown[] = []) => ({
   result,
@@ -179,5 +204,46 @@ describe('AnnouncementDraftDialog', () => {
     req.flush(ok({ ...month, state: 'published', publishedAt: '2026-12-01T07:00:00Z' }));
     await fixture.whenStable();
     expect(close).toHaveBeenCalledWith('published');
+  });
+
+  it('shows who answered a war call, and takes its buttons off', async () => {
+    const { fixture, el } = await render(warCall);
+    expect(el.textContent).toContain('Ci sono (1)');
+    expect(el.textContent).toContain('Non ci sono (1)');
+    expect(el.textContent).toContain('@ada');
+    expect(button(el, 'Modifica')).toBeTruthy();
+
+    el.querySelector<HTMLButtonElement>('mat-slide-toggle button')!.click();
+    const req = expectOne(`${URL_BASE}/w1/rsvp`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ enabled: false });
+    req.flush(ok({ ...warCall, rsvp: { ...warCall.rsvp!, buttons: false } }));
+    // A changed announcement has its pictures drawn again.
+    await flushImages(warCall);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Pulsanti di adesione tolti.');
+  });
+
+  it('tells when a draft publishes by itself, and cancels it', async () => {
+    const scheduled = {
+      ...month,
+      pages: 0,
+      schedule: { at: '2026-12-05T17:00:00Z', language: 'en-US' as const },
+    };
+    const { fixture, el } = await render(scheduled);
+    expect(el.textContent).toContain('Verrà pubblicato da solo il');
+    expect(el.textContent).toContain('in inglese');
+    expect(
+      [...el.querySelectorAll('button')].some((b) => b.textContent!.trim() === 'Programma'),
+    ).toBe(false);
+
+    button(el, 'Annulla programmazione').click();
+    const req = expectOne(`${URL_BASE}/a1/schedule`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ at: null });
+    req.flush(ok({ ...scheduled, schedule: null }));
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Programmazione annullata');
+    expect(button(el, 'Programma')).toBeTruthy();
   });
 });

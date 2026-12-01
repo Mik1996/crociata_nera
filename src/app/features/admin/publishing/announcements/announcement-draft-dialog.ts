@@ -9,7 +9,9 @@ import {
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
 import { AnnouncementsAdminService } from '../../../../core/backend/announcements-admin.service';
 import { Announcement, BackendMessage } from '../../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../../core/backend/backend-errors';
@@ -25,7 +27,12 @@ import {
 } from './announcement-decision-dialog';
 import { AnnouncementImages } from './announcement-images';
 import { KIND_ICONS } from './announcement-kinds';
+import {
+  AnnouncementScheduleDialog,
+  AnnouncementScheduleDialogData,
+} from './announcement-schedule-dialog';
 import { announcementTitle } from './announcement-title';
+import { WarCallDialog, WarCallDialogData } from './war-call-dialog';
 
 /** Telegram's limit for the caption of a picture (visible characters). */
 export const CAPTION_LIMIT = 1024;
@@ -52,6 +59,13 @@ const STATE_TONES: Record<Announcement['state'], TagTone> = {
   discarded: 'neutral',
 };
 
+/** The form of a war call: wide enough for two fields side by side. */
+const FORM_CONFIG = {
+  width: '36rem',
+  maxWidth: 'calc(100vw - 2rem)',
+  autoFocus: 'first-tabbable',
+} as const;
+
 const CONFIRM_CONFIG = {
   width: '28rem',
   maxWidth: 'calc(100vw - 2rem)',
@@ -61,8 +75,10 @@ const CONFIRM_CONFIG = {
 /**
  * A draft of an announcement opened from the list: its pictures as they go to Telegram, the caption
  * (changed and saved here, or back to the generated one), then publish or discard after
- * confirmation. Read whole from the backend in the language of the page (generated captions and
- * pictures come in it).
+ * confirmation, or set to publish by itself at a time. A war call can also be changed (while a
+ * draft) and get its "I'm in / I'm out" buttons on or off (also once published), with the answers
+ * given. Read whole from the backend in the language of the page (generated captions and pictures
+ * come in it).
  */
 @Component({
   selector: 'crn-announcement-draft-dialog',
@@ -71,6 +87,7 @@ const CONFIRM_CONFIG = {
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    MatSlideToggleModule,
     TranslatePipe,
     Alert,
     AnnouncementImages,
@@ -125,6 +142,20 @@ export class AnnouncementDraftDialog {
   /** Publish and discard are possible: a draft, nothing being saved. */
   protected readonly open = computed(() => this.a()?.state === 'draft' && !this.saving());
 
+  /** War calls: who answered "I'm in", and who "I'm out". */
+  protected readonly answers = computed(() => {
+    const answers = this.a()?.rsvp?.answers ?? [];
+    return {
+      yes: answers.filter((r) => r.answer === 'yes'),
+      no: answers.filter((r) => r.answer === 'no'),
+    };
+  });
+  /** The buttons can change: a war call still a draft or published, nothing being saved. */
+  protected readonly rsvpEditable = computed(() => {
+    const state = this.a()?.state;
+    return (state === 'draft' || state === 'published') && !this.saving();
+  });
+
   protected write(text: string): void {
     this.text.set(text);
   }
@@ -148,6 +179,88 @@ export class AnnouncementDraftDialog {
         const { fields, general } = backendErrors(error);
         this.feedback.set({ kind: 'error', messages: [...general, ...fields] });
         this.saving.set(false);
+      },
+    });
+  }
+
+  /** Changes what a war call says (a draft): its pictures and generated caption follow. */
+  protected editWarCall(): void {
+    const a = this.a();
+    if (!a) return;
+    this.feedback.set(null);
+    this.dialog
+      .open<WarCallDialog, WarCallDialogData, Announcement>(WarCallDialog, {
+        ...FORM_CONFIG,
+        data: { announcement: a },
+      })
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.announcement.set(saved);
+        this.feedback.set({ kind: 'success', messages: [{ key: 'SUCCESS.ANNOUNCEMENT_UPDATED' }] });
+      });
+  }
+
+  /** Sets when the draft publishes by itself. */
+  protected schedule(): void {
+    const a = this.a();
+    if (!a) return;
+    this.feedback.set(null);
+    this.dialog
+      .open<AnnouncementScheduleDialog, AnnouncementScheduleDialogData, Announcement>(
+        AnnouncementScheduleDialog,
+        { ...CONFIRM_CONFIG, data: { announcement: a, title: this.title() } },
+      )
+      .afterClosed()
+      .subscribe((saved) => {
+        if (!saved) return;
+        this.announcement.set(saved);
+        this.feedback.set({
+          kind: 'success',
+          messages: [{ key: 'SUCCESS.ANNOUNCEMENT_SCHEDULED' }],
+        });
+      });
+  }
+
+  /** The draft goes back to being published by hand only. */
+  protected unschedule(): void {
+    this.change(
+      (a) => this.service.schedule(a.id, null, this.language.current()),
+      'SUCCESS.ANNOUNCEMENT_UNSCHEDULED',
+    );
+  }
+
+  /** Puts the "I'm in / I'm out" buttons on the war call or takes them off. */
+  protected setRsvpButtons(enabled: boolean): void {
+    this.change(
+      (a) => this.service.setRsvpButtons(a.id, enabled, this.language.current()),
+      enabled ? 'SUCCESS.RSVP_BUTTONS_ADDED' : 'SUCCESS.RSVP_BUTTONS_REMOVED',
+      true,
+    );
+  }
+
+  /** Saves a change of the announcement, then says it is done (`success`) or why not. */
+  private change(
+    request: (a: Announcement) => Observable<Announcement>,
+    success: string,
+    reloadOnError = false,
+  ): void {
+    const a = this.a();
+    if (!a) return;
+    this.saving.set(true);
+    this.feedback.set(null);
+    request(a).subscribe({
+      next: (updated) => {
+        this.announcement.set(updated);
+        this.saving.set(false);
+        this.feedback.set({ kind: 'success', messages: [{ key: success }] });
+      },
+      error: (error: unknown) => {
+        const { fields, general } = backendErrors(error);
+        this.feedback.set({ kind: 'error', messages: [...general, ...fields] });
+        this.saving.set(false);
+        // The switch went back as it was on the backend: show it as it is.
+        if (reloadOnError) this.announcement.reload();
       },
     });
   }

@@ -1,0 +1,118 @@
+<crn-confirm-dialog
+  [title]="(editing ? 'warCall.editTitle' : 'warCall.newTitle') | translate"
+  [confirmLabel]="(editing ? 'warCall.save' : 'warCall.create') | translate"
+  [busy]="busy()"
+  [disabled]="!!problem()"
+  [disabledReason]="problem() ? (problem()! | translate) : null"
+  [errors]="errors()"
+  (confirm)="save()"
+>
+  <div class="fields" [formGroup]="form">
+    <p class="intro cn-muted">{{ 'warCall.intro' | translate }}</p>
+
+    <div class="row">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'warCall.clan' | translate }}</mat-label>
+        <mat-select formControlName="clanTag">
+          @for (clan of clans; track clan.tag) {
+            <mat-option [value]="clan.tag">{{ clan.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'warCall.type' | translate }}</mat-label>
+        <mat-select formControlName="warType">
+          @for (type of warTypes; track type) {
+            <mat-option [value]="type">{{ 'warCall.types.' + type | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'warCall.day' | translate }}</mat-label>
+        <input matInput formControlName="day" [matDatepicker]="dayPicker" required />
+        <mat-datepicker-toggle matIconSuffix [for]="dayPicker">
+          <crn-icon matDatepickerToggleIcon name="calendar_month" />
+        </mat-datepicker-toggle>
+        <mat-datepicker #dayPicker />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'warCall.time' | translate }}</mat-label>
+        <input matInput formControlName="time" [matTimepicker]="timePicker" required />
+        <mat-timepicker-toggle matIconSuffix [for]="timePicker">
+          <crn-icon matTimepickerToggleIcon name="schedule" />
+        </mat-timepicker-toggle>
+        <mat-timepicker #timePicker interval="15min" />
+        <mat-hint>{{ 'warCall.timeHint' | translate }}</mat-hint>
+      </mat-form-field>
+    </div>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'warCall.opponent' | translate }}</mat-label>
+      <input matInput formControlName="opponent" [attr.maxlength]="opponentLimit" />
+      <mat-hint>{{ 'warCall.opponentHint' | translate }}</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'warCall.message' | translate }}</mat-label>
+      <textarea matInput formControlName="message" rows="5"></textarea>
+      <mat-hint>{{ 'warCall.messageHint' | translate }}</mat-hint>
+      <mat-hint align="end" class="cn-num" [class.too-long]="messageLength() > messageLimit"
+        >{{ messageLength() }} / {{ messageLimit }}</mat-hint
+      >
+    </mat-form-field>
+
+    @if (!editing) {
+      <div class="switch">
+        <mat-slide-toggle formControlName="rsvpButtons">{{
+          'warCall.rsvpButtons' | translate
+        }}</mat-slide-toggle>
+        <p class="switch__note cn-muted">{{ 'warCall.rsvpButtonsNote' | translate }}</p>
+      </div>
+
+      <div class="switch">
+        <mat-slide-toggle formControlName="scheduleOn">{{
+          'warCall.scheduleOn' | translate
+        }}</mat-slide-toggle>
+        <p class="switch__note cn-muted">{{ 'warCall.scheduleNote' | translate }}</p>
+      </div>
+
+      @if (scheduleOn()) {
+        <div class="row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'warCall.scheduleDay' | translate }}</mat-label>
+            <input
+              matInput
+              formControlName="scheduleDay"
+              [matDatepicker]="scheduleDayPicker"
+              [min]="today"
+              required
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="scheduleDayPicker">
+              <crn-icon matDatepickerToggleIcon name="calendar_month" />
+            </mat-datepicker-toggle>
+            <mat-datepicker #scheduleDayPicker />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'warCall.scheduleTime' | translate }}</mat-label>
+            <input
+              matInput
+              formControlName="scheduleTime"
+              [matTimepicker]="scheduleTimePicker"
+              required
+            />
+            <mat-timepicker-toggle matIconSuffix [for]="scheduleTimePicker">
+              <crn-icon matTimepickerToggleIcon name="schedule" />
+            </mat-timepicker-toggle>
+            <mat-timepicker #scheduleTimePicker interval="15min" />
+          </mat-form-field>
+        </div>
+      }
+    }
+  </div>
+</crn-confirm-dialog>

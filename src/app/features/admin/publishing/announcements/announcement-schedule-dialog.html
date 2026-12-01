@@ -1,0 +1,38 @@
+<crn-confirm-dialog
+  [title]="'announcementsAdmin.scheduleDialog.title' | translate"
+  [confirmLabel]="'announcementsAdmin.scheduleDialog.confirm' | translate"
+  [busy]="busy()"
+  [disabled]="!!problem()"
+  [disabledReason]="problem() ? (problem()! | translate) : null"
+  [errors]="errors()"
+  (confirm)="save()"
+>
+  <p class="intro">
+    {{ 'announcementsAdmin.scheduleDialog.intro' | translate: { title: data.title } }}
+  </p>
+  <div class="row" [formGroup]="form">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'warCall.scheduleDay' | translate }}</mat-label>
+      <input matInput formControlName="day" [matDatepicker]="dayPicker" [min]="today" required />
+      <mat-datepicker-toggle matIconSuffix [for]="dayPicker">
+        <crn-icon matDatepickerToggleIcon name="calendar_month" />
+      </mat-datepicker-toggle>
+      <mat-datepicker #dayPicker />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ 'warCall.scheduleTime' | translate }}</mat-label>
+      <input
+        matInput
+        formControlName="time"
+        [matTimepicker]="timePicker"
+        required
+        cdkFocusInitial
+      />
+      <mat-timepicker-toggle matIconSuffix [for]="timePicker">
+        <crn-icon matTimepickerToggleIcon name="schedule" />
+      </mat-timepicker-toggle>
+      <mat-timepicker #timePicker interval="15min" />
+    </mat-form-field>
+  </div>
+</crn-confirm-dialog>

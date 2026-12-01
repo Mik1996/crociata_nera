@@ -9,6 +9,10 @@
 <section class="cn-card cn-section">
   <div class="head">
     <p class="cn-muted intro">{{ 'announcementsAdmin.draftsNote' | translate }}</p>
+    <button mat-flat-button type="button" class="new" (click)="newWarCall()">
+      <crn-icon matButtonIcon name="campaign" />
+      {{ 'announcementsAdmin.newWarCall' | translate }}
+    </button>
     @if (tickedCount(); as n) {
       <div class="bulk" role="status">
         <span>{{ 'announcementsAdmin.ticked' | translate: { n } }}</span>
@@ -112,6 +116,21 @@
             role="img"
             [attr.aria-label]="'announcementsAdmin.needsCheck' | translate"
             [matTooltip]="'announcementsAdmin.needsCheck' | translate"
+          />
+        }
+        @if (a.scheduledAt) {
+          <crn-icon
+            class="attention__scheduled"
+            name="schedule"
+            role="img"
+            [attr.aria-label]="
+              'announcementsAdmin.scheduledAt'
+                | translate: { date: (a.scheduledAt | localDate: 'dateTime') }
+            "
+            [matTooltip]="
+              'announcementsAdmin.scheduledAt'
+                | translate: { date: (a.scheduledAt | localDate: 'dateTime') }
+            "
           />
         }
         @if (a.captionEdited) {

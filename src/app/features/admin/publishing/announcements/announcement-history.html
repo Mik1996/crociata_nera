@@ -32,7 +32,13 @@
       <th mat-header-cell *matHeaderCellDef>
         {{ 'announcementsAdmin.columns.title' | translate }}
       </th>
-      <td mat-cell *matCellDef="let a" class="title">{{ detail(a) }}</td>
+      <td mat-cell *matCellDef="let a" class="title">
+        @if (opens(a)) {
+          <button type="button" class="open" (click)="open(a)">{{ detail(a) }}</button>
+        } @else {
+          {{ detail(a) }}
+        }
+      </td>
     </ng-container>
 
     <ng-container matColumnDef="state">

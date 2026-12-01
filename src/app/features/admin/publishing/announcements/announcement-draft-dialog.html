@@ -38,6 +38,26 @@
         </crn-alert>
       }
 
+      @if (a.state === 'draft' && a.schedule; as schedule) {
+        <crn-alert tone="info" icon="schedule">
+          <div class="scheduled">
+            <p>
+              {{
+                'announcementsAdmin.scheduledFor'
+                  | translate
+                    : {
+                        date: (schedule.at | localDate: 'dateTime'),
+                        language: 'announcementsAdmin.languages.' + schedule.language | translate,
+                      }
+              }}
+            </p>
+            <button mat-button type="button" [disabled]="saving()" (click)="unschedule()">
+              {{ 'announcementsAdmin.unschedule' | translate }}
+            </button>
+          </div>
+        </crn-alert>
+      }
+
       <div class="body">
         <crn-announcement-images [announcement]="a" />
 
@@ -55,6 +75,51 @@
         </mat-form-field>
       </div>
 
+      @if (a.rsvp; as rsvp) {
+        <section class="rsvp" [attr.aria-label]="'announcementsAdmin.rsvp.title' | translate">
+          <mat-slide-toggle
+            [checked]="rsvp.buttons"
+            [disabled]="!rsvpEditable()"
+            (change)="setRsvpButtons($event.checked)"
+            >{{ 'announcementsAdmin.rsvp.buttons' | translate }}</mat-slide-toggle
+          >
+          <p class="rsvp__note cn-muted">
+            {{
+              (a.state === 'published'
+                ? 'announcementsAdmin.rsvp.notePublished'
+                : 'announcementsAdmin.rsvp.noteDraft'
+              ) | translate
+            }}
+          </p>
+          @if (rsvp.answers.length) {
+            <div class="rsvp__lists">
+              @for (group of ['yes', 'no']; track group) {
+                @let list = group === 'yes' ? answers().yes : answers().no;
+                <div class="rsvp__list">
+                  <h3 class="rsvp__head">
+                    {{ 'announcementsAdmin.rsvp.' + group | translate: { n: list.length } }}
+                  </h3>
+                  <ul>
+                    @for (r of list; track r.name + r.answeredAt) {
+                      <li>
+                        <span class="rsvp__name">{{ r.name }}</span>
+                        @if (r.username) {
+                          <span class="cn-muted">&#64;{{ r.username }}</span>
+                        }
+                      </li>
+                    } @empty {
+                      <li class="cn-muted">—</li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          } @else if (a.state === 'published') {
+            <p class="rsvp__note cn-muted">{{ 'announcementsAdmin.rsvp.none' | translate }}</p>
+          }
+        </section>
+      }
+
       @if (feedback(); as f) {
         <crn-alert [tone]="f.kind">
           @for (m of f.messages; track $index) {
@@ -70,6 +135,18 @@
   <button mat-button type="button" mat-dialog-close>{{ 'common.close' | translate }}</button>
   @if (a(); as a) {
     <span class="actions__spacer"></span>
+    @if (a.kind === 'warCall' && a.state === 'draft') {
+      <button mat-stroked-button type="button" [disabled]="!open()" (click)="editWarCall()">
+        <crn-icon matButtonIcon name="edit" />
+        {{ 'announcementsAdmin.editWarCall' | translate }}
+      </button>
+    }
+    @if (a.state === 'draft' && !a.schedule) {
+      <button mat-stroked-button type="button" [disabled]="!open()" (click)="schedule()">
+        <crn-icon matButtonIcon name="schedule" />
+        {{ 'announcementsAdmin.schedule' | translate }}
+      </button>
+    }
     @if (edited()) {
       <button
         mat-stroked-button

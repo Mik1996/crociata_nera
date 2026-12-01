@@ -1,0 +1,48 @@
+@use 'variables' as *;
+
+.fields {
+  display: grid;
+  gap: $space-m;
+  container-type: inline-size;
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--cn-fs-sm);
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+/* Two fields side by side (clan and kind, day and time), one under the other on phones. */
+.row {
+  display: grid;
+  gap: $space-m;
+}
+
+@container (min-width: 28rem) {
+  .row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+textarea {
+  font-family: inherit;
+  line-height: 1.45;
+}
+
+.too-long {
+  color: var(--cn-red-text);
+  font-weight: 700;
+}
+
+.switch {
+  display: grid;
+  gap: $space-xs;
+}
+
+.switch__note {
+  margin: 0;
+  font-size: var(--cn-fs-xs);
+}

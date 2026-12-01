@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,6 +16,7 @@ import { serverTable } from '../../../../shared/components/table/server-table';
 import { Table } from '../../../../shared/components/table/table';
 import { TableFilters } from '../../../../shared/components/table/table-filters';
 import { Tag, TagTone } from '../../../../shared/components/tag/tag';
+import { AnnouncementDraftDialog, AnnouncementDraftDialogData } from './announcement-draft-dialog';
 import { KIND_ICONS } from './announcement-kinds';
 import { announcementDetail } from './announcement-title';
 
@@ -29,7 +31,8 @@ const STATE_TONES: Record<AnnouncementHistoryRow['state'], TagTone> = {
 /**
  * The announcements already published or discarded: a table filtered, sorted and paged by the
  * backend (`GET /admin/announcements/history`), most recent first, with who decided and the link of
- * the post. Column ids and filters match `ANNOUNCEMENT_HISTORY_TABLE` of the backend.
+ * the post. A published war call opens in a dialog: who answered its "I'm in / I'm out" buttons, and
+ * the switch of the buttons. Column ids and filters match `ANNOUNCEMENT_HISTORY_TABLE` of the backend.
  */
 @Component({
   selector: 'crn-announcement-history',
@@ -41,6 +44,7 @@ const STATE_TONES: Record<AnnouncementHistoryRow['state'], TagTone> = {
 export class AnnouncementHistory {
   private readonly service = inject(AnnouncementsAdminService);
   private readonly language = inject(LanguageService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly columns = ['kind', 'clan', 'title', 'state', 'date', 'decidedBy', 'post'];
   protected readonly pageSize = PAGE_SIZE;
@@ -83,5 +87,22 @@ export class AnnouncementHistory {
 
   protected detail(row: AnnouncementHistoryRow): string {
     return announcementDetail(row, this.language);
+  }
+
+  /** War calls published: their answers and buttons are looked at in the dialog of the draft. */
+  protected opens(row: AnnouncementHistoryRow): boolean {
+    return row.kind === 'warCall' && row.state === 'published';
+  }
+
+  protected open(row: AnnouncementHistoryRow): void {
+    this.dialog.open<AnnouncementDraftDialog, AnnouncementDraftDialogData>(
+      AnnouncementDraftDialog,
+      {
+        width: '64rem',
+        maxWidth: 'calc(100vw - 2rem)',
+        autoFocus: 'first-tabbable',
+        data: { id: row.id },
+      },
+    );
   }
 }

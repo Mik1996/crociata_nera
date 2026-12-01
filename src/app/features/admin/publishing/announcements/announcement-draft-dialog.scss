@@ -86,6 +86,61 @@
  * the pictures: 12.5rem (10rem wide, 4:5, `announcement-images`) minus the 2rem of vertical padding
  * of an outlined field (density 0).
  */
+.scheduled {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  align-items: center;
+
+  p {
+    flex: 1 1 14rem;
+  }
+}
+
+/* War calls: the "I'm in / I'm out" buttons and who answered. */
+.rsvp {
+  display: grid;
+  gap: $space-s;
+  padding-top: $space-s;
+  border-top: 1px solid var(--cn-border);
+}
+
+.rsvp__note {
+  font-size: var(--cn-fs-xs);
+}
+
+.rsvp__lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: $space-m;
+}
+
+.rsvp__head {
+  margin: 0 0 $space-xs;
+  font-size: var(--cn-fs-sm);
+  font-weight: 700;
+}
+
+.rsvp__list ul {
+  display: grid;
+  gap: $space-xs;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cn-fs-sm);
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs;
+    overflow-wrap: anywhere;
+  }
+}
+
+.rsvp__name {
+  font-weight: 600;
+}
+
 @container (min-width: 44rem) {
   .body {
     grid-template-columns: fit-content(32rem) minmax(18rem, 1fr);
