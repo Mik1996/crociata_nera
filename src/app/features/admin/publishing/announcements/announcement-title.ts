@@ -40,6 +40,8 @@ export function announcementDetail(a: AnnouncementSubject, language: LanguageSer
         player: a.playerName,
         league: leagueLabel(a.leagueName ?? '', language),
       });
+    case 'clanLevel':
+      return language.t('announcementsAdmin.clanLevel', { level: a.value });
     case 'record':
       return language.t(`announcementsAdmin.records.${a.subject}`, {
         value: a.value,

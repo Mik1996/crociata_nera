@@ -422,6 +422,7 @@ export type AnnouncementKind =
   | 'war'
   | 'raid'
   | 'lineup'
+  | 'clanLevel'
   | 'warCall';
 export type AnnouncementState = 'draft' | 'publishing' | 'published' | 'discarded';
 
@@ -444,7 +445,7 @@ export interface AnnouncementSubject {
    * the start of the weekend (`raid`, ISO).
    */
   subject: string;
-  /** Records: the new value (league id for `cwlLeague`). */
+  /** Records: the new value (league id for `cwlLeague`); clan levels: the level reached. */
   value: number | null;
   /** League reached, as the API names it (records `cwlLeague`, promotions). */
   leagueName: string | null;

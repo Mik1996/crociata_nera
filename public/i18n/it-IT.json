@@ -1482,7 +1482,8 @@
         "legendSeason": "Un giocatore chiude la stagione Leggenda tra i primi 10.000 al mondo.",
         "war": "Finisce una guerra di un clan della Crociata.",
         "raid": "Si chiude un Raid Weekend (dopo gli encomi).",
-        "lineup": "Si chiudono le selezioni della CWL: la formazione del mese."
+        "lineup": "Si chiudono le selezioni della CWL: la formazione del mese.",
+        "clanLevel": "Un clan della Crociata sale di livello."
       },
       "note": "Un tipo spento non riceve nuove bozze (quelle già pronte restano) e, quando lo riaccendi, ciò che è successo nel frattempo non viene recuperato: un record battuto mentre era spento diventa il nuovo punto di partenza.",
       "save": "Salva",
@@ -1513,6 +1514,7 @@
       "war": "Guerra",
       "raid": "Raid Weekend",
       "lineup": "Formazione CWL",
+      "clanLevel": "Livello del clan",
       "warCall": "Annuncio di guerra"
     },
     "state": {
@@ -1563,6 +1565,7 @@
     },
     "raid": "Raid Weekend del {{day}}",
     "lineup": "Formazione CWL di {{month}}",
+    "clanLevel": "Livello {{level}}",
     "views": {
       "label": "Viste degli annunci",
       "drafts": "Da decidere",

@@ -1482,7 +1482,8 @@
         "legendSeason": "A player ends the Legend season among the top 10,000 in the world.",
         "war": "A war of a clan of the Crusade ends.",
         "raid": "A Raid Weekend closes (after the commendations).",
-        "lineup": "The CWL selection closes: the line-up of the month."
+        "lineup": "The CWL selection closes: the line-up of the month.",
+        "clanLevel": "A clan of the Crusade reaches a new level."
       },
       "note": "A kind turned off gets no new drafts (those already prepared stay) and, when you turn it on again, what happened meanwhile is not recovered: a record beaten while it was off becomes the new starting point.",
       "save": "Save",
@@ -1513,6 +1514,7 @@
       "war": "War",
       "raid": "Raid Weekend",
       "lineup": "CWL line-up",
+      "clanLevel": "Clan level",
       "warCall": "War announcement"
     },
     "state": {
@@ -1563,6 +1565,7 @@
     },
     "raid": "Raid Weekend of {{day}}",
     "lineup": "CWL line-up for {{month}}",
+    "clanLevel": "Level {{level}}",
     "views": {
       "label": "Announcement views",
       "drafts": "To decide",
