@@ -71,14 +71,14 @@ export const TelegramStatus = model(
 /** Kind of an announcement. */
 const announcementKind = z
   .enum(ANNOUNCEMENT_KINDS)
-  .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed. `warCall`: a call to a war written by an administrator (clan, day and time, words of their own), with optional "I\'m in / I\'m out" buttons.');
+  .describe('`month`: wars, Raid Weekends and commendations of a month. `cwl`: a Clan War League season. `donations`: a game season. `record`: a new record of the clan. `promotion`: a player in a league never reached before (Electro League 31 up to Legend League I). `legendSeason`: a member who ended a Legend League season in Legend League I, among the first 10,000 of the world. `war`: the result of a war. `raid`: a Raid Weekend. `lineup`: the Clan War League line-up of a season, prepared when its selection is closed. `clanLevel`: a clan of the Crusade reaching a new level. `warCall`: a call to a war written by an administrator (clan, day and time, words of their own), with optional "I\'m in / I\'m out" buttons.');
 
 /** Fields naming an announcement (its title is written by the page, in its language). */
 const announcementSubject = {
   clanTag: z.string().describe('Clan of the Crusade the announcement is about.'),
   clanName: z.string().describe('Name of the clan.'),
-  subject: z.string().describe('Period (`YYYY-MM`), record name (`perfectWars`, `warWinStreak`, `cwlLeague`, `localRank`, `localCapitalRank`, `capitalPoints`), player tag (promotions), war key (wars) or start of the weekend (Raid Weekends, ISO 8601).'),
-  value: z.number().nullable().describe('Records: the new value (league id for `cwlLeague`, position for the rankings); promotions: the league id; Legend seasons: the final trophies; otherwise `null`.'),
+  subject: z.string().describe('Period (`YYYY-MM`), record name (`perfectWars`, `warWinStreak`, `cwlLeague`, `localRank`, `localCapitalRank`, `capitalPoints`), player tag (promotions), war key (wars), `clanLevel` (clan levels) or start of the weekend (Raid Weekends, ISO 8601).'),
+  value: z.number().nullable().describe('Records: the new value (league id for `cwlLeague`, position for the rankings); clan levels: the level reached; promotions: the league id; Legend seasons: the final trophies; otherwise `null`.'),
   leagueName: z.string().nullable().describe('League reached, as the API names it (records `cwlLeague` and promotions); otherwise `null`.'),
   playerName: z.string().nullable().describe('Promotions and Legend seasons: the player; otherwise `null`.'),
   opponentName: z.string().nullable().describe('Wars: the opponent clan; war calls: the opponent written, if any; otherwise `null`.'),

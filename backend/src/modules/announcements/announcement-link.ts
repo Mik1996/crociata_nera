@@ -21,6 +21,7 @@ export function announcementLink(data: AnnouncementData): string | null {
     case 'donations':
       return `${base}/players`;
     case 'record':
+    case 'clanLevel':
       return `${base}/`;
     case 'promotion':
     case 'legendSeason':

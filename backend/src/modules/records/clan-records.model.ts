@@ -43,6 +43,13 @@ const clanRecordsSchema = new Schema(
     localCapitalRank: { type: recordSchema, required: true },
     /** Most Clan Capital trophies (`clanCapitalPoints`). */
     capitalPoints: { type: recordSchema, required: true },
+    /**
+     * Level of the clan (`clanLevel`, it never goes down), read with the records; `null` until the first
+     * read since the field exists. Used by the `clanLevel` announcements.
+     */
+    clanLevel: { type: recordSchema, default: null },
+    /** Badge of the clan in the game (`badgeUrls.large`), read with the records; drawn by the `clanLevel` announcements. */
+    badgeUrl: { type: String, default: null },
     /** Last successful read of the clan from the API (`null`: never read since the field exists). */
     lastSyncedAt: { type: Date, default: null },
   },

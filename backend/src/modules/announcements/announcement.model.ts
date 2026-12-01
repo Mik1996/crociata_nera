@@ -5,8 +5,8 @@ import { HydratedDocument, InferSchemaType, model, models, Model, Schema } from 
  * month), a Clan War League season, the donations of a game season, a new record of the clan, or a
  * player promoted to a league never reached before (Electro League 31 and up), or a player who ended
  * a Legend League season in Legend League I (among the first 10,000 of the world), the result of a
- * war, a Raid Weekend, the Clan War League line-up of a season (when its selection is closed), or a
- * call to a war written by an administrator (`warCall`: clan, day and time, words of their own).
+ * war, a Raid Weekend, the Clan War League line-up of a season (when its selection is closed), a clan
+ * of the Crusade reaching a new level (`clanLevel`), or a call to a war written by an administrator (`warCall`: clan, day and time, words of their own).
  */
 export const AnnouncementKind = {
   MONTH: 'month',
@@ -18,6 +18,7 @@ export const AnnouncementKind = {
   WAR: 'war',
   RAID: 'raid',
   LINEUP: 'lineup',
+  CLAN_LEVEL: 'clanLevel',
   WAR_CALL: 'warCall',
 } as const;
 export type AnnouncementKind = (typeof AnnouncementKind)[keyof typeof AnnouncementKind];
@@ -82,6 +83,7 @@ const announcementSchema = new Schema(
      * promotions the player and the league (`promotion:#PLAYER:105000032`), same; wars their key
      * (`war:20261119T213344-JPLL8YGG@#TAG`), Raid Weekends their start (`raid:2026-11-13T07:00:00.000Z@#TAG`),
      * line-ups their season and closing (`lineup:2026-12:1764547200000@#TAG`: closed again after a reopening, a new one),
+     * clan levels the level reached (`clanLevel:17@#TAG`, which changes while the draft follows the clan),
      * war calls their own id (`warCall:<id>`).
      */
     key: { type: String, required: true, unique: true },
@@ -89,7 +91,8 @@ const announcementSchema = new Schema(
     clanTag: { type: String, required: true },
     /**
      * Period (`2026-11`, also the season of a line-up), record name (`warWinStreak`), player tag
-     * (promotions), war key (wars), start of the weekend (Raid Weekends, ISO) or start of the war (war calls, ISO).
+     * (promotions), war key (wars), start of the weekend (Raid Weekends, ISO), `clanLevel` (clan levels) or start of
+     * the war (war calls, ISO).
      */
     subject: { type: String, required: true },
     state: { type: String, enum: ANNOUNCEMENT_STATES, required: true, default: AnnouncementState.DRAFT },
@@ -135,6 +138,12 @@ announcementSchema.index(
   { unique: true, partialFilterExpression: { kind: AnnouncementKind.PROMOTION, state: AnnouncementState.DRAFT } },
 );
 
+// One open draft per clan for its level: a clan rising again before it is published gets it updated.
+announcementSchema.index(
+  { kind: 1, clanTag: 1 },
+  { unique: true, partialFilterExpression: { kind: AnnouncementKind.CLAN_LEVEL, state: AnnouncementState.DRAFT } },
+);
+
 export type Announcement = InferSchemaType<typeof announcementSchema>;
 export type AnnouncementDocument = HydratedDocument<Announcement>;
 
@@ -157,6 +166,11 @@ const announcementBaselineSchema = new Schema(
     kindsSince: { type: Schema.Types.Mixed, default: null },
     /** Record name -> value (league id for `cwlLeague`). */
     records: { type: Schema.Types.Mixed, default: null },
+    /**
+     * Last clan level announced (or the starting point, set the first time the level is looked for):
+     * a higher level gets a draft. `null`: not looked for yet.
+     */
+    clanLevel: { type: Number, default: null },
   },
   { collection: 'AnnouncementBaselines', versionKey: false },
 );

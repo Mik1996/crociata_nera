@@ -102,11 +102,13 @@ export function subjectFields(data: AnnouncementData): AnnouncementSubject {
     value:
       data.kind === 'record'
         ? data.value
-        : data.kind === 'promotion'
-          ? data.league.id
-          : data.kind === 'legendSeason'
-            ? data.trophies
-            : null,
+        : data.kind === 'clanLevel'
+          ? data.level
+          : data.kind === 'promotion'
+            ? data.league.id
+            : data.kind === 'legendSeason'
+              ? data.trophies
+              : null,
     leagueName:
       data.kind === 'record' ? (data.leagueName ?? null) : data.kind === 'promotion' ? data.league.name : null,
     playerName: data.kind === 'promotion' || data.kind === 'legendSeason' ? data.playerName : null,

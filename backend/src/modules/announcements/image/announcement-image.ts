@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
-import { AnnouncementData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
+import { AnnouncementData, ClanLevelData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
 import { commendationName } from '@/modules/commendations/commendation-rules';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from '../announcement-texts';
 import { promotionLook, seededRandom } from './promotion-look';
@@ -203,6 +203,10 @@ export async function announcementSvgs(data: AnnouncementData, language?: Announ
       return (await lineupBodies(text, t, data))
         .map((body, i) => page({ kicker: data.clanName, title: t.image.lineup.title, subtitle: pageSubtitle(t.month(data.season), i + 1) }, body))
         .slice(0, MAX_PAGES);
+    case 'clanLevel': {
+      const c = t.image.clanLevel;
+      return [page({ kicker: data.clanName, title: c.title, subtitle: c.subtitle }, await clanLevelBody(text, t, data))];
+    }
     case 'warCall':
       return [await warCallPage(text, t, data)];
   }
@@ -469,6 +473,48 @@ async function recordBody(text: SvgText, t: AnnouncementTexts, data: RecordData)
     text.draw(value, { font: 'display', size: 200, x: middle, y: CONTENT_TOP + 270, fill: T.goldText, anchor: 'middle', maxWidth: 360, minSize: 90, centered: true }),
     text.draw(r.units[data.record], { font: 'title', size: 40, x: middle, y: CONTENT_TOP + 600, fill: T.text, anchor: 'middle', maxWidth: RIGHT - LEFT, minSize: 26 }),
     text.draw(previous, { font: 'regular', size: 30, x: middle, y: CONTENT_TOP + 660, fill: T.muted, anchor: 'middle', maxWidth: RIGHT - LEFT }),
+  ].join('');
+}
+
+/** Rays around the badge of a new level, as in the clan's hero of the welcome page. */
+const CLAN_LEVEL_RAYS = 20;
+
+/**
+ * The badge of the clan in a halo of gold rays and glow (as the welcome page shows it), the level under
+ * it. The crest of the Crusade when the badge cannot be read.
+ */
+async function clanLevelBody(text: SvgText, t: AnnouncementTexts, data: ClanLevelData): Promise<string> {
+  const cx = W / 2;
+  const cy = CONTENT_TOP + 270;
+  const size = 440;
+  const badge = (await remotePicture(data.badgeUrl, 512)) ?? (await picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 512));
+  const reach = 380;
+  const half = ((6 / 2) * Math.PI) / 180;
+  const rays = Array.from({ length: CLAN_LEVEL_RAYS }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / CLAN_LEVEL_RAYS;
+    const point = (a: number) => `${(cx + reach * Math.cos(a)).toFixed(1)},${(cy + reach * Math.sin(a)).toFixed(1)}`;
+    return `<path d="M${cx},${cy} L${point(angle - half)} L${point(angle + half)} Z"/>`;
+  }).join('');
+  return [
+    `<defs>
+  <radialGradient id="levelRaysFade" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0.25" stop-color="#fff" stop-opacity="1"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <mask id="levelRaysMask"><circle cx="${cx}" cy="${cy}" r="${reach}" fill="url(#levelRaysFade)"/></mask>
+  <radialGradient id="levelGlow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="${T.goldText}" stop-opacity="0.55"/>
+    <stop offset="0.45" stop-color="${T.ember}" stop-opacity="0.25"/>
+    <stop offset="1" stop-color="${T.ember}" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="levelShadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="6" flood-color="#000" flood-opacity="0.45"/></filter>
+</defs>`,
+    `<g mask="url(#levelRaysMask)" fill="${T.goldText}" fill-opacity="0.3">${rays}</g>`,
+    `<circle cx="${cx}" cy="${cy}" r="${size * 0.62}" fill="url(#levelGlow)"/>`,
+    badge
+      ? `<image href="${badge}" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" filter="url(#levelShadow)"/>`
+      : '',
+    text.draw(t.image.clanLevel.level(data.level), { font: 'display', size: 110, x: cx, y: CONTENT_TOP + 660, fill: T.goldText, anchor: 'middle', maxWidth: RIGHT - LEFT, minSize: 60 }),
   ].join('');
 }
 

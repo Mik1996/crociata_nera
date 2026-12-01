@@ -88,6 +88,12 @@ export interface AnnouncementTexts {
       capitalPoints(value: string, previous: string | null): string;
       footer: string;
     };
+    clanLevel: {
+      title(clan: string, level: number): string;
+      rise(level: number): string;
+      thanks(clan: string): string;
+      footer: string;
+    };
     promotion: {
       title(player: string, league: string): string;
       top: string;
@@ -187,6 +193,7 @@ export interface AnnouncementTexts {
       leagueBefore(league: string): string;
       leagueHighest: string;
     };
+    clanLevel: { title: string; subtitle: string; level(level: number): string };
     promotion: { title: string; reaches(league: string): string; top: string; legend: string; electro: string };
     legendSeason: {
       title: string;
@@ -400,6 +407,12 @@ const ITALIAN: AnnouncementTexts = {
       capitalPoints: (value, previous) => `🏰 **${value} trofei della capitale**${previous ? ` (precedente: ${previous})` : ''}.`,
       footer: `Tutti i record su ${SITE}`,
     },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **${clan} sale al livello ${level}!** 🛡️`,
+      rise: (level) => `📈 **Livello ${level}** raggiunto: frutto di ogni guerra combattuta insieme.`,
+      thanks: (clan) => `Grazie a tutti i guerrieri della ${clan}! ⚔️`,
+      footer: `Segui il clan su ${SITE}`,
+    },
     promotion: {
       title: (player, league) => `**${player}** sale in **${league}**!`,
       top: 'Tra i campioni del mondo: la lega più alta che esista.',
@@ -459,6 +472,7 @@ const ITALIAN: AnnouncementTexts = {
       war: 'Guerra',
       raid: 'RaidWeekend',
       lineup: 'FormazioneCWL',
+      clanLevel: 'LivelloClan',
       warCall: 'AnnuncioDiGuerra',
     },
   },
@@ -512,6 +526,7 @@ const ITALIAN: AnnouncementTexts = {
       leagueBefore: (league) => `Prima: ${league}`,
       leagueHighest: 'La lega più alta mai raggiunta',
     },
+    clanLevel: { title: 'Nuovo livello', subtitle: 'Il clan sale di livello', level: (level) => `Livello ${level}` },
     promotion: {
       title: 'Promozione!',
       reaches: (league) => `sale in ${league}`,
@@ -655,6 +670,12 @@ const ENGLISH: AnnouncementTexts = {
       capitalPoints: (value, previous) => `🏰 **${value} capital trophies**${previous ? ` (previous: ${previous})` : ''}.`,
       footer: `All the records on ${SITE}`,
     },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **${clan} reaches level ${level}!** 🛡️`,
+      rise: (level) => `📈 **Level ${level}** reached: earned in every war we fought together.`,
+      thanks: (clan) => `Thanks to every warrior of ${clan}! ⚔️`,
+      footer: `Follow the clan on ${SITE}`,
+    },
     promotion: {
       title: (player, league) => `**${player}** reaches **${league}**!`,
       top: "Among the world's champions: the highest league there is.",
@@ -714,6 +735,7 @@ const ENGLISH: AnnouncementTexts = {
       war: 'War',
       raid: 'RaidWeekend',
       lineup: 'CWLLineup',
+      clanLevel: 'ClanLevel',
       warCall: 'WarAnnouncement',
     },
   },
@@ -767,6 +789,7 @@ const ENGLISH: AnnouncementTexts = {
       leagueBefore: (league) => `Before: ${league}`,
       leagueHighest: 'The highest league ever reached',
     },
+    clanLevel: { title: 'New level', subtitle: 'The clan levels up', level: (level) => `Level ${level}` },
     promotion: {
       title: 'Promotion!',
       reaches: (league) => `reaches ${league}`,
@@ -911,6 +934,12 @@ const SPANISH: AnnouncementTexts = {
       capitalPoints: (value, previous) => `🏰 **${value} trofeos de capital**${previous ? ` (anterior: ${previous})` : ''}.`,
       footer: `Todos los récords en ${SITE}`,
     },
+    clanLevel: {
+      title: (clan, level) => `🛡️ **¡${clan} sube al nivel ${level}!** 🛡️`,
+      rise: (level) => `📈 **Nivel ${level}** alcanzado: fruto de cada guerra librada juntos.`,
+      thanks: (clan) => `¡Gracias a todos los guerreros de ${clan}! ⚔️`,
+      footer: `Sigue al clan en ${SITE}`,
+    },
     promotion: {
       title: (player, league) => `¡**${player}** sube a **${league}**!`,
       top: 'Entre los campeones del mundo: la liga más alta que existe.',
@@ -970,6 +999,7 @@ const SPANISH: AnnouncementTexts = {
       war: 'Guerra',
       raid: 'RaidWeekend',
       lineup: 'AlineacionCWL',
+      clanLevel: 'NivelDelClan',
       warCall: 'AnuncioDeGuerra',
     },
   },
@@ -1023,6 +1053,7 @@ const SPANISH: AnnouncementTexts = {
       leagueBefore: (league) => `Antes: ${league}`,
       leagueHighest: 'La liga más alta jamás alcanzada',
     },
+    clanLevel: { title: 'Nuevo nivel', subtitle: 'El clan sube de nivel', level: (level) => `Nivel ${level}` },
     promotion: {
       title: '¡Ascenso!',
       reaches: (league) => `sube a ${league}`,

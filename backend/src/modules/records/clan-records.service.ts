@@ -56,6 +56,8 @@ export interface RecordSyncReport {
 type NumericRecord = 'warWinStreak' | 'localRank' | 'localCapitalRank' | 'capitalPoints';
 
 const clanSchema = z.object({
+  clanLevel: z.number().int().positive().optional(),
+  badgeUrls: z.object({ large: z.string().optional() }).optional(),
   warWinStreak: z.number().int().nonnegative().optional(),
   clanCapitalPoints: z.number().int().nonnegative().optional(),
   warLeague: z.object({ id: z.number().int(), name: z.string() }).optional(),
@@ -123,13 +125,14 @@ async function syncRecordsOf(clanTag: string, now: Date): Promise<RecordSyncRepo
     await improve('warWinStreak', clan.warWinStreak);
     await improve('capitalPoints', clan.clanCapitalPoints);
     if (clan.warLeague && (await improveLeague(clanTag, clan.warLeague, now))) report.improved.push('cwlLeague');
+    if (clan.clanLevel !== undefined && (await raiseClanLevel(clanTag, clan.clanLevel, now))) report.improved.push('clanLevel');
 
     // Rankings of the clan's country (none for "International" or no location).
     if (clan.location?.isCountry) {
       await improve('localRank', await rankIn(fetchClanRankings(clan.location.id), clanTag));
       await improve('localCapitalRank', await rankIn(fetchCapitalRankings(clan.location.id), clanTag));
     }
-    await ClanRecordsModel.updateOne({ clanTag }, { $set: { lastSyncedAt: now } });
+    await ClanRecordsModel.updateOne({ clanTag }, { $set: { lastSyncedAt: now, ...(clan.badgeUrls?.large ? { badgeUrl: clan.badgeUrls.large } : {}) } });
   } catch (error) {
     if (!(error instanceof CocApiError)) throw error;
     report.error = { status: error.status, reason: error.reason, message: error.message };
@@ -187,6 +190,15 @@ async function improveLeague(clanTag: string, league: { id: number; name: string
   const write = await ClanRecordsModel.updateOne(
     { clanTag, 'cwlLeague.id': { $lt: league.id } },
     { $set: { cwlLeague: { ...league, achievedAt: now } } },
+  );
+  return write.modifiedCount === 1;
+}
+
+/** Saves the clan level if higher than the one saved (or none saved yet). */
+async function raiseClanLevel(clanTag: string, level: number, now: Date): Promise<boolean> {
+  const write = await ClanRecordsModel.updateOne(
+    { clanTag, 'clanLevel.value': { $not: { $gte: level } } },
+    { $set: { clanLevel: { value: level, achievedAt: now } } },
   );
   return write.modifiedCount === 1;
 }

@@ -14,6 +14,7 @@ import {
   buildMonthData,
   buildRaidData,
   buildWarData,
+  ClanLevelData,
   clanName,
   LegendSeasonData,
   PromotionData,
@@ -42,6 +43,7 @@ import { KindGate, kindGate, laterOf } from './announcement-settings.service';
  *   (one draft per player and season);
  * - an ended war (its result), per clan;
  * - an ended Raid Weekend, once its commendations are awarded, per clan;
+ * - a clan level higher than the last one announced (one draft per clan, following the clan while open);
  * - the CWL line-up of a season, when its selection is closed ({@link createLineupDraft}, called by
  *   the selection, not by the sync).
  *
@@ -58,6 +60,11 @@ export const PROMOTION_LEAGUES = { first: 105000031, last: 105000036 } as const;
 export const PERFECT_WARS_STEP = 25;
 /** Name of the league of a clan that never played a Clan War League. */
 const UNRANKED = /^unranked$/i;
+/**
+ * The first time a clan's level is looked for, the levels it had in the wars started this long ago
+ * are the starting point: a level reached in the last days is still news.
+ */
+export const CLAN_LEVEL_LOOKBACK_MS = 14 * 24 * 60 * 60_000;
 /** A publication still in progress after this long was interrupted: back to draft, to be checked. */
 const STUCK_PUBLISHING_MS = 10 * 60_000;
 
@@ -89,6 +96,7 @@ export async function syncAnnouncementDrafts(now = new Date()): Promise<DraftSyn
     ).lean();
     await periodDrafts(clanTag, baseline.since, gate, report);
     await recordDrafts(clanTag, (baseline.records as RecordValues | null) ?? null, gate, report);
+    await clanLevelDrafts(clanTag, baseline.clanLevel ?? null, now, gate, report);
     const kindsSince = await sinceOfLaterKinds(clanTag, (baseline.kindsSince as Partial<Record<LaterKind, Date>> | null) ?? {}, now);
     if (gate.enabled(AnnouncementKind.WAR)) {
       await warDrafts(clanTag, laterOf(kindsSince.war, gate.since(AnnouncementKind.WAR)), report);
@@ -168,15 +176,15 @@ async function createDraft(key: string, kind: AnnouncementKind, clanTag: string,
 
 /**
  * The figures of the open drafts, brought up to date (a late Raid Weekend, a raised donor tier, a war
- * corrected with the war log…).
+ * corrected with the war log, a clan badge changed or read after the draft…).
  */
 async function refreshDrafts(report: DraftSyncReport): Promise<void> {
   const drafts = await AnnouncementModel.find({
     state: AnnouncementState.DRAFT,
-    kind: { $in: [AnnouncementKind.MONTH, AnnouncementKind.CWL, AnnouncementKind.DONATIONS, AnnouncementKind.WAR, AnnouncementKind.RAID] },
+    kind: { $in: [AnnouncementKind.MONTH, AnnouncementKind.CWL, AnnouncementKind.DONATIONS, AnnouncementKind.WAR, AnnouncementKind.RAID, AnnouncementKind.CLAN_LEVEL] },
   });
   for (const draft of drafts) {
-    const data = await currentData(draft.kind as AnnouncementKind, draft.clanTag, draft.subject);
+    const data = await currentData(draft.kind as AnnouncementKind, draft.clanTag, draft.subject, draft.data as AnnouncementData);
     if (!data || JSON.stringify(data) === JSON.stringify(draft.data)) continue;
     await AnnouncementModel.updateOne({ _id: draft._id, state: AnnouncementState.DRAFT }, { $set: { data } });
     report.updated.push(draft.key);
@@ -184,8 +192,10 @@ async function refreshDrafts(report: DraftSyncReport): Promise<void> {
 }
 
 /** The figures of a draft as they are now; `null` when its subject is gone. */
-async function currentData(kind: AnnouncementKind, clanTag: string, subject: string): Promise<AnnouncementData | null> {
+async function currentData(kind: AnnouncementKind, clanTag: string, subject: string, saved: AnnouncementData): Promise<AnnouncementData | null> {
   switch (kind) {
+    case AnnouncementKind.CLAN_LEVEL:
+      return clanLevelData(clanTag, (saved as ClanLevelData).level);
     case AnnouncementKind.WAR: {
       const war = await WarModel.findOne({ warKey: subject, clanTag }).lean();
       return war ? buildWarData(war) : null;
@@ -457,6 +467,52 @@ export async function settleRecord(data: RecordData): Promise<void> {
   const set: Record<string, unknown> = { [`records.${data.record}`]: data.value };
   if (data.record === 'cwlLeague') set['records.cwlLeagueName'] = data.leagueName ?? '';
   await AnnouncementBaselineModel.updateOne({ clanTag: data.clanTag }, { $set: set });
+}
+
+// --- clan levels -------------------------------------------------------------
+
+/**
+ * A clan whose level (read with its records) is higher than the last one announced: a draft, or the
+ * clan's open draft follows the new level. The first time, the starting point is the lowest level of
+ * the last days ({@link startingClanLevel}). Turned off: the level reached becomes the starting point.
+ */
+async function clanLevelDrafts(clanTag: string, last: number | null, now: Date, gate: KindGate, report: DraftSyncReport): Promise<void> {
+  const records = await ClanRecordsModel.findOne({ clanTag }).select('clanLevel').lean();
+  const level = records?.clanLevel?.value;
+  if (!level) return;
+  let previous = last;
+  if (previous === null) {
+    await AnnouncementBaselineModel.updateOne({ clanTag, clanLevel: null }, { $set: { clanLevel: await startingClanLevel(clanTag, level, now) } });
+    previous = (await AnnouncementBaselineModel.findOne({ clanTag }).select('clanLevel').lean())?.clanLevel ?? level;
+  }
+  if (level <= previous) return;
+  // Conditional on the value read: two runs at once cannot announce the same level twice.
+  const write = await AnnouncementBaselineModel.updateOne({ clanTag, clanLevel: previous }, { $set: { clanLevel: level } });
+  if (write.modifiedCount !== 1 || !gate.enabled(AnnouncementKind.CLAN_LEVEL)) return;
+
+  const key = `clanLevel:${level}@${clanTag}`;
+  const open = await AnnouncementModel.findOne({ kind: AnnouncementKind.CLAN_LEVEL, clanTag, state: AnnouncementState.DRAFT });
+  const data = await clanLevelData(clanTag, level);
+  if (open) {
+    await AnnouncementModel.updateOne({ _id: open._id, state: AnnouncementState.DRAFT }, { $set: { key, data } });
+    report.updated.push(key);
+  } else if (await createDraft(key, AnnouncementKind.CLAN_LEVEL, clanTag, AnnouncementKind.CLAN_LEVEL, data)) {
+    report.created.push(key);
+  }
+}
+
+/** A level of a clan, with the clan's badge as read last. */
+async function clanLevelData(clanTag: string, level: number): Promise<ClanLevelData> {
+  const records = await ClanRecordsModel.findOne({ clanTag }).select('badgeUrl').lean();
+  return { kind: 'clanLevel', clanTag, clanName: clanName(clanTag), level, badgeUrl: records?.badgeUrl ?? null };
+}
+
+/** The lowest level of the clan in its wars started in the last {@link CLAN_LEVEL_LOOKBACK_MS}, or `level`. */
+async function startingClanLevel(clanTag: string, level: number, now: Date): Promise<number> {
+  const wars = await WarModel.find({ clanTag, preparationStartTime: { $gte: new Date(now.getTime() - CLAN_LEVEL_LOOKBACK_MS) } })
+    .select('clan.clanLevel')
+    .lean();
+  return Math.min(level, ...wars.map((war) => war.clan.clanLevel).filter((l) => l > 0));
 }
 
 // --- CWL line-ups ------------------------------------------------------------
