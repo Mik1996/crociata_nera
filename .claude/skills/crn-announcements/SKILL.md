@@ -1,6 +1,6 @@
 ---
 name: crn-announcements
-description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the Announcements tab of /admin/publishing.
+description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the Announcements tab of /admin/publishing.
 ---
 
 # Announcements (Telegram)
@@ -24,6 +24,10 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 - Only periods closed after a clan was first seen get drafts (`AnnouncementBaselines`); kinds added later
   start from `kindsSince`; a kind switched off (`AnnouncementSettings`, `announcement-settings.service.ts`,
   `kindGate().since(kind)`) loses what closes meanwhile, and records beaten meanwhile become the baseline.
+- `clanLevel`: the level is read by the records sync (`ClanRecords.clanLevel`); `clanLevelDrafts` compares it with
+  `AnnouncementBaselines.clanLevel` (moved at every new level, so a discarded or published one is the new start;
+  first time: the lowest level of the clan's wars started in the last `CLAN_LEVEL_LOOKBACK_MS`). One open draft per clan.
+  Picture: the clan's game badge (`ClanRecords.badgeUrl`, saved by the records sync) in a halo of rays, as the welcome page.
 - Open drafts keep their figures updated; published ones are frozen and keep their `language`.
 - War calls (`war-call.service.ts`): `POST /admin/announcements` creates the draft (`warCall:<id>`, subject = start
   ISO), `PUT …/{id}/war-call` changes it while a draft. `rsvpButtons` puts "I'm in / I'm out" under the post
