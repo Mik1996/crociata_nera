@@ -30,7 +30,8 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   Picture: the clan's game badge (`ClanRecords.badgeUrl`, saved by the records sync) in a halo of rays, as the welcome page.
 - Open drafts keep their figures updated; published ones are frozen and keep their `language`.
 - War calls (`war-call.service.ts`): `POST /admin/announcements` creates the draft (`warCall:<id>`, subject = start
-  ISO), `PUT …/{id}/war-call` changes it while a draft. `rsvpButtons` puts "I'm in / I'm out" under the post
+  ISO), `PUT …/{id}/war-call` changes it while a draft (a caption written by hand goes back to the generated one
+  when anything changed, so the post never keeps an old day or time). `rsvpButtons` puts "I'm in / I'm out" under the post
   (`postKeyboard`, `callback_data` `rsvp:<id>:yes|no`); taps arrive as `callback_query` updates (`receiveUpdate` →
   `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
   (`refreshRsvpButtons`: one edit at a time per post, taps meanwhile make one more edit; after a 429 a single edit

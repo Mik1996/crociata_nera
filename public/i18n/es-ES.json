@@ -1645,6 +1645,7 @@
     "scheduleDay": "Día de publicación",
     "scheduleTime": "Hora de publicación",
     "scheduleTimeHint": "Hora de tu dispositivo ({{zone}}).",
+    "captionReset": "El texto escrito a mano vuelve al automático, con los nuevos datos.",
     "errors": {
       "when": "Elige el día y la hora de la guerra.",
       "opponent": "Nombre del rival demasiado largo.",

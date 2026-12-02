@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getSettings } from '@/app/api/v1/admin/announcements/settings/route';
 import { GET as getImage } from '@/app/api/v1/admin/announcements/[id]/images/[page]/route';
 import { POST as publish } from '@/app/api/v1/admin/announcements/[id]/publish/route';
-import { GET as getAnnouncement } from '@/app/api/v1/admin/announcements/[id]/route';
+import { GET as getAnnouncement, PATCH as patchCaption } from '@/app/api/v1/admin/announcements/[id]/route';
 import { PUT as putRsvp } from '@/app/api/v1/admin/announcements/[id]/rsvp/route';
 import { PUT as putSchedule } from '@/app/api/v1/admin/announcements/[id]/schedule/route';
 import { PUT as putWarCall } from '@/app/api/v1/admin/announcements/[id]/war-call/route';
@@ -179,6 +179,21 @@ describe('war calls', () => {
     const refused = await call(putWarCall, { method: 'PUT', token: admin, params: { id: other._id.toString() }, body: { clanTag: MAIN, startsAt: STARTS_AT } });
     expect(refused.status).toBe(409);
     expect(refused.body.messages[0]!.key).toBe('ERROR.ANNOUNCEMENT_NOT_WAR_CALL');
+  });
+
+  it('go back to the generated caption when changed, so the post never says the old day or time', async () => {
+    const admin = await adminToken();
+    const { id } = (await warCall(admin)).body.result;
+    const body = { clanTag: MAIN, startsAt: STARTS_AT };
+    await call(patchCaption, { method: 'PATCH', token: admin, params: { id }, body: { caption: 'Domenica alle 21, tutti!' } });
+
+    // Saved as it was: the caption written by hand stays.
+    const same = await call(putWarCall, { method: 'PUT', token: admin, params: { id }, body });
+    expect(same.body.result).toMatchObject({ caption: 'Domenica alle 21, tutti!', captionEdited: true });
+
+    const moved = await call(putWarCall, { method: 'PUT', token: admin, params: { id }, body: { ...body, startsAt: '2026-12-07T20:00:00Z' } });
+    expect(moved.body.result.captionEdited).toBe(false);
+    expect(moved.body.result.caption).toContain('**Lunedì 7 dicembre** · ore **21:00**');
   });
 
   it('draw one picture', async () => {

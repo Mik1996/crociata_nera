@@ -57,13 +57,17 @@ async function findWarCallDraft(id: string): Promise<AnnouncementDocument> {
   return doc;
 }
 
-/** Changes what a war call says, while it is a draft. */
+/**
+ * Changes what a war call says, while it is a draft. A caption written by hand goes back to the
+ * generated one when anything changes: it would keep the old day, time or opponent.
+ */
 export async function updateWarCall(id: string, input: WarCallInput, language: AnnouncementLanguage): Promise<AnnouncementView> {
-  await findWarCallDraft(id);
+  const found = await findWarCallDraft(id);
   const data = warCallData(input);
+  const changed = JSON.stringify(data) !== JSON.stringify(found.data);
   const doc = await AnnouncementModel.findOneAndUpdate(
     { _id: id, state: AnnouncementState.DRAFT },
-    { $set: { data, clanTag: data.clanTag, subject: data.startsAt } },
+    { $set: { data, clanTag: data.clanTag, subject: data.startsAt, ...(changed ? { caption: null } : {}) } },
     { returnDocument: 'after' },
   );
   if (!doc) throwException(409, MessageKey.ANNOUNCEMENT_NOT_DRAFT);

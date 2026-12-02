@@ -21,6 +21,7 @@ import { backendErrors } from '../../../../core/backend/backend-errors';
 import { APP_CONFIG } from '../../../../core/config/app-config';
 import { SISTER_CLANS } from '../../../../core/config/sister-clans';
 import { LanguageService } from '../../../../core/i18n/language.service';
+import { Alert } from '../../../../shared/components/alert/alert';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { provideLocaleDateAdapter } from '../../../../shared/components/table/locale-date-adapter';
@@ -52,6 +53,40 @@ export function deviceTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
+/** The fields of a war call in the dialog's form. */
+interface WarCallFields {
+  clanTag: string;
+  warType: WarCallType;
+  day: Date | null;
+  time: Date | null;
+  opponent: string;
+  message: string;
+}
+
+/** What a war call says, as sent to the backend; `null` without day or time. */
+function warCallInput(v: WarCallFields): WarCallInput | null {
+  if (!v.day || !v.time) return null;
+  return {
+    clanTag: v.clanTag,
+    startsAt: atTime(v.day, v.time).toISOString(),
+    warType: v.warType,
+    opponent: v.opponent.trim() || null,
+    message: v.message.trim() || null,
+  };
+}
+
+function sameWarCall(a: WarCallInput | null, b: WarCallInput | null): boolean {
+  return (
+    !!a &&
+    !!b &&
+    a.clanTag === b.clanTag &&
+    a.startsAt === b.startsAt &&
+    a.warType === b.warType &&
+    a.opponent === b.opponent &&
+    a.message === b.message
+  );
+}
+
 /**
  * Writes a war call (new) or changes one still a draft: the clan, the day and time the war search
  * starts, the kind of war, the opponent and the administrator's words, put in the caption. A new
@@ -61,6 +96,7 @@ export function deviceTimeZone(): string {
 @Component({
   selector: 'crn-war-call-dialog',
   imports: [
+    Alert,
     ConfirmDialog,
     Icon,
     MatDatepickerModule,
@@ -104,6 +140,18 @@ export class WarCallDialog {
     captionLength((this.value().message ?? '').trim()),
   );
   protected readonly scheduleOn = computed(() => !!this.value().scheduleOn);
+
+  /** What the war call said when the dialog opened (changing one). */
+  private readonly initial = this.editing ? warCallInput(this.form.getRawValue()) : null;
+  /**
+   * The caption was written by hand and what the war call says changed: saving brings back the
+   * generated caption (the backend's rule; saved unchanged, the caption written by hand stays).
+   */
+  protected readonly captionReset = computed(() => {
+    if (!this.data.announcement?.captionEdited) return false;
+    this.value();
+    return !sameWarCall(warCallInput(this.form.getRawValue()), this.initial);
+  });
 
   protected readonly busy = signal(false);
   protected readonly errors = signal<BackendMessage[]>([]);
@@ -151,14 +199,8 @@ export class WarCallDialog {
 
   protected save(): void {
     const v = this.form.getRawValue();
-    if (this.busy() || this.problem() || !v.day || !v.time) return;
-    const warCall: WarCallInput = {
-      clanTag: v.clanTag,
-      startsAt: atTime(v.day, v.time).toISOString(),
-      warType: v.warType,
-      opponent: v.opponent.trim() || null,
-      message: v.message.trim() || null,
-    };
+    const warCall = warCallInput(v);
+    if (this.busy() || this.problem() || !warCall) return;
     const lang = this.language.current();
     const scheduledAt =
       v.scheduleOn && v.scheduleDay && v.scheduleTime

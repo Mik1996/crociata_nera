@@ -1645,6 +1645,7 @@
     "scheduleDay": "Giorno di pubblicazione",
     "scheduleTime": "Ora di pubblicazione",
     "scheduleTimeHint": "Ora del tuo dispositivo ({{zone}}).",
+    "captionReset": "La didascalia scritta a mano tornerà quella generata, con i nuovi dati.",
     "errors": {
       "when": "Scegli giorno e ora della guerra.",
       "opponent": "Nome dell'avversario troppo lungo.",
