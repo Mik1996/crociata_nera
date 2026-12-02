@@ -118,33 +118,66 @@ async function editKeyboard(doc: AnnouncementDocument): Promise<void> {
   }
 }
 
-/** The buttons being refreshed, by announcement: one edit at a time, the last reading the latest answers. */
-const refreshing = new Map<string, Promise<void>>();
+/** A refresh of the buttons of a post in progress; `again`: answers came meanwhile, one more edit. */
+interface Refresh {
+  done: Promise<void>;
+  again: boolean;
+}
+
+/** The refreshes in progress, by announcement: one edit at a time. */
+const refreshing = new Map<string, Refresh>();
+/** Announcements waiting for the time Telegram asked (429): their next edit is already planned. */
+const waiting = new Set<string>();
 
 /** Most seconds waited before trying again an edit Telegram asked to slow down (429). */
 const MAX_RETRY_AFTER_S = 30;
 
-function refreshKeyboard(id: string): Promise<void> {
-  const run = async () => {
-    const doc = await AnnouncementModel.findById(id);
-    if (!doc || doc.state !== AnnouncementState.PUBLISHED) return;
+/**
+ * Brings the counts on the buttons of a post up to date. Taps coming while an edit is in progress
+ * make one more edit, not one each (it reads the latest answers); when Telegram asks to slow down,
+ * a single edit is planned at the time it gives, and the taps meanwhile wait for it.
+ */
+export function refreshRsvpButtons(id: string): Promise<void> {
+  if (waiting.has(id)) return Promise.resolve();
+  const current = refreshing.get(id);
+  if (current) {
+    current.again = true;
+    return current.done;
+  }
+  const refresh: Refresh = { done: Promise.resolve(), again: false };
+  refreshing.set(id, refresh);
+  refresh.done = (async () => {
     try {
-      await editKeyboard(doc);
-    } catch (error) {
-      const retryAfter = error instanceof TelegramApiError ? error.retryAfter : null;
-      console.warn(`[announcements] buttons of ${doc.key} not refreshed: ${(error as Error).message}`);
-      if (retryAfter !== null) {
-        // Too many taps at once: the counts are put right a little later.
-        setTimeout(() => void refreshKeyboard(id), Math.min(retryAfter, MAX_RETRY_AFTER_S) * 1000).unref?.();
-      }
+      do {
+        refresh.again = false;
+        const retryAfter = await editButtonsOnce(id);
+        if (retryAfter !== null) {
+          waiting.add(id);
+          setTimeout(() => {
+            waiting.delete(id);
+            void refreshRsvpButtons(id);
+          }, Math.min(retryAfter, MAX_RETRY_AFTER_S) * 1000).unref?.();
+          return;
+        }
+      } while (refresh.again);
+    } finally {
+      refreshing.delete(id);
     }
-  };
-  const next = (refreshing.get(id) ?? Promise.resolve()).then(run);
-  refreshing.set(id, next);
-  void next.finally(() => {
-    if (refreshing.get(id) === next) refreshing.delete(id);
-  });
-  return next;
+  })();
+  return refresh.done;
+}
+
+/** One edit of the buttons of a published post; the seconds Telegram asked to wait (429), else `null`. */
+async function editButtonsOnce(id: string): Promise<number | null> {
+  const doc = await AnnouncementModel.findById(id);
+  if (!doc || doc.state !== AnnouncementState.PUBLISHED) return null;
+  try {
+    await editKeyboard(doc);
+    return null;
+  } catch (error) {
+    console.warn(`[announcements] buttons of ${doc.key} not refreshed: ${(error as Error).message}`);
+    return error instanceof TelegramApiError ? error.retryAfter : null;
+  }
 }
 
 /** The part of a Telegram update the buttons read: a tap on a button of a post. */
@@ -190,7 +223,7 @@ export async function handleRsvpUpdate(update: unknown, now = new Date()): Promi
     await AnnouncementModel.updateOne({ _id: id, 'rsvps.userId': { $ne: user.id } }, { $push: { rsvps: { userId: user.id, ...fields } } });
   }
   await answerQuery(query.id, t.rsvp.saved(answer));
-  await refreshKeyboard(id);
+  await refreshRsvpButtons(id);
   return true;
 }
 

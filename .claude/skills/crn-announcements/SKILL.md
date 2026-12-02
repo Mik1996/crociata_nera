@@ -33,7 +33,8 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   ISO), `PUT …/{id}/war-call` changes it while a draft. `rsvpButtons` puts "I'm in / I'm out" under the post
   (`postKeyboard`, `callback_data` `rsvp:<id>:yes|no`); taps arrive as `callback_query` updates (`receiveUpdate` →
   `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
-  (one edit at a time per post). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
+  (`refreshRsvpButtons`: one edit at a time per post, taps meanwhile make one more edit; after a 429 a single edit
+  waits for `retry_after`). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
   Picture: `warCallPage` (the Crusader of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
   colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
 - Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`

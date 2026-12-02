@@ -16,7 +16,7 @@ import { resetTelegramBot } from '@/lib/telegram/telegram-client';
 import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
 import { announcementSvgs } from '@/modules/announcements/image/announcement-image';
-import { handleRsvpUpdate } from '@/modules/announcements/war-call.service';
+import { handleRsvpUpdate, refreshRsvpButtons } from '@/modules/announcements/war-call.service';
 import { UserModel } from '@/modules/auth/user.model';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { receiveUpdate } from '@/modules/telegram/telegram-updates';
@@ -296,6 +296,35 @@ describe('"I\'m in / I\'m out" buttons', () => {
     const on = await call(putRsvp, { method: 'PUT', token: admin, params: { id }, body: { enabled: true } });
     expect(on.body.result.rsvp).toMatchObject({ buttons: true, answers: [expect.objectContaining({ name: 'Ada' })] });
     expect(keyboard(telegram.of('editMessageReplyMarkup')[1]!.params).inline_keyboard[0]![0]!.text).toBe('✅ Ci sono · 1');
+  });
+
+  it('are refreshed once more, not once per tap, while an edit is in progress', async () => {
+    const { telegram, id } = await published();
+    telegram.reset();
+    await Promise.all([refreshRsvpButtons(id), refreshRsvpButtons(id), refreshRsvpButtons(id)]);
+    expect(telegram.of('editMessageReplyMarkup')).toHaveLength(2);
+  });
+
+  it('wait once for the time Telegram asks when slowed down, then show the latest counts', async () => {
+    let slowDown = true;
+    const { id } = await published();
+    const telegram = mockTelegramApi({
+      editMessageReplyMarkup: () => {
+        if (!slowDown) return undefined;
+        slowDown = false;
+        return { error: 429, description: 'Too Many Requests: retry after 1', retryAfter: 1 };
+      },
+    });
+    await handleRsvpUpdate(tap(id, 'yes', { id: 1, first_name: 'Ada' }));
+    await handleRsvpUpdate(tap(id, 'yes', { id: 2, first_name: 'Bruno' }));
+    await handleRsvpUpdate(tap(id, 'no', { id: 3, first_name: 'Carla' }));
+    // The taps during the wait do not try again: the edit planned will show them.
+    expect(telegram.of('editMessageReplyMarkup')).toHaveLength(1);
+    await vi.waitFor(() => expect(telegram.of('editMessageReplyMarkup')).toHaveLength(2), { timeout: 3000 });
+    expect(keyboard(telegram.of('editMessageReplyMarkup')[1]!.params).inline_keyboard[0]!.map((b) => b.text)).toEqual([
+      '✅ Ci sono · 2',
+      '❌ Non ci sono · 1',
+    ]);
   });
 
   it('stay as they were when Telegram refuses the change', async () => {
