@@ -45,11 +45,13 @@ export function buildCwlSeason(raw: CocCwlSeasonRecord, clanTag: string): CwlSea
   );
   for (const war of raw.wars) {
     const winner = winnerTag(war);
+    // As in the game: the destruction of every base, i.e. the war's percentage times its bases.
+    const bases = war.teamSize ?? war.clan?.members?.length ?? 0;
     for (const side of [war.clan, war.opponent]) {
       const row = side && table.get(side.tag);
       if (!row || !side) continue;
       row.stars += side.stars + (winner === side.tag ? WIN_BONUS : 0);
-      row.destruction += side.destructionPercentage;
+      row.destruction += side.destructionPercentage * bases;
       if (winner === side.tag) row.wins += 1;
     }
   }
