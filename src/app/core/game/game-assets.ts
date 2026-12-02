@@ -90,6 +90,7 @@ export const UNIT_ICONS: Readonly<Record<string, string>> = {
   'home|Bat Spell': 'game/units/bat-spell.webp',
   'home|Invisibility Spell': 'game/units/invisibility-spell.webp',
   'home|Recall Spell': 'game/units/recall-spell.webp',
+  'home|Heroic Spell': 'game/units/heroic-spell.webp',
   'home|Overgrowth Spell': 'game/units/overgrowth-spell.webp',
   'home|Revive Spell': 'game/units/revive-spell.webp',
   'home|Ice Block Spell': 'game/units/ice-block-spell.webp',
