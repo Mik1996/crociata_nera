@@ -10,60 +10,14 @@
   />
 
   <div class="page__body">
-    <!-- Latest war and KPIs -->
-    <section class="cn-card cn-section" aria-labelledby="latest-war-title">
-      <div class="section-header">
-        <h2 id="latest-war-title">
-          {{
-            (war()?.state === 'ended' ? 'dashboard.latestWar' : 'dashboard.warInProgress')
-              | translate
-          }}
-        </h2>
-        @if (war(); as w) {
-          <a mat-button [routerLink]="w.state === 'ended' ? ['/wars', w.id] : ['/current-war']">
-            {{ 'common.viewDetails' | translate }}
-            <crn-icon matButtonIcon iconPositionEnd name="arrow_forward" />
-          </a>
-        }
-      </div>
-      <crn-load-state
-        [loading]="latest.isLoading()"
-        [error]="latest.error()"
-        [empty]="!war()"
-        emptyIcon="shield"
-        [emptyMessage]="'dashboard.noWar' | translate"
-        (retry)="latest.reload()"
-      >
-        @if (war(); as w) {
-          <crn-war-summary [war]="w" />
-        }
-      </crn-load-state>
-    </section>
+    @if (clan(); as c) {
+      <crn-clan-switch [clan]="c" />
 
-    @if (kpi(); as k) {
-      <div class="cn-grid-kpi">
-        <crn-kpi-card
-          [image]="GAME_ICONS.star"
-          [label]="'common.averageStars' | translate"
-          [value]="(k.averageStars | localNumber: '1.2-2') ?? '0'"
-          [hint]="'common.perAttack' | translate"
-        />
-        <crn-kpi-card
-          [image]="GAME_ICONS.star"
-          [imageTriangle]="true"
-          [label]="'common.threeStarAttacks' | translate"
-          [value]="(k.threeStarRate | localNumber: '1.0-1') + '%'"
-        />
-        <crn-kpi-card
-          icon="groups"
-          [label]="'common.participation' | translate"
-          [value]="(k.participation | localNumber: '1.0-0') + '%'"
-          [hint]="'dashboard.withoutAttacks' | translate: { n: k.participantsWithoutAttacks }"
-        />
-      </div>
+      <!-- Latest war and KPIs -->
+      <crn-clan-latest-war [clan]="c" />
     }
 
-    <!-- Ranking -->
+    <!-- Ranking of the members of the clan -->
     <section class="cn-card cn-section" aria-labelledby="ranking-title">
       <div class="section-header">
         <h2 id="ranking-title">{{ 'dashboard.rankingTitle' | translate }}</h2>
@@ -74,7 +28,7 @@
       </div>
       <p class="cn-muted note" [innerHTML]="'dashboard.rankingNote' | translate"></p>
       <crn-load-state
-        [loading]="members.isLoading()"
+        [loading]="!clan() || members.isLoading()"
         [error]="members.error()"
         [empty]="best().length === 0"
         [emptyMessage]="'dashboard.rankingEmpty' | translate"
@@ -112,61 +66,9 @@
       </crn-load-state>
     </section>
 
-    <!-- Trend -->
-    <section aria-labelledby="trend-title">
-      <h2 id="trend-title" class="trend-title">
-        {{ 'dashboard.trend' | translate: { n: trend().length } }}
-      </h2>
-      <crn-load-state
-        [loading]="history.isLoading()"
-        [error]="history.error()"
-        [empty]="trend().length === 0"
-        emptyIcon="insights"
-        [emptyMessage]="'dashboard.trendEmpty' | translate"
-        (retry)="history.reload()"
-      >
-        <div class="cn-grid-2">
-          <section class="cn-card cn-section wide-chart" aria-labelledby="stars-chart-title">
-            <h3 id="stars-chart-title">{{ 'dashboard.starsChart' | translate }}</h3>
-            <div class="cn-chart">
-              <canvas
-                crnChart
-                type="line"
-                [data]="starsData()"
-                [options]="starsOptions()"
-                role="img"
-                [attr.aria-label]="'dashboard.starsChartLabel' | translate"
-              ></canvas>
-            </div>
-          </section>
-          <section class="cn-card cn-section" aria-labelledby="participation-chart-title">
-            <h3 id="participation-chart-title">{{ 'dashboard.participationChart' | translate }}</h3>
-            <div class="cn-chart">
-              <canvas
-                crnChart
-                type="bar"
-                [data]="participationData()"
-                [options]="participationOptions()"
-                role="img"
-                [attr.aria-label]="'dashboard.participationChartLabel' | translate"
-              ></canvas>
-            </div>
-          </section>
-          <section class="cn-card cn-section" aria-labelledby="destruction-chart-title">
-            <h3 id="destruction-chart-title">{{ 'dashboard.destructionChart' | translate }}</h3>
-            <div class="cn-chart">
-              <canvas
-                crnChart
-                type="line"
-                [data]="destructionData()"
-                [options]="destructionOptions()"
-                role="img"
-                [attr.aria-label]="'dashboard.destructionChartLabel' | translate"
-              ></canvas>
-            </div>
-          </section>
-        </div>
-      </crn-load-state>
-    </section>
+    <!-- Trend of the last wars -->
+    @if (clan(); as c) {
+      <crn-clan-war-trend [clan]="c" />
+    }
   </div>
 </div>

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
@@ -10,6 +17,8 @@ import { GAME_ICONS } from '../../core/game/game-assets';
 import { LanguageService } from '../../core/i18n/language.service';
 import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { RaidMember, RaidSeason } from '../../core/models';
+import { ClanSwitch } from '../../shared/components/clan-switch/clan-switch';
+import { injectShownClan } from '../../shared/components/clan-switch/preferred-clan';
 import { Icon } from '../../shared/components/icon/icon';
 import { KpiCard } from '../../shared/components/kpi-card/kpi-card';
 import { LoadState } from '../../shared/components/load-state/load-state';
@@ -27,8 +36,9 @@ import { raidMembersPdf } from './raid-members-pdf';
 
 const MAXIMUM_CAPITAL_RAIDS = 6;
 /**
- * Raid Weekends of the Clan Capital: totals of the weekend, Capital Gold and attacks of every
- * member, and the current members who did not take part (capital raids are mandatory).
+ * Raid Weekends of the Clan Capital of a clan of the Crusade (`?clan=red|gold`; Crociata Nera
+ * without it): totals of the weekend, Capital Gold and attacks of every member, and the current
+ * members who did not take part (capital raids are mandatory).
  */
 @Component({
   selector: 'crn-raids-page',
@@ -47,6 +57,7 @@ const MAXIMUM_CAPITAL_RAIDS = 6;
     Select,
     PlayerCell,
     PdfButton,
+    ClanSwitch,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
@@ -57,9 +68,19 @@ export class RaidsPage {
   private readonly api = inject(CocApiService);
   private readonly language = inject(LanguageService);
   protected readonly isMine = inject(AuthService).isMyPlayer;
+  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
+  /** `undefined` while the user's own clan is worked out: nothing is read before. */
+  protected readonly crusadeClan = injectShownClan(this.clanParam);
 
-  protected readonly raids = rxResource({ stream: () => this.api.getRaidSeasons() });
-  private readonly clan = rxResource({ stream: () => this.api.getClan() });
+  protected readonly raids = rxResource({
+    params: () => this.crusadeClan()?.tag,
+    stream: ({ params }) => this.api.getRaidSeasons(undefined, params),
+  });
+  private readonly clan = rxResource({
+    params: () => this.crusadeClan()?.tag,
+    stream: ({ params }) => this.api.getClan(params),
+  });
 
   protected readonly weekends = computed(() => (this.raids.hasValue() ? this.raids.value() : []));
   protected readonly weekendOptions = computed<SelectOption<string>[]>(() =>
@@ -71,10 +92,13 @@ export class RaidsPage {
   /** Weekend asked by the address (`?weekend=<start ISO>`, links of the Telegram announcements). */
   readonly weekendParam = input<string | undefined>(undefined, { alias: 'weekend' });
   /**
-   * Weekend chosen in the selector; until the user picks one, the weekend of the address (when
-   * saved), otherwise the most recent one.
+   * Weekend chosen in the selector (forgotten when the clan changes); until the user picks one, the
+   * weekend of the address (when saved), otherwise the most recent one.
    */
-  private readonly chosen = signal<string | null>(null);
+  private readonly chosen = linkedSignal<string | undefined, string | null>({
+    source: () => this.crusadeClan()?.tag,
+    computation: () => null,
+  });
   protected readonly weekend = computed<RaidSeason | null>(
     () =>
       this.weekends().find((w) => w.id === (this.chosen() ?? this.weekendParam())) ??
@@ -113,9 +137,10 @@ export class RaidsPage {
   protected readonly members = serverTable({
     params: () => {
       const weekend = this.weekend();
-      return weekend?.hasMembers ? weekend.id : undefined;
+      const clanTag = this.crusadeClan()?.tag;
+      return weekend?.hasMembers && clanTag ? { weekend: weekend.id, clanTag } : undefined;
     },
-    load: (query, weekend) => this.api.getRaidMembersTable(weekend, query),
+    load: (query, { weekend, clanTag }) => this.api.getRaidMembersTable(weekend, query, clanTag),
   });
 
   protected readonly MAXIMUM_CAPITAL_RAIDS = MAXIMUM_CAPITAL_RAIDS;
@@ -127,6 +152,7 @@ export class RaidsPage {
     return raidMembersPdf(weekend, {
       t: (key, params) => this.language.t(key, params),
       locale: this.language.current(),
+      clanName: this.crusadeClan()?.name ?? '',
       weekendLabel: this.fullLabel(weekend),
     });
   });

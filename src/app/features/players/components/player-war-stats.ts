@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
 import { APP_CONFIG } from '../../../core/config/app-config';
+import { crusadeClanQuery } from '../../../core/config/sister-clans';
 import { GAME_ICONS } from '../../../core/game/game-assets';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
@@ -75,6 +76,8 @@ export class PlayerWarStats {
   });
   protected readonly filters = playerWarsFilters(this.clanNames);
   protected readonly clanTone = crusadeTagTone;
+  /** Query parameters of the page of a war of a clan of the Crusade. */
+  protected readonly clanQuery = crusadeClanQuery;
   private readonly players = inject(PlayerService);
   /** The player's wars, most recent first, filtered, sorted and paged by the backend. */
   protected readonly wars = serverTable({

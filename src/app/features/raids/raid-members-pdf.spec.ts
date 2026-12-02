@@ -29,11 +29,16 @@ const t = (key: string, params?: Record<string, unknown>) =>
   params ? `${key} ${JSON.stringify(params)}` : key;
 
 describe('raidMembersPdf', () => {
-  const pdf = raidMembersPdf(WEEKEND, { t, locale: 'it-IT', weekendLabel: '13 – 16 nov 2026' });
+  const pdf = raidMembersPdf(WEEKEND, {
+    t,
+    locale: 'it-IT',
+    clanName: 'Crociata Nera',
+    weekendLabel: '13 – 16 nov 2026',
+  });
 
   it('lists who attacked in order, with the missing attacks in red once the weekend is over', () => {
     expect(pdf.fileName).toBe('crociata-nera-raid-2026-11-13');
-    expect(pdf.subtitle).toBe('13 – 16 nov 2026 · raids.state.ended');
+    expect(pdf.subtitle).toBe('Crociata Nera · 13 – 16 nov 2026 · raids.state.ended');
     const [rank, name, attacks, looted] = pdf.columns;
     const [alpha, beta] = pdf.groups[0].rows;
     expect([rank.cell(alpha), rank.cell(beta)]).toEqual([1, 2]);
@@ -56,7 +61,7 @@ describe('raidMembersPdf', () => {
   it('does not mark missing attacks while the weekend is in progress', () => {
     const ongoing = raidMembersPdf(
       { ...WEEKEND, state: 'ongoing' },
-      { t, locale: 'it-IT', weekendLabel: '' },
+      { t, locale: 'it-IT', clanName: 'Crociata Nera', weekendLabel: '' },
     );
     expect((ongoing.columns[2].cell(WEEKEND.members[1]) as PdfCell).emphasis).toBeUndefined();
   });

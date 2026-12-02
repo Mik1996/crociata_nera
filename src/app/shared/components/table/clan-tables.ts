@@ -152,7 +152,15 @@ export function participantFilters(
 export const participantSortKey: SortKey<ParticipantRow> = (r, column) =>
   column === 'attacks' ? r.attacksUsed : byColumn(r, column);
 
-export const RANKING_FILTERS: TableFilters<RankingRow> = {
+/**
+ * The clan filter offers the clans of the Crusade (`clans`: tag → name, from
+ * {@link crusadeClanNames}): the clan of each player's most recent war of the period.
+ */
+export function rankingFilters(clans: ReadonlyMap<string, string>): TableFilters<RankingRow> {
+  return { ...RANKING_FILTERS, clan: clanFilter(clans) };
+}
+
+const RANKING_FILTERS: TableFilters<RankingRow> = {
   townHall: { type: 'number' },
   name: { type: 'text', value: (r) => [r.name, r.tag], placeholder: 'common.nameOrTag' },
   wars: { type: 'number' },
@@ -168,7 +176,12 @@ export const RANKING_FILTERS: TableFilters<RankingRow> = {
   averageStarsConceded: { type: 'number' },
 };
 
-export const PERIOD_WARS_FILTERS: TableFilters<PeriodWarRow> = {
+/** The clan filter offers the clans of the Crusade (`clans`: tag → name, from {@link crusadeClanNames}). */
+export function periodWarsFilters(clans: ReadonlyMap<string, string>): TableFilters<PeriodWarRow> {
+  return { ...PERIOD_WARS_FILTERS, clan: clanFilter(clans) };
+}
+
+const PERIOD_WARS_FILTERS: TableFilters<PeriodWarRow> = {
   date: { type: 'date', value: (w) => w.endTime },
   opponent: {
     type: 'text',
@@ -185,7 +198,31 @@ export const PERIOD_WARS_FILTERS: TableFilters<PeriodWarRow> = {
 };
 
 export const periodWarsSortKey: SortKey<PeriodWarRow> = (w, column) =>
-  column === 'date' ? w.endTime : column === 'size' ? w.teamSize : byColumn(w, column);
+  column === 'date'
+    ? w.endTime
+    : column === 'size'
+      ? w.teamSize
+      : column === 'clan'
+        ? crusadeClanIndex(w.clanTag)
+        : byColumn(w, column);
+
+/** The ranking's clan column sorts the clans in their order (Crociata Nera, Rossa, d'Oro). */
+export const rankingSortKey: SortKey<RankingRow> = (r, column) =>
+  column === 'clan' ? crusadeClanIndex(r.clanTag) : byColumn(r, column);
+
+/** Position of a clan of the Crusade: 0 for the main clan, then the sister clans in their order. */
+function crusadeClanIndex(clanTag: string): number {
+  return SISTER_CLANS.findIndex((c) => c.tag === clanTag) + 1;
+}
+
+/** Filter of a column with the tag of a clan of the Crusade (`clans`: tag → name). */
+function clanFilter<T extends { clanTag: string }>(clans: ReadonlyMap<string, string>) {
+  return {
+    type: 'select' as const,
+    value: (row: T) => row.clanTag,
+    options: [...clans].map(([tag, name]) => ({ value: tag, label: name })),
+  };
+}
 
 export const CWL_PLAYER_FILTERS: TableFilters<CwlPlayerRow> = {
   townHall: { type: 'number' },

@@ -4,11 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { GAME_ICONS } from '../../core/game/game-assets';
+import { crusadeClanOf, crusadeClanQuery } from '../../core/config/sister-clans';
 import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate } from '../../core/i18n/locale-pipes';
 import { WarService } from '../../core/services/war.service';
 import { computeWarKpi } from '../../core/utils/war-stats';
+import { injectCrusadeClans } from '../../shared/components/clan-switch/clan-switch';
 import { Icon } from '../../shared/components/icon/icon';
 import { KpiCard } from '../../shared/components/kpi-card/kpi-card';
 import { LoadState } from '../../shared/components/load-state/load-state';
@@ -48,10 +50,16 @@ export class WarDetailPage {
 
   /** Route parameter `:id` (bound automatically by the router). */
   readonly id = input.required<string>();
+  private readonly clans = injectCrusadeClans();
+  /** Clan of the Crusade that played the war (`?clan=red|gold`; Crociata Nera without it). */
+  readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
+  protected readonly clan = computed(() => crusadeClanOf(this.clans, this.clanParam()));
+  /** "Back" returns to the history of the same clan. */
+  protected readonly historyQuery = computed(() => crusadeClanQuery(this.clan().tag));
 
   protected readonly resource = rxResource({
-    params: () => this.id(),
-    stream: ({ params }) => this.wars.getWar(params),
+    params: () => ({ id: this.id(), clanTag: this.clan().tag }),
+    stream: ({ params }) => this.wars.getWar(params.id, params.clanTag),
   });
   protected readonly war = computed(() =>
     this.resource.hasValue() ? this.resource.value() : null,

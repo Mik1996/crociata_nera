@@ -1,0 +1,25 @@
+@for (option of options(); track $index; let i = $index) {
+  @let checked = option.value === value();
+  <button
+    type="button"
+    role="radio"
+    class="segment"
+    [class]="'segment--' + (option.tone ?? 'gold')"
+    [class.segment--checked]="checked"
+    [attr.aria-checked]="checked"
+    [tabindex]="checked || (value() === undefined && i === 0) ? 0 : -1"
+    [disabled]="disabled()"
+    (click)="choose(option)"
+    (keydown)="onKeydown($event, i)"
+  >
+    @if (option.icon; as name) {
+      <crn-icon [name]="name" />
+    }
+    @if (option.shortLabel; as short) {
+      <span class="segment__label segment__label--full">{{ option.label }}</span>
+      <span class="segment__label segment__label--short" aria-hidden="true">{{ short }}</span>
+    } @else {
+      <span class="segment__label">{{ option.label }}</span>
+    }
+  </button>
+}

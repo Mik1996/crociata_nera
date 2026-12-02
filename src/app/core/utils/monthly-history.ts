@@ -44,6 +44,7 @@ export function toHistoryWar(w: War): HistoryWar | null {
   const defenders = new Map(w.opponent.members.map((p) => [p.tag, p]));
   return {
     id: w.id,
+    clanTag: w.clan.tag,
     endTime: w.endTime,
     opponent: w.opponent.name,
     opponentTag: w.opponent.tag,
@@ -96,6 +97,7 @@ export function aggregateHistoryPlayers(wars: HistoryWar[]): HistoryPlayerStats[
     name: string;
     townHall: number;
     lastWar: string;
+    clanTag: string;
     wars: number;
     attacksAvailable: number;
     attacksUsed: number;
@@ -117,6 +119,7 @@ export function aggregateHistoryPlayers(wars: HistoryWar[]): HistoryPlayerStats[
         name: p.name,
         townHall: p.townHall,
         lastWar: war.endTime,
+        clanTag: war.clanTag,
         wars: 0,
         attacksAvailable: 0,
         attacksUsed: 0,
@@ -132,6 +135,7 @@ export function aggregateHistoryPlayers(wars: HistoryWar[]): HistoryPlayerStats[
       t.name = p.name;
       t.townHall = p.townHall;
       t.lastWar = war.endTime;
+      t.clanTag = war.clanTag;
       t.wars += 1;
       t.attacksAvailable += p.attacksAvailable;
       t.attacksUsed += p.attacks.length;

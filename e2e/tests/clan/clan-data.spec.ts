@@ -53,7 +53,8 @@ test.describe('Clan data pages', () => {
     ).toBeVisible();
     await expectScore(war.getByRole('group', { name: t('summary.score') }), battleDay);
     await war.getByRole('link', { name: t('common.viewDetails') }).click();
-    await expect(page).toHaveURL(/\/current-war$/);
+    // The clan of the war, always in the address (without it, the user's own clan).
+    await expect(page).toHaveURL(/\/current-war\?clan=black$/);
   });
 
   test('the current war page lists the score and every participant @P1', async ({ page }) => {
@@ -110,7 +111,7 @@ test.describe('Clan data pages', () => {
 
     const latest = endedWars.at(-1)!;
     await table.getByRole('link', { name: latest.opponent.name, exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/wars/.+-${latest.opponent.tag.slice(1)}$`));
+    await expect(page).toHaveURL(new RegExp(`/wars/.+-${latest.opponent.tag.slice(1)}\\?clan=black$`));
     await expect(page.getByRole('heading', { name: latest.opponent.name }).first()).toBeVisible();
     for (const member of latest.clan.members.slice(0, 3)) {
       await expect(

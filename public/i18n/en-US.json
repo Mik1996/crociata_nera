@@ -118,7 +118,8 @@
     "you": "You",
     "opensInNewTab": "opens in a new tab",
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "clanOfTheCrusade": "Clan of the Crusade"
   },
   "sort": {
     "position": "Sort by position",
@@ -362,7 +363,7 @@
     "achievementStars": "{{n}} stars out of 3"
   },
   "statistics": {
-    "subtitle": "Members ranked by average stars per war (maximum 6: two 3-star attacks)",
+    "subtitle": "Members of Crociata Nera, Rossa and d'Oro ranked by average stars per war (maximum 6: two 3-star attacks)",
     "period": "Period",
     "allMonths": "All months",
     "warsOne": "{{n}} war",
@@ -389,7 +390,8 @@
     "defense": "Defense ★",
     "defenseTooltip": "Average stars conceded to the opponent on defense, per war (lower is better)",
     "legend": "<strong>Avg. ★ / war</strong> = total stars ÷ wars played: unused attacks count as 0. Ties are broken by average destruction, participation and number of wars. <strong>Defense ★</strong> = average stars conceded to the opponent (lower is better).",
-    "periodWars": "Wars in the period ({{n}})"
+    "periodWars": "Wars in the period ({{n}})",
+    "clanTooltip": "The clan of the Crusade of the last war played in the period"
   },
   "auth": {
     "fields": {

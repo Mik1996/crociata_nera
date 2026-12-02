@@ -118,7 +118,8 @@
     "you": "Tu",
     "opensInNewTab": "si apre in una nuova scheda",
     "close": "Chiudi",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "clanOfTheCrusade": "Clan della Crociata"
   },
   "sort": {
     "position": "Ordina per posizione",
@@ -362,7 +363,7 @@
     "achievementStars": "{{n}} stelle su 3"
   },
   "statistics": {
-    "subtitle": "Classifica dei membri per media di stelle per guerra (massimo 6: due attacchi da 3 stelle)",
+    "subtitle": "Classifica dei membri di Crociata Nera, Rossa e d'Oro per media di stelle per guerra (massimo 6: due attacchi da 3 stelle)",
     "period": "Periodo",
     "allMonths": "Tutti i mesi",
     "warsOne": "{{n}} guerra",
@@ -389,7 +390,8 @@
     "defense": "Difesa ★",
     "defenseTooltip": "Media delle stelle concesse all'avversario in difesa, per guerra (più basso è meglio)",
     "legend": "<strong>Media ★ / guerra</strong> = stelle totali ÷ guerre disputate: gli attacchi non usati valgono 0. A parità decidono distruzione media, partecipazione e numero di guerre. <strong>Difesa ★</strong> = stelle concesse in media all'avversario (più basso è meglio).",
-    "periodWars": "Guerre del periodo ({{n}})"
+    "periodWars": "Guerre del periodo ({{n}})",
+    "clanTooltip": "Il clan della Crociata dell'ultima guerra disputata nel periodo"
   },
   "auth": {
     "fields": {

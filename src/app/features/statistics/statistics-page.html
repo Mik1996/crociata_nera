@@ -124,6 +124,24 @@
               </td>
             </ng-container>
 
+            <ng-container matColumnDef="clan">
+              <th
+                mat-header-cell
+                *matHeaderCellDef
+                mat-sort-header
+                [sortActionDescription]="'sort.clan' | translate"
+              >
+                <span [matTooltip]="'statistics.clanTooltip' | translate">{{
+                  'players.clan' | translate
+                }}</span>
+              </th>
+              <td mat-cell *matCellDef="let r">
+                <crn-tag [tone]="clanTone(r.clanTag)" appearance="solid">
+                  {{ clanNames.get(r.clanTag) ?? r.clanTag }}
+                </crn-tag>
+              </td>
+            </ng-container>
+
             <ng-container matColumnDef="townHall">
               <th
                 mat-header-cell
@@ -323,10 +341,23 @@
               <th mat-header-cell *matHeaderCellDef>{{ 'common.date' | translate }}</th>
               <td mat-cell *matCellDef="let w" class="cn-num">{{ w.endTime | localDate }}</td>
             </ng-container>
+            <ng-container matColumnDef="clan">
+              <th mat-header-cell *matHeaderCellDef>{{ 'players.clan' | translate }}</th>
+              <td mat-cell *matCellDef="let w">
+                <crn-tag [tone]="clanTone(w.clanTag)" appearance="solid">
+                  {{ clanNames.get(w.clanTag) ?? w.clanTag }}
+                </crn-tag>
+              </td>
+            </ng-container>
             <ng-container matColumnDef="opponent">
               <th mat-header-cell *matHeaderCellDef>{{ 'common.opponent' | translate }}</th>
               <td mat-cell *matCellDef="let w">
-                <a class="cn-link-cell" [routerLink]="['/wars', w.id]">{{ w.opponent }}</a>
+                <a
+                  class="cn-link-cell"
+                  [routerLink]="['/wars', w.id]"
+                  [queryParams]="clanQuery(w.clanTag)"
+                  >{{ w.opponent }}</a
+                >
                 <div class="cn-muted tag">{{ w.opponentTag }}</div>
               </td>
             </ng-container>

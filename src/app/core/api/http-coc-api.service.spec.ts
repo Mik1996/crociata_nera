@@ -227,6 +227,34 @@ describe('HttpCocApiService', () => {
     expect(season!.players[0]).toMatchObject({ tag: '#A' });
   });
 
+  it('asks the data of a sister clan with `clan`, none for the main clan', async () => {
+    const rossa = '#2JU8RPR2G';
+    const detail = firstValueFrom(api.getCwlSeason('2026-11', rossa));
+    http.expectOne('/api/v1/cwl/seasons/2026-11?clan=%232JU8RPR2G').flush(
+      ok({
+        season: '2026-11',
+        state: 'ended',
+        clanTag: rossa,
+        clans: [
+          { tag: rossa, name: 'Crociata Rossa', clanLevel: 14, members: [] },
+          { tag: '#OPP', name: 'Opp', clanLevel: 9, members: [] },
+        ],
+        rounds: [{ warTags: ['#W1'] }],
+        wars: [{ ...snapshot, clan: { ...snapshot.clan, tag: rossa }, warTag: '#W1' }],
+      }),
+    );
+    // The season is built around the clan of the record.
+    expect((await detail)!.standings.find((c) => c.isOwn)?.tag).toBe(rossa);
+
+    const raids = firstValueFrom(api.getRaidSeasons(10, rossa));
+    http.expectOne('/api/v1/raids/seasons?limit=10&clan=%232JU8RPR2G').flush(ok([]));
+    expect(await raids).toEqual([]);
+
+    const war = firstValueFrom(api.getCurrentWar('#2J8JVVCLC'));
+    http.expectOne('/api/v1/wars/current').flush(ok(null));
+    expect(await war).toBeNull();
+  });
+
   it('a CWL season not recorded (backend 404) is null', async () => {
     const detail = firstValueFrom(api.getCwlSeason('2020-01'));
     http

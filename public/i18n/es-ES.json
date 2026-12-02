@@ -118,7 +118,8 @@
     "you": "Tú",
     "opensInNewTab": "se abre en una pestaña nueva",
     "close": "Cerrar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "clanOfTheCrusade": "Clan de la Cruzada"
   },
   "sort": {
     "position": "Ordenar por posición",
@@ -362,7 +363,7 @@
     "achievementStars": "{{n}} estrellas de 3"
   },
   "statistics": {
-    "subtitle": "Clasificación de los miembros por media de estrellas por guerra (máximo 6: dos ataques de 3 estrellas)",
+    "subtitle": "Clasificación de los miembros de Crociata Nera, Rossa y d'Oro por media de estrellas por guerra (máximo 6: dos ataques de 3 estrellas)",
     "period": "Periodo",
     "allMonths": "Todos los meses",
     "warsOne": "{{n}} guerra",
@@ -389,7 +390,8 @@
     "defense": "Defensa ★",
     "defenseTooltip": "Media de estrellas concedidas al rival en defensa, por guerra (cuanto más bajo, mejor)",
     "legend": "<strong>Media ★ / guerra</strong> = estrellas totales ÷ guerras jugadas: los ataques no usados cuentan como 0. En caso de empate deciden la destrucción media, la participación y el número de guerras. <strong>Defensa ★</strong> = estrellas concedidas de media al rival (cuanto más bajo, mejor).",
-    "periodWars": "Guerras del periodo ({{n}})"
+    "periodWars": "Guerras del periodo ({{n}})",
+    "clanTooltip": "El clan de la Cruzada de la última guerra jugada en el periodo"
   },
   "auth": {
     "fields": {

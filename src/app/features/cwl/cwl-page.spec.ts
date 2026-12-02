@@ -44,4 +44,16 @@ describe('CwlPage', () => {
     await fixture.whenStable();
     expect(page.selected()).toBe(seasons[0]);
   });
+
+  it('shows the CWL of the clan of the address, with the switch on it', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
+    const fixture = TestBed.createComponent(CwlPage);
+    fixture.componentRef.setInput('clan', 'red');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.standings .cn-row-me')!.textContent).toContain('Crociata Rossa');
+    const checked = el.querySelector('crn-clan-switch [aria-checked="true"]');
+    expect(checked!.textContent).toContain('Crociata Rossa');
+  });
 });

@@ -29,6 +29,7 @@ function attack(stars: number, defenderTownHall = 16): HistoryAttack {
 function war(day: number, players: PlayerSpec[]): HistoryWar {
   return {
     id: `w${day}`,
+    clanTag: '#TEST',
     endTime: `2026-10-${String(day).padStart(2, '0')}T20:00:00.000Z`,
     opponent: 'Rivali',
     opponentTag: '#OPP',

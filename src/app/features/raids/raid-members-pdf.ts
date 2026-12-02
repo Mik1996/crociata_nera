@@ -1,11 +1,14 @@
 import { formatLocalNumber } from '../../core/i18n/locale-pipes';
 import { RaidMember, RaidSeason } from '../../core/models';
+import { fileNamePart } from '../../shared/pdf/file-name';
 import { TablePdf } from '../../shared/pdf/table-pdf';
 
-/** What the PDF of a Raid Weekend needs from the page: translations and the weekend's dates. */
+/** What the PDF of a Raid Weekend needs from the page: translations, the clan and the weekend's dates. */
 export interface RaidMembersPdfContext {
   t(key: string, params?: Record<string, unknown>): string;
   locale: string;
+  /** The clan of the Crusade whose weekend it is (`Crociata Rossa`). */
+  clanName: string;
   /** The dates of the weekend, e.g. `6 – 9 nov 2026`. */
   weekendLabel: string;
 }
@@ -29,9 +32,9 @@ export function raidMembersPdf(
   ).length;
 
   return {
-    fileName: `crociata-nera-raid-${weekend.startTime.slice(0, 10)}`,
+    fileName: `${fileNamePart(ctx.clanName)}-raid-${weekend.startTime.slice(0, 10)}`,
     title: ctx.t('raids.pdf.title'),
-    subtitle: `${ctx.weekendLabel} · ${ctx.t('raids.state.' + weekend.state)}`,
+    subtitle: `${ctx.clanName} · ${ctx.weekendLabel} · ${ctx.t('raids.state.' + weekend.state)}`,
     facts: [
       { label: ctx.t('raids.totalLoot'), value: number(weekend.totalLoot) },
       { label: ctx.t('raids.attacks'), value: number(weekend.totalAttacks) },

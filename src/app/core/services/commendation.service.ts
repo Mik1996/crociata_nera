@@ -11,6 +11,7 @@ import {
   CommendationType,
   CwlSeason,
   DonationSeason,
+  HistoryPeriod,
   LatestLegendSeason,
   PlayerCommendations,
   RaidSeason,
@@ -29,7 +30,7 @@ import {
   previousMonth,
   recentWarCommendations,
 } from '../utils/commendations';
-import { monthOf } from '../utils/monthly-history';
+import { aggregateHistoryPlayers, monthOf } from '../utils/monthly-history';
 import { HistoryService } from './history.service';
 
 /** Raid Weekends read for the history (one year; the backend keeps them all). */
@@ -63,17 +64,31 @@ export class CommendationService {
   private readonly history = inject(HistoryService);
   private readonly api = inject(CocApiService);
   private readonly records = inject(PlayerRecordsService);
-  private readonly useMock = inject(APP_CONFIG).useMockApi;
+  private readonly config = inject(APP_CONFIG);
+  private readonly useMock = this.config.useMockApi;
+
+  /**
+   * A month of the main clan only: the history adds up the wars of the three clans, the demo awards
+   * the medals of Crociata Nera (the backend closes the periods of each clan by itself).
+   */
+  private mainClanPeriod(month: string): Observable<HistoryPeriod | null> {
+    return this.history.getPeriod(month).pipe(
+      map((period) => {
+        const wars = period?.wars.filter((w) => w.clanTag === this.config.clanTag) ?? [];
+        return period && wars.length ? { ...period, wars, players: aggregateHistoryPlayers(wars) } : null;
+      }),
+    );
+  }
 
   forClan(now = new Date()): Observable<ClanCommendations> {
     if (!this.useMock) return this.records.getCurrentCommendations().pipe(map(toClanCommendations));
     const month = previousMonth(now);
     return forkJoin({
-      period: this.history.getPeriod(month).pipe(catchError(() => of(null))),
+      period: this.mainClanPeriod(month).pipe(catchError(() => of(null))),
       // No war ended yet this month: no period.
-      currentPeriod: this.history
-        .getPeriod(monthOf(now.toISOString()))
-        .pipe(catchError(() => of(null))),
+      currentPeriod: this.mainClanPeriod(monthOf(now.toISOString())).pipe(
+        catchError(() => of(null)),
+      ),
       legends: this.api
         .getLatestLegendSeason()
         .pipe(catchError(() => of<LatestLegendSeason | null>(null))),
@@ -139,7 +154,7 @@ export class CommendationService {
       switchMap((months) => {
         const completed = months.filter((m) => m.month <= lastMonth);
         return completed.length
-          ? forkJoin(completed.map((m) => this.history.getPeriod(m.month)))
+          ? forkJoin(completed.map((m) => this.mainClanPeriod(m.month)))
           : of([]);
       }),
       // `chiefHunter` once per war, the other war commendations once per month.

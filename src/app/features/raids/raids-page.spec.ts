@@ -123,7 +123,7 @@ describe('RaidsPage', () => {
     await fixture.whenStable();
     const pdf = exporter.download.mock.calls[0][0] as TablePdf<RaidMember>;
     expect(pdf.fileName).toMatch(/^crociata-nera-raid-2026-11-06/);
-    expect(pdf.subtitle).toBe('6 nov – 9 nov 2026 · In corso');
+    expect(pdf.subtitle).toBe('Crociata Nera · 6 nov – 9 nov 2026 · In corso');
     expect(pdf.groups[0].rows.length).toBe(el.querySelectorAll('.members tr.mat-mdc-row').length);
 
     const page = fixture.componentInstance as unknown as {

@@ -16,8 +16,11 @@
   </crn-page-header>
 
   <div class="page__body">
+    @if (clan(); as c) {
+      <crn-clan-switch [clan]="c" />
+    }
     <crn-load-state
-      [loading]="resource.isLoading()"
+      [loading]="!clan() || resource.isLoading()"
       [error]="resource.error()"
       [empty]="!war()"
       emptyIcon="shield"
@@ -52,6 +55,7 @@
           <crn-war-participants-table
             [caption]="'currentWar.participants' | translate"
             [warId]="w.id"
+            [clanTag]="clan()?.tag"
             [attacksPerMember]="w.attacksPerMember"
             [inProgress]="w.state !== 'ended'"
             [preparation]="w.state === 'preparation'"

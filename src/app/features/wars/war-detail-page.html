@@ -10,7 +10,7 @@
     "
     [subtitle]="'warDetail.subtitle' | translate"
   >
-    <a mat-stroked-button routerLink="/wars">
+    <a mat-stroked-button routerLink="/wars" [queryParams]="historyQuery()">
       <crn-icon matButtonIcon name="arrow_back" /> {{ 'warDetail.back' | translate }}
     </a>
     @if (reportPdf(); as pdf) {
@@ -70,6 +70,7 @@
             <crn-war-participants-table
               [caption]="'warDetail.performance' | translate"
               [warId]="w.id"
+              [clanTag]="clan().tag"
               [attacksPerMember]="w.attacksPerMember"
               [inProgress]="w.state !== 'ended'"
               [preparation]="w.state === 'preparation'"
