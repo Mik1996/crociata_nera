@@ -7,7 +7,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { Announcement } from '../../../../core/backend/backend-api.types';
 import { provideCocApiTest } from '../../../../testing/fixtures';
-import { atTime, WarCallDialog, WarCallDialogData } from './war-call-dialog';
+import { atTime, deviceTimeZone, WarCallDialog, WarCallDialogData } from './war-call-dialog';
 
 const URL_BASE = '/api/v1/admin/announcements';
 
@@ -111,6 +111,47 @@ describe('WarCallDialog', () => {
     });
     fixture.detectChanges();
     expect(el.textContent).toContain("L'ora di pubblicazione deve essere nel futuro.");
+    // The time picked is read in the device's time zone, which the hint names.
+    expect(el.textContent).toContain(`Ora del tuo dispositivo (${deviceTimeZone()}).`);
+  });
+
+  it('warns that a caption written by hand goes back to the generated one, only when something changed', () => {
+    const warCall = {
+      startsAt: '2026-12-06T20:00:00.000Z',
+      warType: 'regular',
+      opponent: null,
+      message: null,
+    };
+    const written = render({
+      announcement: {
+        id: 'w1',
+        clanTag: '#2J8JVVCLC',
+        captionEdited: true,
+        warCall,
+      } as Announcement,
+    });
+    const alert = () => written.el.querySelector('crn-alert');
+    // Saved unchanged, the caption written by hand stays: no warning.
+    expect(alert()).toBeNull();
+    written.form.patchValue({ opponent: 'Les Invincibles' });
+    written.fixture.detectChanges();
+    expect(alert()?.textContent).toContain('La didascalia scritta a mano tornerà quella generata');
+    written.form.patchValue({ opponent: '  ' });
+    written.fixture.detectChanges();
+    expect(alert()).toBeNull();
+
+    TestBed.resetTestingModule();
+    const generated = render({
+      announcement: {
+        id: 'w1',
+        clanTag: '#2J8JVVCLC',
+        captionEdited: false,
+        warCall,
+      } as Announcement,
+    });
+    generated.form.patchValue({ opponent: 'Les Invincibles' });
+    generated.fixture.detectChanges();
+    expect(generated.el.querySelector('crn-alert')).toBeNull();
   });
 
   it('changes a war call, without the switches of a new one', async () => {

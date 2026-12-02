@@ -183,7 +183,10 @@ export class AnnouncementDraftDialog {
     });
   }
 
-  /** Changes what a war call says (a draft): its pictures and generated caption follow. */
+  /**
+   * Changes what a war call says (a draft): its pictures and caption follow (a caption written by
+   * hand goes back to the generated one when something changed).
+   */
   protected editWarCall(): void {
     const a = this.a();
     if (!a) return;
@@ -197,6 +200,8 @@ export class AnnouncementDraftDialog {
       .subscribe((saved) => {
         if (!saved) return;
         this.announcement.set(saved);
+        // The caption may have gone back to the generated one: a text being written would hide it.
+        this.text.set(null);
         this.feedback.set({ kind: 'success', messages: [{ key: 'SUCCESS.ANNOUNCEMENT_UPDATED' }] });
       });
   }

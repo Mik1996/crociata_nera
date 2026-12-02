@@ -30,15 +30,18 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   Picture: the clan's game badge (`ClanRecords.badgeUrl`, saved by the records sync) in a halo of rays, as the welcome page.
 - Open drafts keep their figures updated; published ones are frozen and keep their `language`.
 - War calls (`war-call.service.ts`): `POST /admin/announcements` creates the draft (`warCall:<id>`, subject = start
-  ISO), `PUT …/{id}/war-call` changes it while a draft. `rsvpButtons` puts "I'm in / I'm out" under the post
+  ISO), `PUT …/{id}/war-call` changes it while a draft (a caption written by hand goes back to the generated one
+  when anything changed, so the post never keeps an old day or time). `rsvpButtons` puts "I'm in / I'm out" under the post
   (`postKeyboard`, `callback_data` `rsvp:<id>:yes|no`); taps arrive as `callback_query` updates (`receiveUpdate` →
   `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
-  (one edit at a time per post). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
+  (`refreshRsvpButtons`: one edit at a time per post, taps meanwhile make one more edit; after a 429 a single edit
+  waits for `retry_after`). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
   Picture: `warCallPage` (the Crusader of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
   colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
 - Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`
   (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the
-  schedule, then publishes it; failed, or missed by over `SCHEDULE_MISSED_AFTER_MS`: a draft with the error.
+  schedule, then publishes it; failed, missed by over `SCHEDULE_MISSED_AFTER_MS`, or set by a user no longer an
+  administrator (roles read at publication): a draft with the error. Times are picked in the device's time zone.
 
 ## Files per concern
 

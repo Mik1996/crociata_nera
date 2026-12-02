@@ -9,6 +9,9 @@
 >
   <div class="fields" [formGroup]="form">
     <p class="intro cn-muted">{{ 'warCall.intro' | translate }}</p>
+    @if (captionReset()) {
+      <crn-alert tone="warning">{{ 'warCall.captionReset' | translate }}</crn-alert>
+    }
 
     <div class="row">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -110,6 +113,7 @@
               <crn-icon matTimepickerToggleIcon name="schedule" />
             </mat-timepicker-toggle>
             <mat-timepicker #scheduleTimePicker interval="15min" />
+            <mat-hint>{{ 'warCall.scheduleTimeHint' | translate: { zone: timeZone } }}</mat-hint>
           </mat-form-field>
         </div>
       }

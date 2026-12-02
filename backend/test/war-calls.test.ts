@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getSettings } from '@/app/api/v1/admin/announcements/settings/route';
 import { GET as getImage } from '@/app/api/v1/admin/announcements/[id]/images/[page]/route';
 import { POST as publish } from '@/app/api/v1/admin/announcements/[id]/publish/route';
-import { GET as getAnnouncement } from '@/app/api/v1/admin/announcements/[id]/route';
+import { GET as getAnnouncement, PATCH as patchCaption } from '@/app/api/v1/admin/announcements/[id]/route';
 import { PUT as putRsvp } from '@/app/api/v1/admin/announcements/[id]/rsvp/route';
 import { PUT as putSchedule } from '@/app/api/v1/admin/announcements/[id]/schedule/route';
 import { PUT as putWarCall } from '@/app/api/v1/admin/announcements/[id]/war-call/route';
@@ -16,7 +16,7 @@ import { resetTelegramBot } from '@/lib/telegram/telegram-client';
 import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
 import { announcementSvgs } from '@/modules/announcements/image/announcement-image';
-import { handleRsvpUpdate } from '@/modules/announcements/war-call.service';
+import { handleRsvpUpdate, refreshRsvpButtons } from '@/modules/announcements/war-call.service';
 import { UserModel } from '@/modules/auth/user.model';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { receiveUpdate } from '@/modules/telegram/telegram-updates';
@@ -181,6 +181,21 @@ describe('war calls', () => {
     expect(refused.body.messages[0]!.key).toBe('ERROR.ANNOUNCEMENT_NOT_WAR_CALL');
   });
 
+  it('go back to the generated caption when changed, so the post never says the old day or time', async () => {
+    const admin = await adminToken();
+    const { id } = (await warCall(admin)).body.result;
+    const body = { clanTag: MAIN, startsAt: STARTS_AT };
+    await call(patchCaption, { method: 'PATCH', token: admin, params: { id }, body: { caption: 'Domenica alle 21, tutti!' } });
+
+    // Saved as it was: the caption written by hand stays.
+    const same = await call(putWarCall, { method: 'PUT', token: admin, params: { id }, body });
+    expect(same.body.result).toMatchObject({ caption: 'Domenica alle 21, tutti!', captionEdited: true });
+
+    const moved = await call(putWarCall, { method: 'PUT', token: admin, params: { id }, body: { ...body, startsAt: '2026-12-07T20:00:00Z' } });
+    expect(moved.body.result.captionEdited).toBe(false);
+    expect(moved.body.result.caption).toContain('**Lunedì 7 dicembre** · ore **21:00**');
+  });
+
   it('draw one picture', async () => {
     const admin = await adminToken();
     const { id } = (await warCall(admin, { opponent: 'Les Invincibles' })).body.result;
@@ -298,6 +313,35 @@ describe('"I\'m in / I\'m out" buttons', () => {
     expect(keyboard(telegram.of('editMessageReplyMarkup')[1]!.params).inline_keyboard[0]![0]!.text).toBe('✅ Ci sono · 1');
   });
 
+  it('are refreshed once more, not once per tap, while an edit is in progress', async () => {
+    const { telegram, id } = await published();
+    telegram.reset();
+    await Promise.all([refreshRsvpButtons(id), refreshRsvpButtons(id), refreshRsvpButtons(id)]);
+    expect(telegram.of('editMessageReplyMarkup')).toHaveLength(2);
+  });
+
+  it('wait once for the time Telegram asks when slowed down, then show the latest counts', async () => {
+    let slowDown = true;
+    const { id } = await published();
+    const telegram = mockTelegramApi({
+      editMessageReplyMarkup: () => {
+        if (!slowDown) return undefined;
+        slowDown = false;
+        return { error: 429, description: 'Too Many Requests: retry after 1', retryAfter: 1 };
+      },
+    });
+    await handleRsvpUpdate(tap(id, 'yes', { id: 1, first_name: 'Ada' }));
+    await handleRsvpUpdate(tap(id, 'yes', { id: 2, first_name: 'Bruno' }));
+    await handleRsvpUpdate(tap(id, 'no', { id: 3, first_name: 'Carla' }));
+    // The taps during the wait do not try again: the edit planned will show them.
+    expect(telegram.of('editMessageReplyMarkup')).toHaveLength(1);
+    await vi.waitFor(() => expect(telegram.of('editMessageReplyMarkup')).toHaveLength(2), { timeout: 3000 });
+    expect(keyboard(telegram.of('editMessageReplyMarkup')[1]!.params).inline_keyboard[0]!.map((b) => b.text)).toEqual([
+      '✅ Ci sono · 2',
+      '❌ Non ci sono · 1',
+    ]);
+  });
+
   it('stay as they were when Telegram refuses the change', async () => {
     const { admin, id } = await published();
     mockTelegramApi({ editMessageReplyMarkup: () => ({ error: 400, description: 'Bad Request: message to edit not found' }) });
@@ -364,5 +408,20 @@ describe('scheduled publication', () => {
     const late = await AnnouncementModel.findById(missed.id).lean();
     expect(late).toMatchObject({ state: 'draft', schedule: null });
     expect(late!.error).toContain('missed');
+  });
+
+  it('does not publish a draft whose time was set by a user no longer an administrator', async () => {
+    const telegram = mockTelegramApi();
+    await announcementsChannel();
+    const admin = await adminToken();
+    const at = inAnHour();
+    const due = (await warCall(admin, { scheduledAt: at })).body.result;
+    await UserModel.updateMany({}, { $set: { roles: [UserRole.USER] } });
+
+    expect(await publishDueAnnouncements(new Date(Date.parse(at) + 1000))).toEqual([]);
+    expect(telegram.of('sendPhoto')).toHaveLength(0);
+    const kept = await AnnouncementModel.findById(due.id).lean();
+    expect(kept).toMatchObject({ state: 'draft', schedule: null });
+    expect(kept!.error).toContain('no longer an administrator');
   });
 });

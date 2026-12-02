@@ -1644,6 +1644,8 @@
     "scheduleNote": "Goes out by itself at the time chosen, in the language of the page. Otherwise you publish it from the draft.",
     "scheduleDay": "Publication day",
     "scheduleTime": "Publication time",
+    "scheduleTimeHint": "Time of your device ({{zone}}).",
+    "captionReset": "The caption written by hand goes back to the generated one, with the new details.",
     "errors": {
       "when": "Choose the day and time of the war.",
       "opponent": "Opponent name too long.",
