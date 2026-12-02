@@ -18,7 +18,7 @@ Per provare l'interfaccia senza token è disponibile una modalità con **dati mo
 | Raid Weekend | `/raids` | Oro della capitale e attacchi di ogni membro, weekend per weekend, con l'elenco dei membri che non hanno partecipato. I membri dei weekend passati vengono dal backend, che li salva mentre il weekend è in corso (l'API li mostra solo in quel momento) |
 | Storico guerre | `/wars` | Tabella con ricerca, filtro per risultato, ordinamento e paginazione |
 | Dettaglio guerra | `/wars/:id` | Performance individuali di una guerra |
-| Giocatori | `/players` | Elenco membri con statistiche di guerra, ricerca e ordinamento |
+| Giocatori | `/players` | Membri di Crociata Nera, Rossa e d'Oro con il loro clan, statistiche delle guerre giocate in tutti e tre i clan e medaglie, ricerca e ordinamento |
 | Scheda giocatore | `/players/:tag` | Profilo in stile Clash of Clans (municipio, livello, lega, trofei, eroi con equipaggiamento, esercito, obiettivi) e statistiche di guerra con grafici e storico |
 | Statistiche | `/statistics` | Classifica dei membri per **media stelle per guerra** (max 6), per mese o su tutti i mesi, dalle guerre salvate dal backend |
 

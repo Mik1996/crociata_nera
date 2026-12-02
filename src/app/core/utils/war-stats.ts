@@ -128,6 +128,7 @@ export function computePlayerStats(member: ClanMember, wars: War[]): PlayerStats
     if (!p) continue;
     history.push({
       warId: war.id,
+      clanTag: war.clan.tag,
       date: war.endTime,
       opponent: war.opponent.name,
       result: warResult(war),

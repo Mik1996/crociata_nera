@@ -65,4 +65,21 @@ describe('PlayersPage', () => {
       expect(cell.querySelector('.attendance__value')!.textContent).toMatch(/^\d+%$/);
     }
   });
+
+  it('shows the clan of each player next to the role, as a tag in the colours of the clan', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
+    const fixture = TestBed.createComponent(PlayersPage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const headers = Array.from(el.querySelectorAll('th')).map((th) => th.textContent!.trim());
+    expect(headers[headers.indexOf('Ruolo') + 1]).toBe('Clan');
+    const tags = Array.from(el.querySelectorAll<HTMLElement>('tr.mat-mdc-row td crn-tag'));
+    const byName = new Map(tags.map((t) => [t.textContent!.trim(), t.className]));
+    expect(byName.get('Crociata Rossa')).toContain('tag--clan-red');
+    expect(byName.get("Crociata d'Oro")).toContain('tag--clan-gold');
+    expect([...byName].find(([name]) => name.startsWith('Crociata Nera'))?.[1]).toContain(
+      'tag--clan-black',
+    );
+  });
 });

@@ -102,17 +102,18 @@ export const ParticipantsPage = model(
 
 const MemberStatsRow = model(
   'MemberStatsRow',
-  'A member of the clan with their war statistics over the last wars with players.',
+  "A member of a clan of the Crusade with their war statistics over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now.",
   z.strictObject({
     tag: tag('Player.'),
     name: z.string().describe('In-game name.'),
+    clanTag: tag("Clan of the Crusade the player is in (Crociata Nera, Rossa or d'Oro)."),
     role: z.enum(['leader', 'coLeader', 'elder', 'member']).describe('Clan role.'),
     townHall: z.number().int().describe('Town hall level.'),
     league,
     trophies: z.number().int().describe('Trophies.'),
     warsPlayed: count('Wars in which the player was lined up.'),
-    warsTotal: count('Wars looked at (the last 20 with players).'),
-    attendance: percentage('Wars played, % of the wars looked at.'),
+    warsTotal: count('Wars of the clan the player is in now looked at (its last 20 with players).'),
+    attendance: percentage('Wars played in any clan of the Crusade, % of `warsTotal` (100 at most).'),
     attacksAvailable: count('Attacks available in the wars played.'),
     attacksUsed: count('Attacks made.'),
     totalStars: count('Stars won.'),
@@ -126,38 +127,18 @@ const MemberStatsRow = model(
   }),
 );
 
-const average = (description: string) => z.number().min(0).describe(`Average ${description} of the matching members.`);
-
 export const MemberStatsPage = model(
   'MemberStatsPage',
-  'A page of the members of the clan with their war statistics.',
+  'A page of the members of the clans of the Crusade with their war statistics.',
   z.strictObject({
     ...tablePageShape(MemberStatsRow, 'Members of the page.'),
     summary: z
       .strictObject({
-        members: count('Members of the clan (all, not only the matching ones).'),
-        warsTotal: count('Wars looked at (`0`: no war with players saved yet).'),
+        members: count('Members of the clans of the Crusade (all, not only the matching ones).'),
+        warsTotal: count('Wars of the main clan looked at (`0`: no war with players saved yet).'),
         leagues: z
           .array(z.strictObject({ id: z.number().int().describe('League id.'), name: z.string().describe('League name.') }).describe('A league.'))
           .describe('Leagues of the members, highest first (options of the league filter).'),
-        averages: z
-          .strictObject({
-            townHall: average('town hall'),
-            warsPlayed: average('wars played'),
-            attendance: average('attendance (%)'),
-            attacksUsed: average('attacks made'),
-            attacksAvailable: average('attacks available'),
-            totalStars: average('stars'),
-            averageStars: average('stars per attack'),
-            threeStarRate: average('3-star rate (%)'),
-            averageDestruction: average('destruction (%)'),
-            defenses: average('attacks received'),
-            averageStarsConceded: average('stars conceded per attack received'),
-            threeStarsConcededRate: average('3-star rate of the attacks received (%)'),
-            averageDestructionConceded: average('destruction conceded (%)'),
-          })
-          .nullable()
-          .describe('Averages over every matching member (all pages); `null` when none matches.'),
       })
       .describe('About the members.'),
   }),
@@ -168,6 +149,7 @@ const PlayerWarRow = model(
   "A player's performance in a war of the clan.",
   z.strictObject({
     warId: z.string().describe('War id (`warKey`).'),
+    clanTag: tag('Clan of the Crusade the war was played in.'),
     date: dateTime('End of the war.'),
     opponent: z.string().describe('Opponent clan name.'),
     result,
@@ -182,8 +164,16 @@ const PlayerWarRow = model(
 
 export const PlayerWarsPage = model(
   'PlayerWarsPage',
-  'A page of the wars of a player among the last 20 wars of the clan with players.',
+  "A page of the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now.",
   z.strictObject(tablePageShape(PlayerWarRow, 'Wars of the page.')),
+);
+
+export const MemberStatsDetail = model(
+  'MemberStatsDetail',
+  "A member of a clan of the Crusade with their war statistics over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now, and those wars.",
+  MemberStatsRow.extend({
+    history: z.array(PlayerWarRow).describe('Wars of the player among those looked at, most recent first.'),
+  }),
 );
 
 // --- Statistics ----------------------------------------------------------------------------------

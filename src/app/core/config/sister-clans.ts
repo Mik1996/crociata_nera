@@ -9,6 +9,11 @@ export interface SisterClan {
   order: Exclude<CrusadeOrder, 'black'>;
 }
 
+/** Colour of a clan of the Crusade by tag: a sister clan's own, Crociata Nera's otherwise. */
+export function crusadeOrderOf(tag: string): CrusadeOrder {
+  return SISTER_CLANS.find((c) => c.tag === tag)?.order ?? 'black';
+}
+
 /** Sister clans, in display order: the second CWL, then the parallel wars during the CWL. */
 export const SISTER_CLANS: readonly SisterClan[] = [
   { tag: '#2JU8RPR2G', name: 'Crociata Rossa', order: 'red' },

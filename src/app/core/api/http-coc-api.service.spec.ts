@@ -151,6 +151,45 @@ describe('HttpCocApiService', () => {
     expect(await missing).toBeNull();
   });
 
+  it("reads a member's statistics over the wars of their clan, oldest war first; null outside the Crusade", async () => {
+    const war = (warId: string, clanTag = '#2JU8RPR2G') => ({
+      warId,
+      clanTag,
+      date: '2026-11-03T10:00:00.000Z',
+      opponent: 'Rivals',
+      result: 'victory',
+      townHall: 16,
+      mapPosition: 1,
+      attacksUsed: 1,
+      attacksAvailable: 2,
+      stars: 3,
+      averageDestruction: 100,
+    });
+    const stats = firstValueFrom(api.getPlayerStats('#DDD444'));
+    http.expectOne('/api/v1/players/%23DDD444/stats').flush(
+      ok({
+        tag: '#DDD444',
+        name: 'Dan',
+        clanTag: '#2JU8RPR2G',
+        league: null,
+        // Wars played in any clan of the Crusade.
+        history: [war('new', '#2J8JVVCLC'), war('old')],
+      }),
+    );
+    const result = await stats;
+    expect(result?.league).toBeUndefined();
+    expect(result?.history.map((w) => [w.warId, w.clanTag])).toEqual([
+      ['old', '#2JU8RPR2G'],
+      ['new', '#2J8JVVCLC'],
+    ]);
+
+    const missing = firstValueFrom(api.getPlayerStats('#NOPE'));
+    http
+      .expectOne('/api/v1/players/%23NOPE/stats')
+      .flush(notFound('ERROR.PLAYER_NOT_FOUND'), { status: 404, statusText: 'Not Found' });
+    expect(await missing).toBeNull();
+  });
+
   it('reads the CWL seasons saved by the backend and builds the season', async () => {
     const list = firstValueFrom(api.getCwlSeasons());
     http

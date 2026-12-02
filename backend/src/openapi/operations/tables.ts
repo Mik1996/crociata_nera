@@ -14,6 +14,7 @@ import {
   MemberStatsPage,
   ParticipantsPage,
   PeriodWarsPage,
+  MemberStatsDetail,
   PlayerWarsPage,
   RaidMembersPage,
   RankingPage,
@@ -70,7 +71,7 @@ export const TABLE_OPERATIONS: ApiOperation[] = [
     operationId: 'listMemberStats',
     tag: 'Players',
     summary: 'Members and their war statistics',
-    description: `Current members of the clan (from the Clash of Clans API, read every minute at most; from the saved players when it cannot be reached) with their statistics over the last 20 wars with players. Highest league first by default. ${TABLE_NOTE}`,
+    description: `Current members of the clans of the Crusade, Crociata Nera, Rossa and d'Oro (from the Clash of Clans API, read every minute at most; from the saved players when it cannot be reached), each with their statistics over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now. Highest league first by default. ${TABLE_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.TABLES_READ,
     query: tableQueryPart(MEMBER_STATS_TABLE, 'Members'),
@@ -83,7 +84,7 @@ export const TABLE_OPERATIONS: ApiOperation[] = [
     operationId: 'listPlayerWars',
     tag: 'Players',
     summary: 'Wars of a player',
-    description: `A player's performance in each of the last 20 wars of the clan with players in which they were lined up. Most recent first by default. ${TABLE_NOTE}`,
+    description: `A player's performance in each of the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now (Crociata Nera for a player in none of them). Most recent first by default. ${TABLE_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.TABLES_READ,
     params: requestPart(z.object({ tag: z.string() }), {
@@ -92,6 +93,22 @@ export const TABLE_OPERATIONS: ApiOperation[] = [
     query: tableQueryPart(PLAYER_WARS_TABLE, 'Wars'),
     responses: { 200: { description: 'A page of the wars of the player.', result: PlayerWarsPage } },
     errors: { 400: [K.INVALID_FIELD, K.PLAYER_TAG_IS_NOT_VALID] },
+  },
+  {
+    method: 'GET',
+    path: '/players/{tag}/stats',
+    operationId: 'getMemberStats',
+    tag: 'Players',
+    summary: 'War statistics of a member',
+    description:
+      "War statistics of a member of the clans of the Crusade (Crociata Nera, Rossa or d'Oro) over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now, with those wars. 404 when the player is in none of the clans.",
+    access: 'clan',
+    rateLimit: ApiName.WARS_READ,
+    params: requestPart(z.object({ tag: z.string() }), {
+      tag: { description: 'Player tag, `#` encoded as `%23` or left out; case-insensitive.', example: '%23ABC123' },
+    }),
+    responses: { 200: { description: 'The statistics of the member.', result: MemberStatsDetail } },
+    errors: { 400: [K.PLAYER_TAG_IS_NOT_VALID], 404: [K.PLAYER_NOT_FOUND] },
   },
   {
     method: 'GET',

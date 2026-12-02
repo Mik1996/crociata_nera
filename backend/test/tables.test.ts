@@ -3,6 +3,7 @@ import { GET as cwlPlayers } from '@/app/api/v1/cwl/seasons/[season]/players/rou
 import { GET as selectionPlayers } from '@/app/api/v1/cwl/selection/players/route';
 import { GET as periodRanking } from '@/app/api/v1/history/[period]/ranking/route';
 import { GET as periodWars } from '@/app/api/v1/history/[period]/wars/route';
+import { GET as playerStats } from '@/app/api/v1/players/[tag]/stats/route';
 import { GET as playerWars } from '@/app/api/v1/players/[tag]/wars/route';
 import { GET as players } from '@/app/api/v1/players/route';
 import { GET as raidMembers } from '@/app/api/v1/raids/seasons/[startTime]/members/route';
@@ -222,7 +223,7 @@ describe('GET /players and /players/{tag}/wars', () => {
     ],
   };
 
-  it('gives the war statistics of the members, the leagues and the averages of the matching ones', async () => {
+  it('gives the war statistics of the members and their leagues', async () => {
     const auth = await memberToken('reader');
     await endedWar('20261020T100000.000Z', '20261022T100000.000Z', '#OPP1', 3);
     await endedWar('20261101T100000.000Z', '20261103T100000.000Z', '#OPP2', 3);
@@ -251,14 +252,13 @@ describe('GET /players and /players/{tag}/wars', () => {
       { id: 105000034, name: 'Legend League' },
       { id: 105000020, name: 'Titan League I' },
     ]);
-    expect(result.summary.averages.townHall).toBeCloseTo((16 + 15 + 12) / 3);
+    expect(result.summary).not.toHaveProperty('averages');
 
     const elders = await call(players, request('/players?role=elder,coLeader&sort=role&order=asc', auth));
     expect(elders.body.result.items.map((p: { name: string }) => p.name)).toEqual(['Alice', 'Bob']);
-    expect(elders.body.result.summary.averages.townHall).toBe(15.5);
 
     const none = await call(players, request('/players?name=zzz', auth));
-    expect(none.body.result).toMatchObject({ total: 0, summary: { averages: null } });
+    expect(none.body.result).toMatchObject({ total: 0, summary: { members: 3 } });
   });
 
   it("adds up the opponents' attacks against each member's base", async () => {
@@ -298,7 +298,6 @@ describe('GET /players and /players/{tag}/wars', () => {
     });
     expect(bob).toMatchObject({ name: 'Bob', defenses: 1, averageStarsConceded: 1, threeStarsConcededRate: 0, averageDestructionConceded: 60 });
     expect(carl).toMatchObject({ name: 'Carl', defenses: 0, averageStarsConceded: 0, threeStarsConcededRate: 0 });
-    expect(res.body.result.summary.averages.defenses).toBe(1);
 
     const tripled = await call(players, request('/players?threeStarsConcededRateMin=1', auth));
     expect(tripled.body.result.items.map((p: { name: string }) => p.name)).toEqual(['Alice']);
@@ -311,6 +310,80 @@ describe('GET /players and /players/{tag}/wars', () => {
     mockCocApi({ [`/clans/${encodeURIComponent(NERA)}`]: { status: 503, body: { reason: 'inMaintenance' } } });
     const res = await call(players, request('/players', auth));
     expect(res.body.result.items.map((p: { name: string }) => p.name)).toEqual(['Saved']);
+  });
+
+  it("lists the members of Crociata Rossa and d'Oro too, with the wars they played in any of the three clans", async () => {
+    const auth = await memberToken('reader');
+    const ROSSA = '#2JU8RPR2G';
+    const ORO = '#2RRYUGQYJ';
+    const [alice, bob] = cocWar().clan.members;
+    const dan = (attacks: boolean, mapPosition = 1) => ({
+      ...alice!,
+      tag: '#DDD444',
+      name: 'Dan',
+      mapPosition,
+      attacks: attacks ? (alice!.attacks ?? []).map((a) => ({ ...a, attackerTag: '#DDD444' })) : [],
+    });
+    const war = (clanTag: string, prep: string, end: string, opponentTag: string, members: unknown[]) =>
+      saveWar({
+        state: 'warEnded',
+        preparationStartTime: prep,
+        startTime: prep,
+        endTime: end,
+        clan: { ...cocWar().clan, tag: clanTag, members },
+        opponent: { ...cocWar().opponent, tag: opponentTag },
+      });
+    // Crociata Nera: in October Dan was there too (without attacking), in November he played for it again.
+    await war(NERA, '20261020T100000.000Z', '20261022T100000.000Z', '#OPP1', [alice, bob, dan(false, 3)]);
+    await war(NERA, '20261110T100000.000Z', '20261112T100000.000Z', '#OPP3', [dan(true), bob]);
+    // Crociata Rossa, the clan Dan is in now: its only war, where Bob played too.
+    await war(ROSSA, '20261101T100000.000Z', '20261103T100000.000Z', '#OPP2', [dan(true), bob]);
+    mockCocApi({
+      [`/clans/${encodeURIComponent(NERA)}`]: { body: clan },
+      [`/clans/${encodeURIComponent(ROSSA)}`]: {
+        body: { memberList: [{ tag: '#DDD444', name: 'Dan', role: 'leader', townHallLevel: 17, trophies: 100 }] },
+      },
+      [`/clans/${encodeURIComponent(ORO)}`]: { status: 503, body: { reason: 'inMaintenance' } },
+    });
+    await PlayerModel.create({ tag: '#EEE555', name: 'Eva', role: 'member', townHallLevel: 10, clanTag: ORO, inClan: true });
+
+    const res = await call(players, request('/players?sort=clan&order=asc', auth));
+    expect(res.status).toBe(200);
+    const items = res.body.result.items as { name: string; clanTag: string }[];
+    expect(items.map((p) => [p.name, p.clanTag])).toEqual([
+      ['Alice', NERA],
+      ['Bob', NERA],
+      ['Carl', NERA],
+      ['Dan', ROSSA],
+      ['Eva', ORO],
+    ]);
+    // Dan: the wars of Crociata Rossa and of Crociata Nera since the oldest of the last ones of
+    // Crociata Rossa (the October war of Crociata Nera is older). Attendance at most 100%.
+    expect(items[3]).toMatchObject({ warsPlayed: 2, warsTotal: 1, attendance: 100, attacksUsed: 2, totalStars: 6 });
+    // Bob, in Crociata Nera: its two wars and the one he played in Crociata Rossa.
+    expect(items[1]).toMatchObject({ warsPlayed: 3, warsTotal: 2, attendance: 100 });
+    expect(items[0]).toMatchObject({ warsPlayed: 1, warsTotal: 2, attendance: 50 });
+    expect(res.body.result.summary).toMatchObject({ members: 5, warsTotal: 2 });
+
+    const sisters = await call(players, request(`/players?clan=${encodeURIComponent(`${ROSSA},${ORO}`)}`, auth));
+    expect(sisters.body.result.items.map((p: { name: string }) => p.name).sort()).toEqual(['Dan', 'Eva']);
+
+    // Dan's page: his wars in both clans, most recent first, each with its clan.
+    const stats = await call(playerStats, request('/players/%23DDD444/stats', auth, { tag: '%23DDD444' }));
+    expect(stats.status).toBe(200);
+    expect(stats.body.result).toMatchObject({ name: 'Dan', clanTag: ROSSA, warsPlayed: 2, totalStars: 6 });
+    expect(stats.body.result.history.map((w: { warId: string; clanTag: string }) => [w.warId, w.clanTag])).toEqual([
+      ['20261110T100000-OPP3', NERA],
+      ['20261101T100000-OPP2', ROSSA],
+    ]);
+    const wars = await call(playerWars, request('/players/%23DDD444/wars', auth, { tag: '%23DDD444' }));
+    expect(wars.body.result.items.map((w: { warId: string }) => w.warId)).toEqual(['20261110T100000-OPP3', '20261101T100000-OPP2']);
+    const inRossa = await call(playerWars, request(`/players/%23DDD444/wars?clan=${encodeURIComponent(ROSSA)}`, auth, { tag: '%23DDD444' }));
+    expect(inRossa.body.result.items.map((w: { warId: string }) => w.warId)).toEqual(['20261101T100000-OPP2']);
+    // Not in any clan of the Crusade.
+    const stranger = await call(playerStats, request('/players/%23ZZZ999/stats', auth, { tag: '%23ZZZ999' }));
+    expect(stranger.status).toBe(404);
+    expect(stranger.body.messages[0]?.key).toBe('ERROR.PLAYER_NOT_FOUND');
   });
 
   it("lists a player's wars, most recent first", async () => {

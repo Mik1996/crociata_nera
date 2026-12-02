@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, Observable, of } from 'rxjs';
 import {
+  crusadeClanNames,
   CWL_PLAYER_FILTERS,
   memberStatsFilters,
   memberStatsSortKey,
@@ -8,7 +9,7 @@ import {
   participantSortKey,
   PERIOD_WARS_FILTERS,
   periodWarsSortKey,
-  PLAYER_WARS_FILTERS,
+  playerWarsFilters,
   RAID_MEMBER_FILTERS,
   RANKING_FILTERS,
   WAR_HISTORY_FILTERS,
@@ -35,9 +36,9 @@ import {
   HistoryPeriod,
   HistoryWar,
   Membership,
-  MemberStatsAverages,
   MemberStatsRow,
   MemberStatsSummary,
+  PlayerStats,
   MonthSummary,
   ParticipantsSummary,
   PeriodWarRow,
@@ -303,52 +304,55 @@ export class MockCocApiService extends CocApiService {
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>> {
     const wars = this.statsWindow;
-    const rows: MemberStatsRow[] = this.data.clan.members.map((member) => {
+    // Demo data: one member in five in Crociata Rossa, one in seven in Crociata d'Oro.
+    const clanOf = (index: number) =>
+      index % 5 === 4
+        ? SISTER_CLANS[0].tag
+        : index % 7 === 6
+          ? SISTER_CLANS[1].tag
+          : this.config.clanTag;
+    const rows: MemberStatsRow[] = this.data.clan.members.map((member, index) => {
       const { history: _history, ...stats } = computePlayerStats(member, wars);
-      return { ...stats, league: stats.league ?? null };
+      return { ...stats, clanTag: clanOf(index), league: stats.league ?? null };
     });
+    const clans = crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const leagues = new Map<number, string>();
     for (const m of rows) if (m.league) leagues.set(m.league.id, m.league.name);
     const list = [...leagues].sort((a, b) => b[0] - a[0]).map(([id, name]) => ({ id, name }));
-    const mean = (matching: readonly MemberStatsRow[], field: keyof MemberStatsAverages) =>
-      matching.reduce((sum, m) => sum + m[field], 0) / matching.length;
     return this.respond(
-      applyTableQuery(rows, memberStatsFilters(list), query, {
+      applyTableQuery(rows, memberStatsFilters(list, clans), query, {
         sortKey: memberStatsSortKey,
-        summary: (matching) => ({
+        summary: () => ({
           members: rows.length,
           warsTotal: wars.length,
           leagues: list,
-          averages: matching.length
-            ? {
-                townHall: mean(matching, 'townHall'),
-                warsPlayed: mean(matching, 'warsPlayed'),
-                attendance: mean(matching, 'attendance'),
-                attacksUsed: mean(matching, 'attacksUsed'),
-                attacksAvailable: mean(matching, 'attacksAvailable'),
-                totalStars: mean(matching, 'totalStars'),
-                averageStars: mean(matching, 'averageStars'),
-                threeStarRate: mean(matching, 'threeStarRate'),
-                averageDestruction: mean(matching, 'averageDestruction'),
-                defenses: mean(matching, 'defenses'),
-                averageStarsConceded: mean(matching, 'averageStarsConceded'),
-                threeStarsConcededRate: mean(matching, 'threeStarsConcededRate'),
-                averageDestructionConceded: mean(matching, 'averageDestructionConceded'),
-              }
-            : null,
         }),
       }),
     );
+  }
+
+  getPlayerStats(tag: string): Observable<PlayerStats | null> {
+    const member = this.data.clan.members.find((m) => m.tag === tag);
+    return this.respond(member ? computePlayerStats(member, this.statsWindow) : null);
   }
 
   getPlayerWarsTable(tag: string, query: TableQuery): Observable<TablePage<WarPerformance>> {
     const member = this.data.clan.members.find((m) => m.tag === tag);
     const rows = member ? [...computePlayerStats(member, this.statsWindow).history].reverse() : [];
     return this.respond(
-      applyTableQuery(rows, PLAYER_WARS_FILTERS, query, {
-        sortKey: (p, column) =>
-          column === 'attacks' ? p.attacksUsed : (p as unknown as Record<string, number>)[column],
-      }),
+      applyTableQuery(
+        rows,
+        playerWarsFilters(crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
+        query,
+        {
+          sortKey: (p, column) =>
+            column === 'attacks'
+              ? p.attacksUsed
+              : column === 'clan'
+                ? p.clanTag
+                : (p as unknown as Record<string, number>)[column],
+        },
+      ),
     );
   }
 

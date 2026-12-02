@@ -124,9 +124,10 @@ test.describe('Clan data pages', () => {
     await expect(page.getByText(t('warDetail.notFound'), { exact: true })).toBeVisible();
   });
 
-  test('the players table is filtered and sorted by the backend @P1', async ({ page }) => {
+  test('the players table lists the three clans, filtered and sorted by the backend @P1', async ({ page }) => {
     const { clans } = await stack.game();
-    const members = clans[CLANS.nera]!.memberList;
+    // Every member of Crociata Nera, Rossa and d'Oro.
+    const members = [CLANS.nera, CLANS.rossa, CLANS.oro].flatMap((tag) => clans[tag]!.memberList);
     await page.goto('/players');
     const table = page.getByRole('table', {
       name: new RegExp(`^${escape(t('players.members', { n: members.length }))}`),
@@ -134,8 +135,11 @@ test.describe('Clan data pages', () => {
     // Every member, in one table that scrolls inside.
     await expect(table.getByRole('rowgroup').nth(1).getByRole('row')).toHaveCount(members.length);
 
-    // Text filter: one request to the backend, one row back.
-    const target = members[9]!;
+    // Text filter: one request to the backend, one row back. A member of Crociata Rossa (whose name
+    // is not part of another one), shown with the tag of the clan.
+    const target = clans[CLANS.rossa]!.memberList.find(
+      (m) => members.filter((o) => o.name.toLowerCase().includes(m.name.toLowerCase())).length === 1,
+    )!;
     await table.getByRole('button', { name: t('table.showFilters') }).click();
     const filtered = page.waitForResponse(
       (r) =>
@@ -148,6 +152,7 @@ test.describe('Clan data pages', () => {
     const body = table.getByRole('rowgroup').nth(1);
     await expect(body.getByRole('row')).toHaveCount(1);
     await expect(body.getByRole('link', { name: target.name, exact: true })).toBeVisible();
+    await expect(body.getByText('Crociata Rossa', { exact: true })).toBeVisible();
 
     // The player's page opens from the row.
     await body.getByRole('link', { name: target.name, exact: true }).click();

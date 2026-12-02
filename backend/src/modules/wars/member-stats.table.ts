@@ -1,14 +1,17 @@
+import { crusadeClanTags } from '@/lib/coc/crusade-clans';
 import { liveClan } from '@/lib/coc/live-coc';
 import { env } from '@/lib/config/env';
-import { defineTable, filterRows, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
+import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { outcome, WAR_RESULTS, WarOutcome } from './war-history.table';
 import { War, WarModel } from './war.model';
 
 /**
- * War statistics of the members of the main clan over its last {@link STATS_WINDOW} wars with
- * players and attacks (`GET /players`), and the wars of one player (`GET /players/{tag}/wars`).
- * Same rules as the frontend's player pages (`computePlayerStats`).
+ * War statistics of the members of the clans of the Crusade (Nera, Rossa, d'Oro) (`GET /players`,
+ * `GET /players/{tag}/stats`) and their wars (`GET /players/{tag}/wars`). A player's wars are the
+ * ones they played in any of the three clans since the oldest of the last {@link STATS_WINDOW} wars
+ * of the clan they are in now ({@link memberWindow}). Same rules as the frontend's player pages
+ * (`computePlayerStats`).
  */
 
 /** Wars the statistics look back on (the frontend's `statsWindow`). */
@@ -28,6 +31,8 @@ export interface MemberLeague {
 
 interface ClanMember {
   tag: string;
+  /** The clan of the Crusade the player is in. */
+  clanTag: string;
   name: string;
   role: ClanRole;
   townHall: number;
@@ -38,6 +43,8 @@ interface ClanMember {
 export interface MemberStatsRow {
   tag: string;
   name: string;
+  /** The clan of the Crusade the player is in (Nera, Rossa or d'Oro). */
+  clanTag: string;
   role: ClanRole;
   townHall: number;
   league: MemberLeague | null;
@@ -65,32 +72,13 @@ export interface MemberStatsRow {
   averageDestructionConceded: number;
 }
 
-/** Averages over the matching members, for the footer of the table. */
-export interface MemberStatsAverages {
-  townHall: number;
-  warsPlayed: number;
-  attendance: number;
-  attacksUsed: number;
-  attacksAvailable: number;
-  totalStars: number;
-  averageStars: number;
-  threeStarRate: number;
-  averageDestruction: number;
-  defenses: number;
-  averageStarsConceded: number;
-  threeStarsConcededRate: number;
-  averageDestructionConceded: number;
-}
-
 export interface MemberStatsSummary {
-  /** Members of the clan (all, not only the matching ones). */
+  /** Members of the clans of the Crusade (all, not only the matching ones). */
   members: number;
-  /** Wars looked at (`0`: no war with players saved yet). */
+  /** Wars of the main clan looked at (`0`: no war with players saved yet). */
   warsTotal: number;
   /** Leagues of the members, highest first (the options of the league filter). */
   leagues: { id: number; name: string }[];
-  /** Averages over the matching members; `null` when none matches. */
-  averages: MemberStatsAverages | null;
 }
 
 export type MemberStatsPage = TablePage<MemberStatsRow> & { summary: MemberStatsSummary };
@@ -98,6 +86,8 @@ export type MemberStatsPage = TablePage<MemberStatsRow> & { summary: MemberStats
 /** A player's performance in one war. */
 export interface PlayerWarRow {
   warId: string;
+  /** The clan of the Crusade the war was played in. */
+  clanTag: string;
   date: string;
   opponent: string;
   result: WarOutcome;
@@ -112,12 +102,19 @@ export interface PlayerWarRow {
 /** Higher leagues first, then trophies; players without a league last. */
 const leagueKey = (m: MemberStatsRow) => (m.league?.id ?? 0) * 1_000_000 + m.trophies;
 
+/** Clans in the order of the Crusade (Nera, Rossa, d'Oro), then the role within each clan. */
+const clanKey = (m: MemberStatsRow) => {
+  const index = crusadeClanTags().indexOf(m.clanTag);
+  return (index < 0 ? 99 : index) * 10_000 + ROLE_ORDER[m.role] * 100 - m.townHall;
+};
+
 export const MEMBER_STATS_TABLE = defineTable<MemberStatsRow>(
   {
     league: { label: 'the name of the league', filter: 'select', value: (m) => m.league?.name, sort: leagueKey },
     townHall: { label: 'town hall level', filter: 'number', sort: true },
     name: { label: "the player's name or tag", filter: 'text', value: (m) => [m.name, m.tag], sort: (m) => m.name },
     role: { label: 'the clan role', filter: 'select', options: CLAN_ROLES, sort: (m) => ROLE_ORDER[m.role] * 100 - m.townHall },
+    clan: { label: "the tag of the player's clan", filter: 'select', value: (m) => m.clanTag, sort: clanKey },
     warsPlayed: { label: 'wars played', filter: 'number', sort: true },
     attendance: { label: 'attendance (%)', filter: 'number', sort: true },
     attacksUsed: { label: 'attacks used', filter: 'number', sort: true },
@@ -136,6 +133,7 @@ export const MEMBER_STATS_TABLE = defineTable<MemberStatsRow>(
 export const PLAYER_WARS_TABLE = defineTable<PlayerWarRow>(
   {
     date: { label: 'the end of the war', filter: 'date', sort: true },
+    clan: { label: 'the tag of the clan the war was played in', filter: 'select', value: (p) => p.clanTag, sort: (p) => crusadeClanTags().indexOf(p.clanTag) },
     opponent: { label: "the opponent's name", filter: 'text', sort: true },
     result: { label: 'the result', filter: 'select', options: WAR_RESULTS, sort: true },
     mapPosition: { label: 'position in the line-up', sort: true },
@@ -165,31 +163,33 @@ interface CocMember {
 }
 
 /**
- * Current members of the main clan, from the Clash of Clans API (kept a minute); from the saved
- * players when the API cannot be read.
+ * Current members of a clan of the Crusade, from the Clash of Clans API (kept a minute); from the
+ * saved players when the API cannot be read.
  */
-async function clanMembers(): Promise<ClanMember[]> {
-  const clanTag = env().CLAN_TAG;
-  if (!clanTag) return [];
+async function clanMembers(clanTag: string): Promise<ClanMember[]> {
   try {
     const clan = (await liveClan(clanTag)) as { memberList?: CocMember[] } | null;
     const list = (clan?.memberList ?? []).filter((m) => m.tag && m.name);
     return list.map((m) => ({
-        tag: m.tag!,
-        name: m.name!,
-        role: ROLES[m.role ?? ''] ?? 'member',
-        townHall: m.townHallLevel ?? 0,
-        trophies: m.trophies ?? 0,
-        league:
-          m.leagueTier?.id && m.leagueTier.name
-            ? { id: m.leagueTier.id, name: m.leagueTier.name, iconUrl: m.leagueTier.iconUrls?.large ?? m.leagueTier.iconUrls?.small ?? null }
-            : null,
+      tag: m.tag!,
+      clanTag,
+      name: m.name!,
+      role: ROLES[m.role ?? ''] ?? 'member',
+      townHall: m.townHallLevel ?? 0,
+      trophies: m.trophies ?? 0,
+      league:
+        m.leagueTier?.id && m.leagueTier.name
+          ? { id: m.leagueTier.id, name: m.leagueTier.name, iconUrl: m.leagueTier.iconUrls?.large ?? m.leagueTier.iconUrls?.small ?? null }
+          : null,
     }));
   } catch (error) {
-    console.warn(`[players] member list read from the saved players: ${(error as Error).message}`);
-    const saved = await PlayerModel.find({ inClan: true, clanTag: { $in: [clanTag, null] } }).lean();
+    console.warn(`[players] member list of ${clanTag} read from the saved players: ${(error as Error).message}`);
+    // Players saved before the other clans were tracked have no clan: they are of the main clan.
+    const tags = clanTag === env().CLAN_TAG ? [clanTag, null] : [clanTag];
+    const saved = await PlayerModel.find({ inClan: true, clanTag: { $in: tags } }).lean();
     return saved.map((p) => ({
       tag: p.tag,
+      clanTag,
       name: p.name,
       role: ROLES[p.role ?? ''] ?? 'member',
       townHall: p.townHallLevel ?? 0,
@@ -199,9 +199,8 @@ async function clanMembers(): Promise<ClanMember[]> {
   }
 }
 
-/** The last {@link STATS_WINDOW} ended wars of the main clan with players, most recent first. */
-export async function statsWindowWars(now = new Date()): Promise<War[]> {
-  const clanTag = env().CLAN_TAG;
+/** The last {@link STATS_WINDOW} ended wars of a clan (the main one by default) with players, most recent first. */
+export async function statsWindowWars(now = new Date(), clanTag = env().CLAN_TAG): Promise<War[]> {
   return WarModel.find({
     ...(clanTag ? { clanTag } : {}),
     $or: [{ state: 'warEnded' }, { endTime: { $lt: now } }],
@@ -227,6 +226,7 @@ export function playerWars(tag: string, wars: War[]): PlayerWarRow[] {
     if (!p) continue;
     rows.push({
       warId: war.warKey,
+      clanTag: war.clanTag,
       date: war.endTime.toISOString(),
       opponent: war.opponent.name,
       result: warOutcome(war),
@@ -241,7 +241,44 @@ export function playerWars(tag: string, wars: War[]): PlayerWarRow[] {
   return rows;
 }
 
-function memberStats(member: ClanMember, wars: War[]): MemberStatsRow {
+/** Wars of the Crusade the statistics look at. */
+interface CrusadeWars {
+  /** The last {@link STATS_WINDOW} wars with players of each clan, most recent first. */
+  windows: Map<string, War[]>;
+  /** Every war with players of the clans ended since the oldest of the windows, most recent first. */
+  all: War[];
+}
+
+async function crusadeWars(now: Date): Promise<CrusadeWars> {
+  const tags = crusadeClanTags();
+  const windows = new Map(await Promise.all(tags.map(async (tag) => [tag, await statsWindowWars(now, tag)] as const)));
+  const oldest = [...windows.values()].flatMap((wars) => wars.at(-1)?.endTime ?? []);
+  if (!oldest.length) return { windows, all: [] };
+  const all = await WarModel.find({
+    clanTag: { $in: tags },
+    endTime: { $gte: new Date(Math.min(...oldest.map((d) => d.getTime()))) },
+    $or: [{ state: 'warEnded' }, { endTime: { $lt: now } }],
+    'clan.members.0': { $exists: true },
+  })
+    .sort({ endTime: -1 })
+    .lean();
+  return { windows, all };
+}
+
+/**
+ * The wars a member's statistics look at: every war of the three clans ended since the oldest of
+ * the last {@link STATS_WINDOW} wars of the clan they are in now (all of them when that clan has
+ * none yet), so wars played in Crociata Nera, Rossa and d'Oro all count. `total`: the wars of
+ * their clan in that time, the reference of the attendance.
+ */
+function memberWindow(clanTag: string, wars: CrusadeWars): { wars: War[]; total: number } {
+  const own = wars.windows.get(clanTag) ?? [];
+  const since = own.at(-1)?.endTime;
+  return { wars: since ? wars.all.filter((w) => w.endTime >= since) : wars.all, total: own.length };
+}
+
+function memberStats(member: ClanMember, crusade: CrusadeWars): MemberStatsRow {
+  const { wars, total } = memberWindow(member.clanTag, crusade);
   const played = playerWars(member.tag, wars);
   const attacks = wars.flatMap((w) => w.clan.members.filter((m) => m.tag === member.tag)).flatMap((m) => m.attacks);
   // Defenses: the opponents' attacks against the player's base.
@@ -249,8 +286,9 @@ function memberStats(member: ClanMember, wars: War[]): MemberStatsRow {
   return {
     ...member,
     warsPlayed: played.length,
-    warsTotal: wars.length,
-    attendance: percentage(played.length, wars.length),
+    warsTotal: total,
+    // Wars played in any clan, out of the wars of their clan (a player who moved may have played more).
+    attendance: Math.min(100, percentage(played.length, total)),
     attacksAvailable: played.reduce((sum, w) => sum + w.attacksAvailable, 0),
     attacksUsed: attacks.length,
     totalStars: attacks.reduce((sum, a) => sum + a.stars, 0),
@@ -264,30 +302,18 @@ function memberStats(member: ClanMember, wars: War[]): MemberStatsRow {
   };
 }
 
-function averages(rows: MemberStatsRow[]): MemberStatsAverages | null {
-  if (!rows.length) return null;
-  const mean = (field: keyof MemberStatsAverages) => average(rows.map((r) => r[field]));
-  return {
-    townHall: mean('townHall'),
-    warsPlayed: mean('warsPlayed'),
-    attendance: mean('attendance'),
-    attacksUsed: mean('attacksUsed'),
-    attacksAvailable: mean('attacksAvailable'),
-    totalStars: mean('totalStars'),
-    averageStars: mean('averageStars'),
-    threeStarRate: mean('threeStarRate'),
-    averageDestruction: mean('averageDestruction'),
-    defenses: mean('defenses'),
-    averageStarsConceded: mean('averageStarsConceded'),
-    threeStarsConcededRate: mean('threeStarsConcededRate'),
-    averageDestructionConceded: mean('averageDestructionConceded'),
-  };
-}
-
-/** `GET /players`: a page of the members with their war statistics. */
+/**
+ * `GET /players`: a page of the members of the clans of the Crusade with their war statistics over
+ * the wars they played in any of the three clans ({@link memberWindow}).
+ */
 export async function listMemberStats(query: TableQuery, now = new Date()): Promise<MemberStatsPage> {
-  const [members, wars] = await Promise.all([clanMembers(), statsWindowWars(now)]);
-  const rows = members.map((m) => memberStats(m, wars));
+  const [rosters, crusade] = await Promise.all([Promise.all(crusadeClanTags().map(clanMembers)), crusadeWars(now)]);
+  // A player who moved between two reads of the clans is listed once, in the first clan.
+  const seen = new Set<string>();
+  const rows = rosters.flatMap((members) =>
+    members.filter((m) => !seen.has(m.tag) && seen.add(m.tag)).map((m) => memberStats(m, crusade)),
+  );
+  const wars = crusade.windows.get(crusadeClanTags()[0] ?? '') ?? [];
   const leagues = new Map<number, string>();
   for (const m of rows) if (m.league) leagues.set(m.league.id, m.league.name);
   return {
@@ -296,12 +322,39 @@ export async function listMemberStats(query: TableQuery, now = new Date()): Prom
       members: rows.length,
       warsTotal: wars.length,
       leagues: [...leagues].sort((a, b) => b[0] - a[0]).map(([id, name]) => ({ id, name })),
-      averages: averages(filterRows(rows, MEMBER_STATS_TABLE.columns, query.filters)),
     },
   };
 }
 
-/** `GET /players/{tag}/wars`: a page of the wars of a player among the last {@link STATS_WINDOW}. */
+/** A member with their war statistics and their wars, most recent first (`GET /players/{tag}/stats`). */
+export type MemberStatsDetail = MemberStatsRow & { history: PlayerWarRow[] };
+
+/** The clan of the Crusade a player is in now, with their data; `null` when in none of them. */
+async function findMember(tag: string): Promise<ClanMember | null> {
+  for (const clanTag of crusadeClanTags()) {
+    const member = (await clanMembers(clanTag)).find((m) => m.tag === tag);
+    if (member) return member;
+  }
+  return null;
+}
+
+/**
+ * `GET /players/{tag}/stats`: the war statistics of a member of the Crusade over the wars they played
+ * in any of the three clans ({@link memberWindow}), with those wars; `null` when the player is in
+ * none of the clans.
+ */
+export async function getMemberStats(tag: string, now = new Date()): Promise<MemberStatsDetail | null> {
+  const [member, crusade] = await Promise.all([findMember(tag), crusadeWars(now)]);
+  if (!member) return null;
+  return { ...memberStats(member, crusade), history: playerWars(tag, memberWindow(member.clanTag, crusade).wars) };
+}
+
+/**
+ * `GET /players/{tag}/wars`: a page of the wars a player played in any clan of the Crusade
+ * ({@link memberWindow} of their clan; of the main clan for a player in none of them).
+ */
 export async function listPlayerWars(tag: string, query: TableQuery, now = new Date()): Promise<TablePage<PlayerWarRow>> {
-  return queryTable(playerWars(tag, await statsWindowWars(now)), PLAYER_WARS_TABLE, query);
+  const [member, crusade] = await Promise.all([findMember(tag), crusadeWars(now)]);
+  const clanTag = member?.clanTag ?? env().CLAN_TAG ?? '';
+  return queryTable(playerWars(tag, memberWindow(clanTag, crusade).wars), PLAYER_WARS_TABLE, query);
 }

@@ -23,6 +23,7 @@ import {
     ParticipantsSummary,
     PeriodWarRow,
     PlayerProfile,
+    PlayerStats,
     PublicClansData,
     RaidMemberRow,
     RaidMembersSummary,
@@ -263,6 +264,25 @@ export class HttpCocApiService extends CocApiService {
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>> {
     return this.table('/players', query, CACHE.currentWar);
+  }
+
+  getPlayerStats(tag: string): Observable<PlayerStats | null> {
+    // 404 = not in any clan of the Crusade.
+    return this.getOrNull<MemberStatsRow & { history: WarPerformance[] }>(
+      `/players/${encodeURIComponent(tag)}/stats`,
+      { context: CACHE.currentWar },
+    ).pipe(
+      map((stats) =>
+        stats
+          ? {
+              ...stats,
+              league: stats.league ?? undefined,
+              // The backend lists the wars most recent first, the page oldest first.
+              history: [...stats.history].reverse(),
+            }
+          : null,
+      ),
+    );
   }
 
   getPlayerWarsTable(tag: string, query: TableQuery): Observable<TablePage<WarPerformance>> {

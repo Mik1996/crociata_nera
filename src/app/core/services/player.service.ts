@@ -56,8 +56,11 @@ export class PlayerService {
     return this.api.getPlayer(tag);
   }
 
-  /** Stats of a single member; `null` if the tag does not belong to the clan. */
+  /**
+   * Stats of a member of the clans of the Crusade over the last wars of their own clan; `null` if
+   * the player is in none of them.
+   */
   getPlayerStats(tag: string): Observable<PlayerStats | null> {
-    return this.getMembersStats().pipe(map((stats) => stats.find((s) => s.tag === tag) ?? null));
+    return this.api.getPlayerStats(tag);
   }
 }

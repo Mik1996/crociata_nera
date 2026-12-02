@@ -226,6 +226,11 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   is unreachable (guards wait), then retries in the background.
 - Scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`) syncs wars, CWL, raids and
   commendations. Commendations are awarded once per closed period and frozen.
+- Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
+  statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
+  they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
+  `/players/{tag}/wars` (with the clan of each war) of the detail page. The medals beside the names are the saved awards of the current periods of every clan
+  (`GET /commendations/current`, `current-commendations.service.ts`); demo mode recomputes them from the mock data.
 - Donations (`donor` commendation): the in-game `memberList[].donations` counter resets when a
   player leaves the clan and at season end, so the backend adds up the counter's growth between
   reads (`DonationCounters` → `DonationTotals`, per Gold Pass season from `/goldpass/seasons/current`,

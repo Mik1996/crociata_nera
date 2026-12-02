@@ -2,6 +2,7 @@
 import type { LanguageCode } from '../i18n/languages';
 
 import { ClanCastleTroop } from '../game/clan-castle';
+import type { Commendation, CommendationType } from '../models';
 
 export interface BackendMessage {
   /** Translation key, e.g. `ERROR.INVALID_CREDENTIALS`. */
@@ -125,6 +126,32 @@ export interface PlayerRecord {
   inClan: boolean;
   lastSeenAt: string | null;
   commendations: EarnedCommendation[];
+}
+
+/** A start and an end (ISO 8601). */
+export interface TimeRange {
+  startTime: string;
+  endTime: string;
+}
+
+/**
+ * `GET /api/v1/commendations/current`: the commendations held now by the players of the clans of
+ * the Crusade (Crociata Nera, Rossa and d'Oro), saved when each period closed, with the periods.
+ */
+export interface CurrentCommendations {
+  month: string;
+  raidWeekend: TimeRange | null;
+  cwlSeason: string | null;
+  cwlDates: TimeRange | null;
+  donationSeason: string | null;
+  donationDates: TimeRange | null;
+  legendSeason: { seasonId: string; endTime: string } | null;
+  players: {
+    tag: string;
+    items: Commendation[];
+    /** One-off war commendations: end of the war each one was last earned in. */
+    warEnds: Partial<Record<CommendationType, string>>;
+  }[];
 }
 
 /** A defense base of the arsenal (`GET /bases`). */

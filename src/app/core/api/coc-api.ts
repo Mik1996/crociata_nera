@@ -12,6 +12,7 @@ import {
   HistoryPeriod,
   MemberStatsRow,
   MemberStatsSummary,
+  PlayerStats,
   Membership,
   MonthSummary,
   ParticipantsSummary,
@@ -114,7 +115,13 @@ export abstract class CocApiService {
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>>;
 
-  /** A player's performance in each of the last wars. */
+  /**
+   * War statistics of a member of the clans of the Crusade over the last wars of their own clan;
+   * `null` when the player is in none of the clans.
+   */
+  abstract getPlayerStats(tag: string): Observable<PlayerStats | null>;
+
+  /** A player's performance in each of the last wars of their clan. */
   abstract getPlayerWarsTable(
     tag: string,
     query: TableQuery,

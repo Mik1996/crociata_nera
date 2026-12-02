@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { catchError, forkJoin, map, Observable, of, switchMap } from 'rxjs';
 import { CocApiService } from '../api/coc-api';
-import { EarnedCommendation } from '../backend/backend-api.types';
+import { CurrentCommendations, EarnedCommendation } from '../backend/backend-api.types';
 import { PlayerRecordsService } from '../backend/player-records.service';
 import { APP_CONFIG } from '../config/app-config';
 import {
@@ -23,6 +23,7 @@ import {
   awardRaidCommendations,
   awardWarCommendations,
   CommendationCounts,
+  compareCommendations,
   countCommendations,
   mergeCommendations,
   previousMonth,
@@ -45,7 +46,9 @@ export interface ClanCommendations extends CommendationPeriods {
 }
 
 /**
- * Commendations of the clan:
+ * Commendations held now by the players of the clans of the Crusade (Crociata Nera, Rossa and
+ * d'Oro). With the backend: the ones it saved when each period closed, for every clan. In demo
+ * mode (no backend, the main clan only) recomputed from the mock data:
  * - war commendations from the history of the last completed month; the one-off war commendations
  *   (`chiefHunter`, `fortress`, `perfectWar`) also from the month in progress, as soon as a war ends;
  * - `legendTop` from the last processed Legend League season (saved by the backend);
@@ -63,6 +66,7 @@ export class CommendationService {
   private readonly useMock = inject(APP_CONFIG).useMockApi;
 
   forClan(now = new Date()): Observable<ClanCommendations> {
+    if (!this.useMock) return this.records.getCurrentCommendations().pipe(map(toClanCommendations));
     const month = previousMonth(now);
     return forkJoin({
       period: this.history.getPeriod(month).pipe(catchError(() => of(null))),
@@ -197,6 +201,21 @@ export class CommendationService {
       catchError(() => of(null)),
     );
   }
+}
+
+/** The commendations of the backend in the shape of the page: absent periods are `undefined`. */
+function toClanCommendations(current: CurrentCommendations): ClanCommendations {
+  return {
+    month: current.month,
+    raidWeekend: current.raidWeekend ?? undefined,
+    cwlSeason: current.cwlSeason ?? undefined,
+    cwlDates: current.cwlDates ?? undefined,
+    donationSeason: current.donationSeason ?? undefined,
+    donationDates: current.donationDates ?? undefined,
+    legendSeason: current.legendSeason ?? undefined,
+    byTag: new Map(current.players.map((p) => [p.tag, [...p.items].sort(compareCommendations)])),
+    warEndsByTag: new Map(current.players.map((p) => [p.tag, p.warEnds])),
+  };
 }
 
 /** First battle day and end of the last war of a CWL season; `undefined` without wars. */

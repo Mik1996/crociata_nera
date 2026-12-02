@@ -3,6 +3,7 @@ import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
+import { APP_CONFIG } from '../../../core/config/app-config';
 import { GAME_ICONS } from '../../../core/game/game-assets';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
@@ -20,7 +21,8 @@ import {
 import { ChartCanvas } from '../../../shared/charts/chart-canvas';
 import { KpiCard } from '../../../shared/components/kpi-card/kpi-card';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
-import { PLAYER_WARS_FILTERS } from '../../../shared/components/table/clan-tables';
+import { crusadeClanNames, playerWarsFilters } from '../../../shared/components/table/clan-tables';
+import { crusadeTagTone, Tag } from '../../../shared/components/tag/tag';
 import { serverTable } from '../../../shared/components/table/server-table';
 import { Table } from '../../../shared/components/table/table';
 
@@ -38,6 +40,7 @@ import { Table } from '../../../shared/components/table/table';
     ChartCanvas,
     KpiCard,
     ResultBadge,
+    Tag,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './player-war-stats.html',
@@ -56,6 +59,7 @@ export class PlayerWarStats {
 
   protected readonly columns = [
     'date',
+    'clan',
     'opponent',
     'result',
     'mapPosition',
@@ -63,7 +67,14 @@ export class PlayerWarStats {
     'stars',
     'averageDestruction',
   ];
-  protected readonly filters = PLAYER_WARS_FILTERS;
+  private readonly config = inject(APP_CONFIG);
+  /** Names of the clans of the Crusade by tag: the wars may be of any of them. */
+  protected readonly clanNames = crusadeClanNames({
+    tag: this.config.clanTag,
+    name: this.config.clanName,
+  });
+  protected readonly filters = playerWarsFilters(this.clanNames);
+  protected readonly clanTone = crusadeTagTone;
   private readonly players = inject(PlayerService);
   /** The player's wars, most recent first, filtered, sorted and paged by the backend. */
   protected readonly wars = serverTable({

@@ -18,7 +18,8 @@ import { Meter } from '../../shared/components/meter/meter';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { memberStatsFilters } from '../../shared/components/table/clan-tables';
+import { crusadeTagTone, Tag } from '../../shared/components/tag/tag';
+import { crusadeClanNames, memberStatsFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
@@ -44,6 +45,7 @@ import { roleKey } from '../../shared/labels';
     TownHallIcon,
     Meter,
     PlayerCell,
+    Tag,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
@@ -54,7 +56,13 @@ export class PlayersPage {
   private readonly players = inject(PlayerService);
   private readonly router = inject(Router);
   private readonly commendationService = inject(CommendationService);
-  protected readonly statsWindow = inject(APP_CONFIG).statsWindow;
+  private readonly config = inject(APP_CONFIG);
+  protected readonly statsWindow = this.config.statsWindow;
+  /** Names of the clans of the Crusade by tag (the clan column and its filter). */
+  protected readonly clanNames = crusadeClanNames({
+    tag: this.config.clanTag,
+    name: this.config.clanName,
+  });
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
 
@@ -77,6 +85,7 @@ export class PlayersPage {
     'townHall',
     'name',
     'role',
+    'clan',
     'warsPlayed',
     'attendance',
     'attacksUsed',
@@ -98,8 +107,11 @@ export class PlayersPage {
 
   /** Filters of the table: the leagues offered are the ones of the members. */
   protected readonly filters = computed(() =>
-    memberStatsFilters(this.members.summary()?.leagues ?? []),
+    memberStatsFilters(this.members.summary()?.leagues ?? [], this.clanNames),
   );
+
+  /** The tag of a clan of the Crusade is in its colours. */
+  protected readonly clanTone = crusadeTagTone;
 
 
   protected open(m: MemberStatsRow): void {

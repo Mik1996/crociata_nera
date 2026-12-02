@@ -4,7 +4,7 @@ import { MessageKey as K } from '@/lib/http/message-key';
 import { listCwlSeasonsQuerySchema } from '@/modules/cwl/cwl.schemas';
 import { listDonationSeasonsQuerySchema } from '@/modules/donations/donations.schemas';
 import { listRaidSeasonsQuerySchema } from '@/modules/raids/raids.schemas';
-import { ClanRecords, PlayerRecord } from '../models/players';
+import { ClanRecords, CurrentCommendations, PlayerRecord } from '../models/players';
 import { CwlSeasonDetail, CwlSeasonSummary, DonationSeason, LatestLegendSeason, RaidSeason } from '../models/seasons';
 import { closeSelectionSchema, excludePlayerSchema, lineupSizeSchema, selectionQuerySchema } from '@/modules/cwl/cwl-selection.schemas';
 import { CwlExclusionResult, CwlSelection, CwlSelectionView } from '../models/selection';
@@ -185,6 +185,18 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     responses: { 200: { description: 'The season, or `null`.', result: LatestLegendSeason.nullable() } },
+  },
+  {
+    method: 'GET',
+    path: '/commendations/current',
+    operationId: 'getCurrentCommendations',
+    tag: 'Players',
+    summary: 'Get the commendations held now',
+    description:
+      "The commendations held now by the players of the clans of the Crusade (Crociata Nera, Rossa and d'Oro): the last completed month, the one-off war medals of the wars ended in it and in the month in progress, the last ended Raid Weekend and Clan War League season of each clan, the game season in progress and the last Legend League season. Read from the awards saved when each period closed.",
+    access: 'clan',
+    rateLimit: ApiName.WARS_READ,
+    responses: { 200: { description: 'The commendations held now.', result: CurrentCommendations } },
   },
   {
     method: 'GET',

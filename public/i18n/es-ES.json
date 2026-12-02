@@ -135,6 +135,7 @@
     "size": "Ordenar por tamaño",
     "result": "Ordenar por resultado",
     "role": "Ordenar por rango",
+    "clan": "Ordenar por clan",
     "wars": "Ordenar por guerras",
     "warsPlayed": "Ordenar por guerras jugadas",
     "attendance": "Ordenar por asistencia",
@@ -288,12 +289,13 @@
     "summaryOnlyTitle": "Detalle de los participantes no disponible"
   },
   "players": {
-    "subtitle": "Miembros del clan y estadísticas de las últimas {{n}} guerras terminadas",
+    "subtitle": "Miembros de Crociata Nera, Rossa y d'Oro y estadísticas de las últimas {{n}} guerras terminadas de su clan",
     "empty": "No se ha encontrado ningún miembro en el clan.",
     "noticeTitle": "Estadísticas individuales todavía no disponibles.",
     "noticeText": "Las estadísticas de cada jugador se acumulan guerra tras guerra: estarán disponibles cuando termine la próxima guerra.",
     "members": "Miembros ({{n}})",
     "role": "Rango",
+    "clan": "Clan",
     "attendance": "Asistencia",
     "averageStars": "Media ★",
     "threeStarRate": "3★ %",
