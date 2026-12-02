@@ -19,7 +19,7 @@ export interface CwlStanding {
   clanLevel: number;
   /** Stars, plus 10 for every war won (the game's rule). */
   stars: number;
-  /** Sum of the destruction of every war. */
+  /** Sum of the destruction of every base in every war (as in the game: up to 100% per base). */
   destruction: number;
   wins: number;
   /** The clan of the site. */

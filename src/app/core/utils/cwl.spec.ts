@@ -51,6 +51,13 @@ describe('buildCwlSeason', () => {
       ['#B', 16, 1], // 4 + 10 (wins on destruction) + 2
       ['#C', 5, 0],
     ]);
+    // Destruction of every base: the war's percentage times its 2 bases.
+    expect(season.standings.map((s) => [s.tag, s.destruction])).toEqual([
+      ['#A', 340],
+      ['#OWN', 300],
+      ['#B', 260],
+      ['#C', 210],
+    ]);
     expect(season.standings.find((s) => s.isOwn)!.tag).toBe(OWN);
     expect(season.standings.map((s) => s.rank)).toEqual([1, 2, 3, 4]);
   });
