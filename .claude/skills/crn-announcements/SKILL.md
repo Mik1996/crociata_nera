@@ -39,7 +39,8 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
 - Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`
   (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the
-  schedule, then publishes it; failed, or missed by over `SCHEDULE_MISSED_AFTER_MS`: a draft with the error.
+  schedule, then publishes it; failed, missed by over `SCHEDULE_MISSED_AFTER_MS`, or set by a user no longer an
+  administrator (roles read at publication): a draft with the error. Times are picked in the device's time zone.
 
 ## Files per concern
 

@@ -1,7 +1,10 @@
+import { isValidObjectId } from 'mongoose';
+import { UserRole } from '@/lib/auth/user-role';
 import { ApiError, throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
 import { AnnouncementModel, AnnouncementState } from './announcement.model';
 import { AnnouncementLanguage } from './announcement-texts';
+import { UserModel } from '@/modules/auth/user.model';
 import { AnnouncementView, findDraft, publishAnnouncement, viewOf } from './announcements.service';
 
 /**
@@ -45,13 +48,15 @@ export async function scheduleAnnouncement(
 
 /**
  * Publishes the drafts whose time has come, oldest first. Each is taken off the schedule before it
- * goes out, so it is tried once (two timers never publish it twice). Returns the ids published.
+ * goes out, so it is tried once (two timers never publish it twice); one whose time was set by a user
+ * no longer an administrator stays a draft, with the error. Returns the ids published.
  */
 export async function publishDueAnnouncements(now = new Date()): Promise<string[]> {
   const published: string[] = [];
   for (;;) {
     const doc = await AnnouncementModel.findOneAndUpdate(
-      { state: AnnouncementState.DRAFT, 'schedule.at': { $lte: now } },
+      // `schedule` an object: the query matches the partial index of the drafts due.
+      { state: AnnouncementState.DRAFT, schedule: { $type: 'object' }, 'schedule.at': { $lte: now } },
       { $set: { schedule: null } },
       { sort: { 'schedule.at': 1 }, returnDocument: 'before' },
     );
@@ -60,6 +65,12 @@ export async function publishDueAnnouncements(now = new Date()): Promise<string[
     if (now.getTime() - at.getTime() > SCHEDULE_MISSED_AFTER_MS) {
       await failed(doc._id, `scheduled publication missed (due ${at.toISOString()}, the server was not running)`);
       console.warn(`[announcements] ${doc.key} not published: its time (${at.toISOString()}) passed long ago`);
+      continue;
+    }
+    if (!(await isAdministrator(by))) {
+      // Whoever set the time is no longer an administrator: the draft waits for one who is.
+      await failed(doc._id, 'scheduled publication cancelled: who set its time is no longer an administrator');
+      console.warn(`[announcements] ${doc.key} not published: user ${by} is no longer an administrator`);
       continue;
     }
     try {
@@ -73,6 +84,11 @@ export async function publishDueAnnouncements(now = new Date()): Promise<string[
       console.warn(`[announcements] ${doc.key} not published at its time: ${(error as Error).message}`);
     }
   }
+}
+
+/** The user (id) still exists and is an administrator: the roles read now, as the routes do. */
+async function isAdministrator(userId: string): Promise<boolean> {
+  return isValidObjectId(userId) && !!(await UserModel.exists({ _id: userId, roles: UserRole.ADMIN }));
 }
 
 async function failed(id: unknown, message: string): Promise<void> {

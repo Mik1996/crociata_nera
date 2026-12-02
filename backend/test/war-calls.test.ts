@@ -394,4 +394,19 @@ describe('scheduled publication', () => {
     expect(late).toMatchObject({ state: 'draft', schedule: null });
     expect(late!.error).toContain('missed');
   });
+
+  it('does not publish a draft whose time was set by a user no longer an administrator', async () => {
+    const telegram = mockTelegramApi();
+    await announcementsChannel();
+    const admin = await adminToken();
+    const at = inAnHour();
+    const due = (await warCall(admin, { scheduledAt: at })).body.result;
+    await UserModel.updateMany({}, { $set: { roles: [UserRole.USER] } });
+
+    expect(await publishDueAnnouncements(new Date(Date.parse(at) + 1000))).toEqual([]);
+    expect(telegram.of('sendPhoto')).toHaveLength(0);
+    const kept = await AnnouncementModel.findById(due.id).lean();
+    expect(kept).toMatchObject({ state: 'draft', schedule: null });
+    expect(kept!.error).toContain('no longer an administrator');
+  });
 });
