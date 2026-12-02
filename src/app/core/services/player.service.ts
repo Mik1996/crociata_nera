@@ -39,6 +39,16 @@ export class PlayerService {
     );
   }
 
+  /**
+   * Every member of the clans of the Crusade with their war statistics, as computed by the backend
+   * (each over the last wars of their own clan).
+   */
+  getCrusadeMembersStats(): Observable<MemberStatsRow[]> {
+    return this.api
+      .getMemberStatsTable({ filters: {}, pageIndex: 0, pageSize: 0, sort: { active: '', direction: '' } })
+      .pipe(map((page) => page.items));
+  }
+
   /** A page of the members with their war statistics (filtered, sorted and paged by the backend). */
   getMembersStatsTable(
     query: TableQuery,
@@ -56,8 +66,11 @@ export class PlayerService {
     return this.api.getPlayer(tag);
   }
 
-  /** Stats of a single member; `null` if the tag does not belong to the clan. */
+  /**
+   * Stats of a member of the clans of the Crusade over the last wars of their own clan; `null` if
+   * the player is in none of them.
+   */
   getPlayerStats(tag: string): Observable<PlayerStats | null> {
-    return this.getMembersStats().pipe(map((stats) => stats.find((s) => s.tag === tag) ?? null));
+    return this.api.getPlayerStats(tag);
   }
 }

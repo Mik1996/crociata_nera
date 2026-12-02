@@ -110,6 +110,22 @@
             <td mat-cell *matCellDef="let m">{{ roleKey(m.role) | translate }}</td>
           </ng-container>
 
+          <ng-container matColumnDef="clan">
+            <th
+              mat-header-cell
+              *matHeaderCellDef
+              mat-sort-header
+              [sortActionDescription]="'sort.clan' | translate"
+            >
+              {{ 'players.clan' | translate }}
+            </th>
+            <td mat-cell *matCellDef="let m">
+              <crn-tag [tone]="clanTone(m.clanTag)" appearance="solid">
+                {{ clanNames.get(m.clanTag) ?? m.clanTag }}
+              </crn-tag>
+            </td>
+          </ng-container>
+
           <ng-container matColumnDef="townHall">
             <th
               mat-header-cell

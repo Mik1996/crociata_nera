@@ -38,37 +38,19 @@ export interface WarHistorySummary {
 /** A member with their war statistics (`GET /players`). */
 export interface MemberStatsRow extends Omit<PlayerStats, 'history' | 'league'> {
   role: ClanRole;
+  /** The clan of the Crusade the player is in (Crociata Nera, Rossa or d'Oro). */
+  clanTag: string;
   /** `null` when unranked. */
   league: MemberLeague | null;
 }
 
-/** Averages over the matching members, for the footer. */
-export type MemberStatsAverages = Pick<
-  MemberStatsRow,
-  | 'townHall'
-  | 'warsPlayed'
-  | 'attendance'
-  | 'attacksUsed'
-  | 'attacksAvailable'
-  | 'totalStars'
-  | 'averageStars'
-  | 'threeStarRate'
-  | 'averageDestruction'
-  | 'defenses'
-  | 'averageStarsConceded'
-  | 'threeStarsConcededRate'
-  | 'averageDestructionConceded'
->;
-
 export interface MemberStatsSummary {
-  /** Members of the clan (all, not only the matching ones). */
+  /** Members of the clans of the Crusade (all, not only the matching ones). */
   members: number;
-  /** Wars looked at (`0`: no war with players saved yet). */
+  /** Wars of the main clan looked at (`0`: no war with players saved yet). */
   warsTotal: number;
   /** Leagues of the members, highest first. */
   leagues: { id: number; name: string }[];
-  /** `null` when no member matches. */
-  averages: MemberStatsAverages | null;
 }
 
 /** About every player of a war (`GET /wars/{id}/participants`). */

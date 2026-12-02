@@ -3,13 +3,24 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import { APP_CONFIG } from '../config/app-config';
 import { cacheFor } from '../http/http-cache';
-import { BaseResult, PlayerRecord } from './backend-api.types';
+import { BaseResult, CurrentCommendations, PlayerRecord } from './backend-api.types';
 
 /** Players saved by the backend, with the commendations they earned (frozen when awarded). */
 @Injectable({ providedIn: 'root' })
 export class PlayerRecordsService {
   private readonly http = inject(HttpClient);
-  private readonly url = `${inject(APP_CONFIG).backendBaseUrl}/players`;
+  private readonly baseUrl = inject(APP_CONFIG).backendBaseUrl;
+  private readonly url = `${this.baseUrl}/players`;
+  private readonly currentCommendationsUrl = `${this.baseUrl}/commendations/current`;
+
+  /** The commendations held now by the players of the clans of the Crusade. */
+  getCurrentCommendations(): Observable<CurrentCommendations> {
+    return this.http
+      .get<BaseResult<CurrentCommendations>>(this.currentCommendationsUrl, {
+        context: cacheFor({ minutes: 5 }),
+      })
+      .pipe(map((response) => response.result!));
+  }
 
   /** `null` when the player was never saved (no commendation yet and never seen in the clan). */
   getPlayer(tag: string): Observable<PlayerRecord | null> {

@@ -12,6 +12,7 @@ import {
   HistoryPeriod,
   MemberStatsRow,
   MemberStatsSummary,
+  PlayerStats,
   Membership,
   MonthSummary,
   ParticipantsSummary,
@@ -39,8 +40,10 @@ import { ParticipantRow } from '../utils/war-stats';
  * The implementation is chosen based on `AppConfig.useMockApi` (see `provideCocApi`).
  */
 export abstract class CocApiService {
+  // `clanTag`: a clan of the Crusade (Crociata Nera, Rossa or d'Oro); left out, the main clan.
+
   /** Clan and member information. */
-  abstract getClan(): Observable<Clan>;
+  abstract getClan(clanTag?: string): Observable<Clan>;
 
   /**
    * Public data of the welcome page, the "Join us" page and the header: the clans of the Crusade
@@ -55,31 +58,31 @@ export abstract class CocApiService {
   abstract getClanRecords(): Observable<ClanRecords>;
 
   /** War in progress or in preparation; `null` if the clan is not at war. */
-  abstract getCurrentWar(): Observable<War | null>;
+  abstract getCurrentWar(clanTag?: string): Observable<War | null>;
 
   /** Ended wars with participant details, most recent first. */
-  abstract getWarHistory(): Observable<War[]>;
+  abstract getWarHistory(clanTag?: string): Observable<War[]>;
 
   /** A single war (current or past) by id; `null` if not found. */
-  abstract getWar(id: string): Observable<War | null>;
+  abstract getWar(id: string, clanTag?: string): Observable<War | null>;
 
-  /** Months available in the monthly history, most recent first. */
+  /** Months available in the monthly history (wars of every clan of the Crusade), most recent first. */
   abstract getHistoryMonths(): Observable<MonthSummary[]>;
 
   /**
-   * History of a period: a month (`YYYY-MM`) or `'all'` for all months.
+   * History of a period (wars of every clan of the Crusade): a month (`YYYY-MM`) or `'all'` for all months.
    * Returns `null` if no wars were recorded in the month.
    */
   abstract getHistoryPeriod(period: string): Observable<HistoryPeriod | null>;
 
   /** Saved Clan War League seasons, most recent first. */
-  abstract getCwlSeasons(): Observable<CwlSeasonSummary[]>;
+  abstract getCwlSeasons(clanTag?: string): Observable<CwlSeasonSummary[]>;
 
   /** A Clan War League season (`YYYY-MM`); `null` if it was not recorded. */
-  abstract getCwlSeason(season: string): Observable<CwlSeason | null>;
+  abstract getCwlSeason(season: string, clanTag?: string): Observable<CwlSeason | null>;
 
   /** Raid Weekends of the Clan Capital, most recent first (`limit`: how many, default about 2 months). */
-  abstract getRaidSeasons(limit?: number): Observable<RaidSeason[]>;
+  abstract getRaidSeasons(limit?: number, clanTag?: string): Observable<RaidSeason[]>;
 
   /**
    * Game seasons with the troops donated by each player (counted by the backend, which keeps
@@ -101,12 +104,14 @@ export abstract class CocApiService {
   /** Ended wars, with the record of every war. */
   abstract getWarHistoryTable(
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<WarHistoryRow, WarHistorySummary>>;
 
   /** The clan's players in a war (current or past) and their attacks. */
   abstract getWarParticipantsTable(
     warId: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<ParticipantRow, ParticipantsSummary>>;
 
   /** Members with their war statistics over the last wars. */
@@ -114,20 +119,26 @@ export abstract class CocApiService {
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>>;
 
-  /** A player's performance in each of the last wars. */
+  /**
+   * War statistics of a member of the clans of the Crusade over the last wars of their own clan;
+   * `null` when the player is in none of the clans.
+   */
+  abstract getPlayerStats(tag: string): Observable<PlayerStats | null>;
+
+  /** A player's performance in each of the last wars of their clan. */
   abstract getPlayerWarsTable(
     tag: string,
     query: TableQuery,
   ): Observable<TablePage<WarPerformance>>;
 
-  /** Ranking of the players of a period (`YYYY-MM` or `all`). */
+  /** Ranking of the players of the clans of the Crusade in a period (`YYYY-MM` or `all`). */
   abstract getRankingTable(
     period: string,
     options: RankingOptions,
     query: TableQuery,
   ): Observable<TablePage<RankingRow>>;
 
-  /** Wars of a period (`YYYY-MM` or `all`). */
+  /** Wars of the clans of the Crusade in a period (`YYYY-MM` or `all`). */
   abstract getPeriodWarsTable(
     period: string,
     query: TableQuery,
@@ -137,11 +148,13 @@ export abstract class CocApiService {
   abstract getCwlPlayersTable(
     season: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<CwlPlayerRow>>;
 
   /** Members who attacked in a Raid Weekend (`weekend`: its id, the start instant). */
   abstract getRaidMembersTable(
     weekend: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<RaidMemberRow, RaidMembersSummary>>;
 }

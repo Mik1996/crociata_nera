@@ -1,0 +1,55 @@
+<section [attr.aria-labelledby]="'trend-' + clan().order">
+  <h2 [id]="'trend-' + clan().order" class="trend-title">
+    {{ 'dashboard.trend' | translate: { n: trend().length } }}
+  </h2>
+  <crn-load-state
+    [loading]="history.isLoading()"
+    [error]="history.error()"
+    [empty]="trend().length === 0"
+    emptyIcon="insights"
+    [emptyMessage]="'dashboard.trendEmpty' | translate"
+    (retry)="history.reload()"
+  >
+    <div class="cn-grid-2">
+      <section class="cn-card cn-section wide-chart" [attr.aria-label]="'dashboard.starsChart' | translate">
+        <h3>{{ 'dashboard.starsChart' | translate }}</h3>
+        <div class="cn-chart">
+          <canvas
+            crnChart
+            type="line"
+            [data]="starsData()"
+            [options]="starsOptions()"
+            role="img"
+            [attr.aria-label]="'dashboard.starsChartLabel' | translate"
+          ></canvas>
+        </div>
+      </section>
+      <section class="cn-card cn-section" [attr.aria-label]="'dashboard.participationChart' | translate">
+        <h3>{{ 'dashboard.participationChart' | translate }}</h3>
+        <div class="cn-chart">
+          <canvas
+            crnChart
+            type="bar"
+            [data]="participationData()"
+            [options]="participationOptions()"
+            role="img"
+            [attr.aria-label]="'dashboard.participationChartLabel' | translate"
+          ></canvas>
+        </div>
+      </section>
+      <section class="cn-card cn-section" [attr.aria-label]="'dashboard.destructionChart' | translate">
+        <h3>{{ 'dashboard.destructionChart' | translate }}</h3>
+        <div class="cn-chart">
+          <canvas
+            crnChart
+            type="line"
+            [data]="destructionData()"
+            [options]="destructionOptions()"
+            role="img"
+            [attr.aria-label]="'dashboard.destructionChartLabel' | translate"
+          ></canvas>
+        </div>
+      </section>
+    </div>
+  </crn-load-state>
+</section>

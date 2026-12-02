@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { apiHandler } from '@/lib/http/api-handler';
 import { ApiName } from '@/lib/http/api-name';
 import { preflight } from '@/lib/http/cors';
+import { requestedClan } from '@/lib/coc/crusade-clans';
 import { parseTableQuery } from '@/lib/table/table-query';
 import { validate } from '@/lib/validation/parse';
 import { listRaidMembers, RAID_MEMBERS_TABLE } from '@/modules/raids/raid-members.table';
@@ -14,7 +15,7 @@ export const GET = apiHandler<{ startTime: string }, unknown, true>(
       z.object({ startTime: z.string().transform(decodeURIComponent).pipe(z.iso.datetime({ offset: true })) }),
       params,
     );
-    return { result: await listRaidMembers(new Date(startTime), parseTableQuery(request, RAID_MEMBERS_TABLE)) };
+    return { result: await listRaidMembers(new Date(startTime), parseTableQuery(request, RAID_MEMBERS_TABLE), requestedClan(request)) };
   },
 );
 

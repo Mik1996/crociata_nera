@@ -4,11 +4,11 @@ import { MessageKey as K } from '@/lib/http/message-key';
 import { listCwlSeasonsQuerySchema } from '@/modules/cwl/cwl.schemas';
 import { listDonationSeasonsQuerySchema } from '@/modules/donations/donations.schemas';
 import { listRaidSeasonsQuerySchema } from '@/modules/raids/raids.schemas';
-import { ClanRecords, PlayerRecord } from '../models/players';
+import { ClanRecords, CurrentCommendations, PlayerRecord } from '../models/players';
 import { CwlSeasonDetail, CwlSeasonSummary, DonationSeason, LatestLegendSeason, RaidSeason } from '../models/seasons';
 import { closeSelectionSchema, excludePlayerSchema, lineupSizeSchema, selectionQuerySchema } from '@/modules/cwl/cwl-selection.schemas';
 import { CwlExclusionResult, CwlSelection, CwlSelectionView } from '../models/selection';
-import { ApiOperation, requestPart } from '../operation';
+import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 const seasonPath = requestPart(z.object({ season: z.string() }), {
   season: { description: 'Season of the selection, `YYYY-MM`.', example: '2026-12' },
@@ -126,10 +126,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     operationId: 'listCwlSeasons',
     tag: 'CWL',
     summary: 'List Clan War League seasons',
-    description: 'Saved Clan War League seasons, most recent first.',
+    description: 'Saved Clan War League seasons of a clan of the Crusade (Crociata Nera by default), most recent first.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listCwlSeasonsQuerySchema, { limit: 'Most seasons returned, 1–36 (default 12).' }),
+    query: withClanQuery(requestPart(listCwlSeasonsQuerySchema, { limit: 'Most seasons returned, 1–36 (default 12).' })),
     responses: { 200: { description: 'Saved seasons.', result: z.array(CwlSeasonSummary) } },
   },
   {
@@ -139,9 +139,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get a Clan War League season',
     description:
-      'The group (8 clans, 7 rounds) and every war of a season, in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
+      'The group (8 clans, 7 rounds) and every war of a season of a clan of the Crusade (Crociata Nera by default), in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
+    query: withClanQuery(),
     params: requestPart(z.object({ season: z.string() }), {
       season: { description: 'Season, `YYYY-MM`.', example: '2026-11' },
     }),
@@ -155,10 +156,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'Raids',
     summary: 'List Raid Weekends',
     description:
-      'Saved Raid Weekends, most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
+      'Saved Raid Weekends of a clan of the Crusade (Crociata Nera by default), most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listRaidSeasonsQuerySchema, { limit: 'Most weekends returned, 1–52 (default 10).' }),
+    query: withClanQuery(requestPart(listRaidSeasonsQuerySchema, { limit: 'Most weekends returned, 1–52 (default 10).' })),
     responses: { 200: { description: 'Saved weekends.', result: z.array(RaidSeason) } },
   },
   {
@@ -185,6 +186,18 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     responses: { 200: { description: 'The season, or `null`.', result: LatestLegendSeason.nullable() } },
+  },
+  {
+    method: 'GET',
+    path: '/commendations/current',
+    operationId: 'getCurrentCommendations',
+    tag: 'Players',
+    summary: 'Get the commendations held now',
+    description:
+      "The commendations held now by the players of the clans of the Crusade (Crociata Nera, Rossa and d'Oro): the last completed month, the one-off war medals of the wars ended in it and in the month in progress, the last ended Raid Weekend and Clan War League season of each clan, the game season in progress and the last Legend League season. Read from the awards saved when each period closed.",
+    access: 'clan',
+    rateLimit: ApiName.WARS_READ,
+    responses: { 200: { description: 'The commendations held now.', result: CurrentCommendations } },
   },
   {
     method: 'GET',

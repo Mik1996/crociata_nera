@@ -96,4 +96,40 @@ describe('CommendationService history', () => {
     http.expectOne('/api/v1/players/%23NEW').flush({ result: null, messages: [], status: { code: 404 } }, { status: 404, statusText: 'Not Found' });
     expect(await none).toEqual([]);
   });
+
+  it('with the backend, shows the medals held now by the players of every clan of the Crusade', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideCocApiTest({ useMockApi: false })],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const service = TestBed.inject(CommendationService);
+
+    const medals = firstValueFrom(service.forPlayer('#ROSSA1'));
+    http.expectOne('/api/v1/commendations/current').flush({
+      result: {
+        month: '2026-10',
+        raidWeekend: { startTime: '2026-11-13T07:00:00.000Z', endTime: '2026-11-16T07:00:00.000Z' },
+        cwlSeason: null,
+        cwlDates: null,
+        donationSeason: '2026-11',
+        donationDates: null,
+        legendSeason: null,
+        players: [
+          {
+            tag: '#ROSSA1',
+            items: [{ type: 'chiefHunter', tier: null }, { type: 'champion', tier: 'silver' }],
+            warEnds: { chiefHunter: '2026-11-12T10:00:00.000Z' },
+          },
+        ],
+      },
+      messages: [],
+      status: { code: 200 },
+    });
+    const result = await medals;
+    expect(result.items).toHaveLength(2);
+    expect(result.items).toContainEqual({ type: 'champion', tier: 'silver' });
+    expect(result.warEnds).toEqual({ chiefHunter: '2026-11-12T10:00:00.000Z' });
+    expect(result).toMatchObject({ month: '2026-10', donationSeason: '2026-11', cwlSeason: undefined });
+    http.verify();
+  });
 });

@@ -2,6 +2,7 @@ import { townHallImage } from '../../core/game/units';
 import { formatLocalNumber } from '../../core/i18n/locale-pipes';
 import { Attack, War, WarParticipant } from '../../core/models';
 import { warResult } from '../../core/utils/war-stats';
+import { fileNamePart } from '../../shared/pdf/file-name';
 import { PdfCellValue, PdfColumn, TablePdf } from '../../shared/pdf/table-pdf';
 
 /** What the war report needs from the page: translations, locale and the day of the war. */
@@ -51,7 +52,7 @@ export function warReportPdf(war: War, ctx: WarReportPdfContext): TablePdf<WarPa
       : { text: '—', emphasis: 'muted' as const };
 
   return {
-    fileName: `crociata-nera-war-${war.endTime.slice(0, 10)}`,
+    fileName: `${fileNamePart(war.clan.name)}-war-${war.endTime.slice(0, 10)}`,
     title: ctx.t('warDetail.pdf.title'),
     subtitle: `${ctx.t('warDetail.versus', { name: war.opponent.name })} · ${ctx.t('common.sizeVs', { n: war.teamSize })} · ${ctx.dayLabel}`,
     facts: [

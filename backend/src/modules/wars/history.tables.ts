@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
-import { crusadeMemberTags } from '@/modules/access/clan-access.service';
+import { crusadeClanTags, crusadeMemberTags } from '@/modules/access/clan-access.service';
 import { getPeriod, HistoryPlayerStats, HistoryWar } from './history.service';
 import { WAR_RESULTS } from './war-history.table';
 
 /**
  * Tables of the Statistics page: the ranking of the players of a period
- * (`GET /history/{period}/ranking`) and its wars (`GET /history/{period}/wars`).
+ * (`GET /history/{period}/ranking`) and its wars (`GET /history/{period}/wars`), over the wars of
+ * every clan of the Crusade.
  */
 
 /** Ranking row: the player's stats, the position in the whole ranking and current membership. */
@@ -24,6 +25,12 @@ export const RANKING_TABLE = defineTable<RankingRow>(
     rank: { label: 'position in the ranking', sort: true },
     townHall: { label: 'town hall level', filter: 'number', sort: true },
     name: { label: "the player's name or tag", filter: 'text', value: (r) => [r.name, r.tag], sort: (r) => r.name },
+    clan: {
+      label: "the tag of the clan of the player's most recent war of the period",
+      filter: 'select',
+      value: (r) => r.clanTag,
+      sort: (r) => crusadeClanTags().indexOf(r.clanTag),
+    },
     wars: { label: 'wars played', filter: 'number', sort: true },
     attacksUsed: { label: 'attacks used', filter: 'number', sort: true },
     stars: { label: 'stars', filter: 'number', sort: true },
@@ -53,6 +60,12 @@ export const rankingOptionsSchema = z.object({
 export const PERIOD_WARS_TABLE = defineTable<PeriodWarRow>(
   {
     date: { label: 'the end of the war', filter: 'date', value: (w) => w.endTime, sort: (w) => w.endTime },
+    clan: {
+      label: 'the tag of the clan of the Crusade that played the war',
+      filter: 'select',
+      value: (w) => w.clanTag,
+      sort: (w) => crusadeClanTags().indexOf(w.clanTag),
+    },
     opponent: { label: "the opponent's name or tag", filter: 'text', value: (w) => [w.opponent, w.opponentTag], sort: (w) => w.opponent },
     size: { label: 'players per side', filter: 'number', value: (w) => w.teamSize, sort: (w) => w.teamSize },
     result: { label: 'the result', filter: 'select', options: WAR_RESULTS, sort: true },
@@ -80,7 +93,7 @@ export async function listRanking(
   options: { minWars: number; currentMembersOnly: boolean },
   query: TableQuery,
 ): Promise<TablePage<RankingRow>> {
-  const [{ players }, members] = await Promise.all([getPeriod(period), memberTags()]);
+  const [{ players }, members] = await Promise.all([getPeriod(period, crusadeClanTags()), memberTags()]);
   const isMember = (tag: string) => !members || members.has(tag.toUpperCase());
   const rows = players
     .filter((p) => p.wars >= options.minWars)
@@ -91,7 +104,7 @@ export async function listRanking(
 
 /** `GET /history/{period}/wars`: a page of the wars of a period. */
 export async function listPeriodWars(period: string, query: TableQuery): Promise<TablePage<PeriodWarRow>> {
-  const { wars } = await getPeriod(period);
+  const { wars } = await getPeriod(period, crusadeClanTags());
   const rows = wars.map(({ players: _players, ...war }) => war);
   return queryTable(rows, PERIOD_WARS_TABLE, query);
 }

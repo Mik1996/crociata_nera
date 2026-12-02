@@ -1,0 +1,12 @@
+@use 'variables' as *;
+
+// Centred above the content of the page, like the filters (`.cn-filters`).
+:host {
+  display: flex;
+  justify-content: center;
+  margin-bottom: $space-l;
+}
+
+crn-segmented-control {
+  width: min(100%, 32rem);
+}

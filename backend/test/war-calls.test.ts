@@ -254,7 +254,7 @@ describe('"I\'m in / I\'m out" buttons', () => {
           { text: '✅ Ci sono', callback_data: `rsvp:${id}:yes` },
           { text: '❌ Non ci sono', callback_data: `rsvp:${id}:no` },
         ],
-        [{ text: '🌐 Apri sul sito', url: 'https://crociatanera.it/wars' }],
+        [{ text: '🌐 Apri sul sito', url: 'https://crociatanera.it/wars?clan=black' }],
       ],
     });
   });
@@ -306,7 +306,7 @@ describe('"I\'m in / I\'m out" buttons', () => {
     const off = await call(putRsvp, { method: 'PUT', token: admin, params: { id }, body: { enabled: false } });
     expect(off.status).toBe(200);
     expect(off.body.messages[0]!.key).toBe('SUCCESS.RSVP_BUTTONS_REMOVED');
-    expect(keyboard(telegram.of('editMessageReplyMarkup')[0]!.params).inline_keyboard).toEqual([[{ text: '🌐 Apri sul sito', url: 'https://crociatanera.it/wars' }]]);
+    expect(keyboard(telegram.of('editMessageReplyMarkup')[0]!.params).inline_keyboard).toEqual([[{ text: '🌐 Apri sul sito', url: 'https://crociatanera.it/wars?clan=black' }]]);
 
     const on = await call(putRsvp, { method: 'PUT', token: admin, params: { id }, body: { enabled: true } });
     expect(on.body.result.rsvp).toMatchObject({ buttons: true, answers: [expect.objectContaining({ name: 'Ada' })] });

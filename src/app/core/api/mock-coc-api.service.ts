@@ -1,16 +1,18 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, Observable, of } from 'rxjs';
 import {
+  crusadeClanNames,
   CWL_PLAYER_FILTERS,
   memberStatsFilters,
   memberStatsSortKey,
   participantFilters,
   participantSortKey,
-  PERIOD_WARS_FILTERS,
+  periodWarsFilters,
   periodWarsSortKey,
-  PLAYER_WARS_FILTERS,
+  playerWarsFilters,
+  rankingFilters,
+  rankingSortKey,
   RAID_MEMBER_FILTERS,
-  RANKING_FILTERS,
   WAR_HISTORY_FILTERS,
 } from '../../shared/components/table/clan-tables';
 import { TableQuery } from '../../shared/components/table/table-filters';
@@ -35,9 +37,9 @@ import {
   HistoryPeriod,
   HistoryWar,
   Membership,
-  MemberStatsAverages,
   MemberStatsRow,
   MemberStatsSummary,
+  PlayerStats,
   MonthSummary,
   ParticipantsSummary,
   PeriodWarRow,
@@ -65,40 +67,104 @@ import { CocApiService } from './coc-api';
 import { mapPlayerProfile } from './coc-api.mappers';
 import { CocCapitalRaidSeason, CocCwlSeasonRecord } from './coc-api.types';
 
-/** Mock implementation: locally generated data with simulated latency. */
+/** Data of one clan of the Crusade in the demo, generated at its first read. */
+interface MockClanData {
+  dataset: MockDataset;
+  cwl?: CocCwlSeasonRecord[];
+  raids?: CocCapitalRaidSeason[];
+}
+
+/**
+ * Wars and members generated so far, by clan and minute: generating them is the slow part of the
+ * demo (and of the tests, which create a new service each time). The data depends on the clock (the
+ * wars are placed around "now"), hence the minute in the key; it is never changed once generated
+ * (`respond` hands out copies).
+ */
+const GENERATED = new Map<string, MockDataset>();
+
+function generatedData(options: Parameters<typeof generateMockData>[0]): MockDataset {
+  const now = new Date();
+  const key = `${options.clanTag}|${options.clanName}|${options.seed ?? ''}|${Math.floor(now.getTime() / 60_000)}`;
+  let dataset = GENERATED.get(key);
+  if (!dataset) {
+    if (GENERATED.size > 12) GENERATED.clear();
+    dataset = generateMockData({ ...options, now });
+    GENERATED.set(key, dataset);
+  }
+  return dataset;
+}
+
+/** Seeds of the demo data of the sister clans (Crociata Nera keeps the generators' defaults). */
+const SISTER_SEEDS: Record<SisterClan['order'], number> = { red: 7, gold: 13 };
+
+/**
+ * Mock implementation: locally generated data with simulated latency. Every clan of the Crusade
+ * has its own wars, CWL seasons and Raid Weekends (`clanTag` left out: the main clan).
+ */
 @Injectable()
 export class MockCocApiService extends CocApiService {
   private readonly config = inject(APP_CONFIG);
-  private dataset?: MockDataset;
+  private readonly clans = new Map<string, MockClanData>();
 
-  private cwl?: CocCwlSeasonRecord[];
-  private raids?: CocCapitalRaidSeason[];
   private donations?: DonationSeason[];
 
-  private get data(): MockDataset {
-    this.dataset ??= generateMockData({
-      clanTag: this.config.clanTag,
-      clanName: this.config.clanName,
-    });
-    return this.dataset;
+  /** Names of the clans of the Crusade by tag (the clan filters). */
+  private get clanNames(): Map<string, string> {
+    return crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
   }
 
-  /** CWL seasons in the backend format, built from the mock clan members. */
-  private get cwlSeasons(): CocCwlSeasonRecord[] {
-    const { clan } = this.data;
-    this.cwl ??= generateMockCwlSeasons({
+  /** The demo data of a clan of the Crusade (the main one when `clanTag` is left out or unknown). */
+  private clanData(clanTag?: string): MockClanData {
+    const sister = SISTER_CLANS.find((c) => c.tag === clanTag);
+    const tag = sister?.tag ?? this.config.clanTag;
+    let data = this.clans.get(tag);
+    if (!data) {
+      const dataset = generatedData({
+        clanTag: tag,
+        clanName: sister?.name ?? this.config.clanName,
+        ...(sister ? { seed: SISTER_SEEDS[sister.order], pastWars: sister.order === 'red' ? 40 : 30 } : {}),
+      });
+      data = { dataset: sister ? { ...dataset, clan: this.sisterClan(sister, dataset.clan) } : dataset };
+      this.clans.set(tag, data);
+    }
+    return data;
+  }
+
+  /** The main clan's data (players, donations, legends: the demo keeps them in one clan). */
+  private get data(): MockDataset {
+    return this.clanData().dataset;
+  }
+
+  /** The wars of a clan of the Crusade. */
+  private warsOf(clanTag?: string): War[] {
+    return this.clanData(clanTag).dataset.wars;
+  }
+
+  /** CWL seasons in the backend format, built from the members of the clan. */
+  private cwlSeasons(clanTag?: string): CocCwlSeasonRecord[] {
+    const data = this.clanData(clanTag);
+    const { clan } = data.dataset;
+    const sister = SISTER_CLANS.find((c) => c.tag === clan.tag);
+    data.cwl ??= generateMockCwlSeasons({
       clanTag: clan.tag,
       clanName: clan.name,
       members: clan.members,
       now: new Date(),
+      ...(sister ? { seed: SISTER_SEEDS[sister.order] } : {}),
     });
-    return this.cwl;
+    return data.cwl;
   }
 
   /** Raid Weekends in the API format. */
-  private get raidSeasons(): CocCapitalRaidSeason[] {
-    this.raids ??= generateMockRaidSeasons({ members: this.data.clan.members, now: new Date() });
-    return this.raids;
+  private raidSeasons(clanTag?: string): CocCapitalRaidSeason[] {
+    const data = this.clanData(clanTag);
+    const sister = SISTER_CLANS.find((c) => c.tag === data.dataset.clan.tag);
+    data.raids ??= generateMockRaidSeasons({
+      members: data.dataset.clan.members,
+      now: new Date(),
+      ...(sister ? { seed: SISTER_SEEDS[sister.order] } : {}),
+    });
+    return data.raids;
   }
 
   /** Game seasons with the donations, in the backend format. */
@@ -115,8 +181,8 @@ export class MockCocApiService extends CocApiService {
     return of(structuredClone(value)).pipe(delay(this.config.mockLatencyMs));
   }
 
-  getClan(): Observable<Clan> {
-    return this.respond(this.data.clan);
+  getClan(clanTag?: string): Observable<Clan> {
+    return this.respond(this.clanData(clanTag).dataset.clan);
   }
 
   /** The clan, its sister clans (built from it: smaller, younger) and its rankings, as the welcome page sees them. */
@@ -128,7 +194,7 @@ export class MockCocApiService extends CocApiService {
     });
     return this.respond({
       clan: publicView(this.data.clan),
-      sisters: SISTER_CLANS.map((sister) => publicView(this.sisterClan(sister))),
+      sisters: SISTER_CLANS.map((sister) => publicView(this.clanData(sister.tag).dataset.clan)),
       // In the top 200 of its country, not worldwide.
       ranks: { local: 27, global: null },
     });
@@ -139,10 +205,10 @@ export class MockCocApiService extends CocApiService {
     return this.respond([]);
   }
 
-  private sisterClan(sister: SisterClan): Clan {
+  /** A sister clan as the demo shows it: its generated clan, smaller and younger than the main one. */
+  private sisterClan(sister: SisterClan, clan: Clan): Clan {
     const tag = sister.tag;
     const red = sister.order === 'red';
-    const clan = this.data.clan;
     return {
       ...clan,
       tag,
@@ -174,25 +240,49 @@ export class MockCocApiService extends CocApiService {
     });
   }
 
-  getCurrentWar(): Observable<War | null> {
-    return this.respond(this.data.wars.find((w) => w.state !== 'ended') ?? null);
+  getCurrentWar(clanTag?: string): Observable<War | null> {
+    return this.respond(this.warsOf(clanTag).find((w) => w.state !== 'ended') ?? null);
   }
 
-  getWarHistory(): Observable<War[]> {
-    return this.respond(this.data.wars.filter((w) => w.state === 'ended'));
+  getWarHistory(clanTag?: string): Observable<War[]> {
+    return this.respond(this.warsOf(clanTag).filter((w) => w.state === 'ended'));
   }
 
-  getWar(id: string): Observable<War | null> {
-    return this.respond(this.data.wars.find((w) => w.id === id) ?? null);
+  getWar(id: string, clanTag?: string): Observable<War | null> {
+    return this.respond(this.warsOf(clanTag).find((w) => w.id === id) ?? null);
+  }
+
+  private crusadeWarList?: War[];
+  private historyList?: HistoryWar[];
+
+  /** The wars of every clan of the Crusade, most recent first (the Statistics page). */
+  private get crusadeWars(): War[] {
+    this.crusadeWarList ??= [this.config.clanTag, ...SISTER_CLANS.map((c) => c.tag)]
+      .flatMap((tag) => this.warsOf(tag))
+      .sort((a, b) => b.endTime.localeCompare(a.endTime));
+    return this.crusadeWarList;
   }
 
   /** Like the backend: only ended wars with details enter the monthly history. */
   private get history(): HistoryWar[] {
-    return this.data.wars.map(toHistoryWar).filter((w): w is HistoryWar => w !== null);
+    this.historyList ??= this.crusadeWars
+      .map(toHistoryWar)
+      .filter((w): w is HistoryWar => w !== null);
+    return this.historyList;
+  }
+
+  private readonly periods = new Map<string, HistoryPeriod | null>();
+
+  /** A period of the history, computed once (the page asks it for its KPIs and both tables). */
+  private period(period: string): HistoryPeriod | null {
+    if (!this.periods.has(period)) {
+      this.periods.set(period, historyPeriod(period, this.history, this.updatedAt));
+    }
+    return this.periods.get(period)!;
   }
 
   private get updatedAt(): string {
-    return this.data.wars.find((w) => w.state === 'ended')?.endTime ?? new Date().toISOString();
+    return this.crusadeWars.find((w) => w.state === 'ended')?.endTime ?? new Date().toISOString();
   }
 
   getHistoryMonths(): Observable<MonthSummary[]> {
@@ -200,25 +290,25 @@ export class MockCocApiService extends CocApiService {
   }
 
   getHistoryPeriod(period: string): Observable<HistoryPeriod | null> {
-    return this.respond(historyPeriod(period, this.history, this.updatedAt));
+    return this.respond(this.period(period));
   }
 
-  getCwlSeasons(): Observable<CwlSeasonSummary[]> {
+  getCwlSeasons(clanTag?: string): Observable<CwlSeasonSummary[]> {
     return this.respond(
-      this.cwlSeasons.map((s) => ({
+      this.cwlSeasons(clanTag).map((s) => ({
         season: s.season,
         state: s.state === 'ended' ? ('ended' as const) : ('inWar' as const),
       })),
     );
   }
 
-  getCwlSeason(season: string): Observable<CwlSeason | null> {
-    const record = this.cwlSeasons.find((s) => s.season === season);
-    return this.respond(record ? buildCwlSeason(record, this.data.clan.tag) : null);
+  getCwlSeason(season: string, clanTag?: string): Observable<CwlSeason | null> {
+    const record = this.cwlSeasons(clanTag).find((s) => s.season === season);
+    return this.respond(record ? buildCwlSeason(record, record.clanTag) : null);
   }
 
-  getRaidSeasons(limit = 10): Observable<RaidSeason[]> {
-    return this.respond(this.raidSeasons.slice(0, limit).map(mapRaidSeason));
+  getRaidSeasons(limit = 10, clanTag?: string): Observable<RaidSeason[]> {
+    return this.respond(this.raidSeasons(clanTag).slice(0, limit).map(mapRaidSeason));
   }
 
   getDonationSeasons(limit = 12): Observable<DonationSeason[]> {
@@ -249,8 +339,11 @@ export class MockCocApiService extends CocApiService {
 
   // --- Tables: filtered, sorted and paged here, as the backend would ---------------------------
 
-  getWarHistoryTable(query: TableQuery): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
-    const rows: WarHistoryRow[] = this.data.wars
+  getWarHistoryTable(
+    query: TableQuery,
+    clanTag?: string,
+  ): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
+    const rows: WarHistoryRow[] = this.warsOf(clanTag)
       .filter((w) => w.state === 'ended')
       .map((w) => ({
         id: w.id,
@@ -280,8 +373,9 @@ export class MockCocApiService extends CocApiService {
   getWarParticipantsTable(
     warId: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<ParticipantRow, ParticipantsSummary>> {
-    const war = this.data.wars.find((w) => w.id === warId);
+    const war = this.warsOf(clanTag).find((w) => w.id === warId);
     const rows = war ? participantRows(war) : [];
     const summary = { townHalls: [...new Set(rows.map((r) => r.townHall))].sort((a, b) => b - a) };
     return this.respond(
@@ -303,52 +397,55 @@ export class MockCocApiService extends CocApiService {
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>> {
     const wars = this.statsWindow;
-    const rows: MemberStatsRow[] = this.data.clan.members.map((member) => {
+    // Demo data: one member in five in Crociata Rossa, one in seven in Crociata d'Oro.
+    const clanOf = (index: number) =>
+      index % 5 === 4
+        ? SISTER_CLANS[0].tag
+        : index % 7 === 6
+          ? SISTER_CLANS[1].tag
+          : this.config.clanTag;
+    const rows: MemberStatsRow[] = this.data.clan.members.map((member, index) => {
       const { history: _history, ...stats } = computePlayerStats(member, wars);
-      return { ...stats, league: stats.league ?? null };
+      return { ...stats, clanTag: clanOf(index), league: stats.league ?? null };
     });
+    const clans = crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const leagues = new Map<number, string>();
     for (const m of rows) if (m.league) leagues.set(m.league.id, m.league.name);
     const list = [...leagues].sort((a, b) => b[0] - a[0]).map(([id, name]) => ({ id, name }));
-    const mean = (matching: readonly MemberStatsRow[], field: keyof MemberStatsAverages) =>
-      matching.reduce((sum, m) => sum + m[field], 0) / matching.length;
     return this.respond(
-      applyTableQuery(rows, memberStatsFilters(list), query, {
+      applyTableQuery(rows, memberStatsFilters(list, clans), query, {
         sortKey: memberStatsSortKey,
-        summary: (matching) => ({
+        summary: () => ({
           members: rows.length,
           warsTotal: wars.length,
           leagues: list,
-          averages: matching.length
-            ? {
-                townHall: mean(matching, 'townHall'),
-                warsPlayed: mean(matching, 'warsPlayed'),
-                attendance: mean(matching, 'attendance'),
-                attacksUsed: mean(matching, 'attacksUsed'),
-                attacksAvailable: mean(matching, 'attacksAvailable'),
-                totalStars: mean(matching, 'totalStars'),
-                averageStars: mean(matching, 'averageStars'),
-                threeStarRate: mean(matching, 'threeStarRate'),
-                averageDestruction: mean(matching, 'averageDestruction'),
-                defenses: mean(matching, 'defenses'),
-                averageStarsConceded: mean(matching, 'averageStarsConceded'),
-                threeStarsConcededRate: mean(matching, 'threeStarsConcededRate'),
-                averageDestructionConceded: mean(matching, 'averageDestructionConceded'),
-              }
-            : null,
         }),
       }),
     );
+  }
+
+  getPlayerStats(tag: string): Observable<PlayerStats | null> {
+    const member = this.data.clan.members.find((m) => m.tag === tag);
+    return this.respond(member ? computePlayerStats(member, this.statsWindow) : null);
   }
 
   getPlayerWarsTable(tag: string, query: TableQuery): Observable<TablePage<WarPerformance>> {
     const member = this.data.clan.members.find((m) => m.tag === tag);
     const rows = member ? [...computePlayerStats(member, this.statsWindow).history].reverse() : [];
     return this.respond(
-      applyTableQuery(rows, PLAYER_WARS_FILTERS, query, {
-        sortKey: (p, column) =>
-          column === 'attacks' ? p.attacksUsed : (p as unknown as Record<string, number>)[column],
-      }),
+      applyTableQuery(
+        rows,
+        playerWarsFilters(crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
+        query,
+        {
+          sortKey: (p, column) =>
+            column === 'attacks'
+              ? p.attacksUsed
+              : column === 'clan'
+                ? p.clanTag
+                : (p as unknown as Record<string, number>)[column],
+        },
+      ),
     );
   }
 
@@ -357,29 +454,41 @@ export class MockCocApiService extends CocApiService {
     options: RankingOptions,
     query: TableQuery,
   ): Observable<TablePage<RankingRow>> {
-    const members = new Set(this.data.clan.members.map((m) => m.tag));
+    const members = new Set(
+      [this.config.clanTag, ...SISTER_CLANS.map((c) => c.tag)].flatMap((tag) =>
+        this.clanData(tag).dataset.clan.members.map((m) => m.tag),
+      ),
+    );
     const rows: RankingRow[] = [
-      ...(historyPeriod(period, this.history, this.updatedAt)?.players ?? []),
+      ...(this.period(period)?.players ?? []),
     ]
       .filter((p) => p.wars >= options.minWars)
       .filter((p) => !options.currentMembersOnly || members.has(p.tag))
       .sort(compareForRanking)
       .map((p, i) => ({ ...p, rank: i + 1, isCurrentMember: members.has(p.tag) }));
-    return this.respond(applyTableQuery(rows, RANKING_FILTERS, query));
+    return this.respond(
+      applyTableQuery(rows, rankingFilters(this.clanNames), query, { sortKey: rankingSortKey }),
+    );
   }
 
   getPeriodWarsTable(period: string, query: TableQuery): Observable<TablePage<PeriodWarRow>> {
-    const rows = (historyPeriod(period, this.history, this.updatedAt)?.wars ?? []).map(
+    const rows = (this.period(period)?.wars ?? []).map(
       ({ players: _players, ...war }) => war,
     );
     return this.respond(
-      applyTableQuery(rows, PERIOD_WARS_FILTERS, query, { sortKey: periodWarsSortKey }),
+      applyTableQuery(rows, periodWarsFilters(this.clanNames), query, {
+        sortKey: periodWarsSortKey,
+      }),
     );
   }
 
-  getCwlPlayersTable(season: string, query: TableQuery): Observable<TablePage<CwlPlayerRow>> {
-    const record = this.cwlSeasons.find((s) => s.season === season);
-    const rows = (record ? buildCwlSeason(record, this.data.clan.tag).players : []).map((p, i) => ({
+  getCwlPlayersTable(
+    season: string,
+    query: TableQuery,
+    clanTag?: string,
+  ): Observable<TablePage<CwlPlayerRow>> {
+    const record = this.cwlSeasons(clanTag).find((s) => s.season === season);
+    const rows = (record ? buildCwlSeason(record, record.clanTag).players : []).map((p, i) => ({
       ...p,
       index: i + 1,
     }));
@@ -389,8 +498,11 @@ export class MockCocApiService extends CocApiService {
   getRaidMembersTable(
     weekend: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<RaidMemberRow, RaidMembersSummary>> {
-    const season = this.raidSeasons.map(mapRaidSeason).find((s) => s.id === weekend);
+    const season = this.raidSeasons(clanTag)
+      .map(mapRaidSeason)
+      .find((s) => s.id === weekend);
     const rows = (season?.members ?? []).map((m, i) => ({ ...m, rank: i + 1 }));
     return this.respond(
       applyTableQuery(rows, RAID_MEMBER_FILTERS, query, {

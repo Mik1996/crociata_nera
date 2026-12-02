@@ -12,15 +12,21 @@ Per provare l'interfaccia senza token è disponibile una modalità con **dati mo
 
 | Pagina | Percorso | Contenuto |
 | --- | --- | --- |
-| Dashboard | `/dashboard` | Riepilogo dell'ultima guerra, KPI (attacchi, media stelle, % 3 stelle, partecipazione), classifica migliori e peggiori, grafici di andamento |
+| Dashboard | `/dashboard` | Riepilogo dell'ultima guerra, KPI (media stelle, % 3 stelle, partecipazione), classifica migliori e peggiori tra i membri del clan, grafici di andamento |
 | Guerra corrente | `/current-war` | Clan contro avversario, tempo residuo, partecipanti con filtri (nome, municipio, stelle) ed evidenza di chi non ha ancora attaccato |
 | Lega (CWL) | `/cwl` | Classifica del girone (stelle + 10 per vittoria), le 7 giornate del clan e il rendimento dei giocatori, stagione per stagione (salvate dal backend) |
 | Raid Weekend | `/raids` | Oro della capitale e attacchi di ogni membro, weekend per weekend, con l'elenco dei membri che non hanno partecipato. I membri dei weekend passati vengono dal backend, che li salva mentre il weekend è in corso (l'API li mostra solo in quel momento) |
 | Storico guerre | `/wars` | Tabella con ricerca, filtro per risultato, ordinamento e paginazione |
+
 | Dettaglio guerra | `/wars/:id` | Performance individuali di una guerra |
-| Giocatori | `/players` | Elenco membri con statistiche di guerra, ricerca e ordinamento |
+| Giocatori | `/players` | Membri di Crociata Nera, Rossa e d'Oro con il loro clan, statistiche delle guerre giocate in tutti e tre i clan e medaglie, ricerca e ordinamento |
 | Scheda giocatore | `/players/:tag` | Profilo in stile Clash of Clans (municipio, livello, lega, trofei, eroi con equipaggiamento, esercito, obiettivi) e statistiche di guerra con grafici e storico |
-| Statistiche | `/statistics` | Classifica dei membri per **media stelle per guerra** (max 6), per mese o su tutti i mesi, dalle guerre salvate dal backend |
+| Statistiche | `/statistics` | Classifica dei giocatori di Crociata Nera, Rossa e d'Oro per **media stelle per guerra** (max 6), per mese o su tutti i mesi, dalle guerre salvate dal backend dei tre clan |
+
+Dashboard, Guerra corrente, Lega (CWL), Raid Weekend e Storico guerre mostrano un clan della Crociata, scelto con il
+selettore in cima alla pagina (`?clan=black` / `red` / `gold` nell'indirizzo). Senza scelta mostrano il clan
+dell'utente: Crociata Nera se ha almeno un account verificato lì, altrimenti Crociata Rossa, altrimenti Crociata
+d'Oro; Crociata Nera per chi non ha account nei clan. Le Selezioni CWL restano solo di Crociata Nera.
 
 Inoltre:
 
@@ -427,7 +433,7 @@ Il salvataggio è **idempotente**: la stessa guerra, cioè con lo stesso inizio 
 avversario, aggiorna la precedente invece di essere contata due volte.
 
 La pagina **Statistiche** mostra la classifica ordinata per **media stelle per guerra** = stelle totali ÷ guerre
-disputate. Il massimo è 6, cioè due attacchi da 3 stelle, e gli attacchi non usati valgono 0. A parità decidono
+disputate, sulle guerre di tutti e tre i clan della Crociata (colonna "Clan": il clan dell'ultima guerra del periodo). Il massimo è 6, cioè due attacchi da 3 stelle, e gli attacchi non usati valgono 0. A parità decidono
 distruzione media, partecipazione e numero di guerre. Si può scegliere un mese o "Tutti i mesi", filtrare per numero
 minimo di guerre e nascondere gli ex membri.
 

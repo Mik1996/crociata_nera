@@ -1,0 +1,52 @@
+<section class="cn-card cn-section" [attr.aria-labelledby]="'latest-war-' + clan().order">
+  <div class="section-header">
+    <h2 [id]="'latest-war-' + clan().order">
+      {{ (inProgress() ? 'dashboard.warInProgress' : 'dashboard.latestWar') | translate }}
+    </h2>
+    @if (war(); as w) {
+      <a
+        mat-button
+        [routerLink]="w.state === 'ended' ? ['/wars', w.id] : ['/current-war']"
+        [queryParams]="clanQuery()"
+      >
+        {{ 'common.viewDetails' | translate }}
+        <crn-icon matButtonIcon iconPositionEnd name="arrow_forward" />
+      </a>
+    }
+  </div>
+  <crn-load-state
+    [loading]="latest.isLoading()"
+    [error]="latest.error()"
+    [empty]="!war()"
+    emptyIcon="shield"
+    [emptyMessage]="'dashboard.noWar' | translate"
+    (retry)="latest.reload()"
+  >
+    @if (war(); as w) {
+      <crn-war-summary [war]="w" />
+    }
+  </crn-load-state>
+</section>
+
+@if (kpi(); as k) {
+  <div class="cn-grid-kpi">
+    <crn-kpi-card
+      [image]="GAME_ICONS.star"
+      [label]="'common.averageStars' | translate"
+      [value]="(k.averageStars | localNumber: '1.2-2') ?? '0'"
+      [hint]="'common.perAttack' | translate"
+    />
+    <crn-kpi-card
+      [image]="GAME_ICONS.star"
+      [imageTriangle]="true"
+      [label]="'common.threeStarAttacks' | translate"
+      [value]="(k.threeStarRate | localNumber: '1.0-1') + '%'"
+    />
+    <crn-kpi-card
+      icon="groups"
+      [label]="'common.participation' | translate"
+      [value]="(k.participation | localNumber: '1.0-0') + '%'"
+      [hint]="'dashboard.withoutAttacks' | translate: { n: k.participantsWithoutAttacks }"
+    />
+  </div>
+}

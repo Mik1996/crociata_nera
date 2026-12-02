@@ -23,6 +23,7 @@ import {
     ParticipantsSummary,
     PeriodWarRow,
     PlayerProfile,
+    PlayerStats,
     PublicClansData,
     RaidMemberRow,
     RaidMembersSummary,
@@ -97,6 +98,14 @@ export class HttpCocApiService extends CocApiService {
   private readonly http = inject(HttpClient);
   private readonly config = inject(APP_CONFIG);
 
+  /**
+   * `?clan=` of the clan routes: none for the main clan (the backend's default), so every page
+   * reading it shares the same cached responses.
+   */
+  private clanParam(clanTag: string | undefined): TableParams {
+    return clanTag && clanTag !== this.config.clanTag ? { clan: clanTag } : {};
+  }
+
   /** `GET` of a backend route, its `result`; errors become translatable ({@link toBackendError}). */
   private get<T>(
     path: string,
@@ -121,8 +130,10 @@ export class HttpCocApiService extends CocApiService {
     );
   }
 
-  getClan(): Observable<Clan> {
-    return this.get<CocClan>('/clan', { context: CACHE.clan }).pipe(map(mapClan));
+  getClan(clanTag?: string): Observable<Clan> {
+    return this.get<CocClan>('/clan', { params: this.clanParam(clanTag), context: CACHE.clan }).pipe(
+      map(mapClan),
+    );
   }
 
   getWelcome(): Observable<PublicClansData> {
@@ -146,20 +157,26 @@ export class HttpCocApiService extends CocApiService {
     return this.get<ClanRecords>('/clan/records', { context: CACHE.archive });
   }
 
-  getCurrentWar(): Observable<War | null> {
-    return this.get<CocWar | null>('/wars/current', { context: CACHE.currentWar }).pipe(
+  getCurrentWar(clanTag?: string): Observable<War | null> {
+    return this.get<CocWar | null>('/wars/current', {
+      params: this.clanParam(clanTag),
+      context: CACHE.currentWar,
+    }).pipe(
       // `null`: not at war, or private war log.
       map((war) => (war ? mapWar(war) : null)),
     );
   }
 
   /** Saved wars (with players and attacks), completed by the war log (summaries of the older ones). */
-  getWarHistory(): Observable<War[]> {
+  getWarHistory(clanTag?: string): Observable<War[]> {
     const archive$ = this.get<CocWar[]>('/wars/archive', {
-      params: { limit: String(ARCHIVE_LIMIT) },
+      params: { limit: String(ARCHIVE_LIMIT), ...this.clanParam(clanTag) },
       context: CACHE.archive,
     }).pipe(map((snapshots) => snapshots.map(mapWar).filter((w): w is War => w !== null)));
-    const warLog$ = this.get<CocWarLogEntry[]>('/wars/warlog', { context: CACHE.archive }).pipe(
+    const warLog$ = this.get<CocWarLogEntry[]>('/wars/warlog', {
+      params: this.clanParam(clanTag),
+      context: CACHE.archive,
+    }).pipe(
       map((items) => items.map(mapWarLogEntry).filter((w): w is War => w !== null)),
     );
     return forkJoin([archive$, warLog$]).pipe(
@@ -183,8 +200,9 @@ export class HttpCocApiService extends CocApiService {
     }).pipe(map((player) => (player ? mapPlayerProfile(player) : null)));
   }
 
-  getCwlSeasons(): Observable<CwlSeasonSummary[]> {
+  getCwlSeasons(clanTag?: string): Observable<CwlSeasonSummary[]> {
     return this.get<{ season: string; state: string }[]>('/cwl/seasons', {
+      params: this.clanParam(clanTag),
       context: CACHE.archive,
     }).pipe(
       map((seasons) =>
@@ -201,11 +219,12 @@ export class HttpCocApiService extends CocApiService {
     );
   }
 
-  getCwlSeason(season: string): Observable<CwlSeason | null> {
+  getCwlSeason(season: string, clanTag?: string): Observable<CwlSeason | null> {
     // 404 = season not recorded.
     return this.getOrNull<CocCwlSeasonRecord>(`/cwl/seasons/${encodeURIComponent(season)}`, {
+      params: this.clanParam(clanTag),
       context: CACHE.archive,
-    }).pipe(map((record) => (record ? buildCwlSeason(record, this.config.clanTag) : null)));
+    }).pipe(map((record) => (record ? buildCwlSeason(record, record.clanTag) : null)));
   }
 
   /** Only the backend has them: the API knows the current counters, reset when a player leaves. */
@@ -225,9 +244,9 @@ export class HttpCocApiService extends CocApiService {
    * Saved by the backend, which also keeps the members of past weekends (the API lists them only
    * while a weekend is in progress); with none saved yet, the backend gives those of the API.
    */
-  getRaidSeasons(limit = RAID_SEASONS): Observable<RaidSeason[]> {
+  getRaidSeasons(limit = RAID_SEASONS, clanTag?: string): Observable<RaidSeason[]> {
     return this.get<CocCapitalRaidSeason[]>('/raids/seasons', {
-      params: { limit: String(limit) },
+      params: { limit: String(limit), ...this.clanParam(clanTag) },
       context: CACHE.archive,
     }).pipe(map((seasons) => seasons.map(mapRaidSeason)));
   }
@@ -247,22 +266,50 @@ export class HttpCocApiService extends CocApiService {
     });
   }
 
-  getWarHistoryTable(query: TableQuery): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
-    return this.table('/wars/history', query);
+  getWarHistoryTable(
+    query: TableQuery,
+    clanTag?: string,
+  ): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
+    return this.table('/wars/history', query, CACHE.archive, this.clanParam(clanTag));
   }
 
   getWarParticipantsTable(
     warId: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<ParticipantRow, ParticipantsSummary>> {
     // The war in progress changes during the battle day.
-    return this.table(`/wars/${encodeURIComponent(warId)}/participants`, query, CACHE.currentWar);
+    return this.table(
+      `/wars/${encodeURIComponent(warId)}/participants`,
+      query,
+      CACHE.currentWar,
+      this.clanParam(clanTag),
+    );
   }
 
   getMemberStatsTable(
     query: TableQuery,
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>> {
     return this.table('/players', query, CACHE.currentWar);
+  }
+
+  getPlayerStats(tag: string): Observable<PlayerStats | null> {
+    // 404 = not in any clan of the Crusade.
+    return this.getOrNull<MemberStatsRow & { history: WarPerformance[] }>(
+      `/players/${encodeURIComponent(tag)}/stats`,
+      { context: CACHE.currentWar },
+    ).pipe(
+      map((stats) =>
+        stats
+          ? {
+              ...stats,
+              league: stats.league ?? undefined,
+              // The backend lists the wars most recent first, the page oldest first.
+              history: [...stats.history].reverse(),
+            }
+          : null,
+      ),
+    );
   }
 
   getPlayerWarsTable(tag: string, query: TableQuery): Observable<TablePage<WarPerformance>> {
@@ -284,25 +331,42 @@ export class HttpCocApiService extends CocApiService {
     return this.table(`/history/${encodeURIComponent(period)}/wars`, query);
   }
 
-  getCwlPlayersTable(season: string, query: TableQuery): Observable<TablePage<CwlPlayerRow>> {
-    return this.table(`/cwl/seasons/${encodeURIComponent(season)}/players`, query);
+  getCwlPlayersTable(
+    season: string,
+    query: TableQuery,
+    clanTag?: string,
+  ): Observable<TablePage<CwlPlayerRow>> {
+    return this.table(
+      `/cwl/seasons/${encodeURIComponent(season)}/players`,
+      query,
+      CACHE.archive,
+      this.clanParam(clanTag),
+    );
   }
 
   getRaidMembersTable(
     weekend: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<RaidMemberRow, RaidMembersSummary>> {
-    return this.table(`/raids/seasons/${encodeURIComponent(weekend)}/members`, query);
+    return this.table(
+      `/raids/seasons/${encodeURIComponent(weekend)}/members`,
+      query,
+      CACHE.archive,
+      this.clanParam(clanTag),
+    );
   }
 
-  getWar(id: string): Observable<War | null> {
-    return this.getCurrentWar().pipe(
+  getWar(id: string, clanTag?: string): Observable<War | null> {
+    return this.getCurrentWar(clanTag).pipe(
       catchError(() => of(null)),
       // If it is not the current war, look it up in the history.
       switchMap((current) =>
         current?.id === id
           ? of(current)
-          : this.getWarHistory().pipe(map((wars) => wars.find((w) => w.id === id) ?? null)),
+          : this.getWarHistory(clanTag).pipe(
+              map((wars) => wars.find((w) => w.id === id) ?? null),
+            ),
       ),
     );
   }

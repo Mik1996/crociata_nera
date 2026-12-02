@@ -7,7 +7,10 @@ import { HttpCacheService } from '../http/http-cache.service';
 import { ParticipantsSummary, War, WarHistoryRow, WarHistorySummary } from '../models';
 import { ParticipantRow } from '../utils/war-stats';
 
-/** Access to the clan's war data. */
+/**
+ * Access to the war data of the clans of the Crusade (`clanTag`: Crociata Nera, Rossa or d'Oro; left
+ * out, the main clan).
+ */
 @Injectable({ providedIn: 'root' })
 export class WarService {
   private readonly api = inject(CocApiService);
@@ -25,37 +28,43 @@ export class WarService {
     this.cache.invalidateMatching('/participants');
   }
 
-  getCurrentWar(): Observable<War | null> {
-    return this.api.getCurrentWar();
+  getCurrentWar(clanTag?: string): Observable<War | null> {
+    return this.api.getCurrentWar(clanTag);
   }
 
   /** Ended wars, most recent first (HTTP responses are cached by `cacheInterceptor`). */
-  getHistory(): Observable<War[]> {
-    return this.api.getWarHistory();
+  getHistory(clanTag?: string): Observable<War[]> {
+    return this.api.getWarHistory(clanTag);
   }
 
   /** A page of the ended wars (filtered, sorted and paged by the backend), with the record of all. */
-  getHistoryTable(query: TableQuery): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
-    return this.api.getWarHistoryTable(query);
+  getHistoryTable(
+    query: TableQuery,
+    clanTag?: string,
+  ): Observable<TablePage<WarHistoryRow, WarHistorySummary>> {
+    return this.api.getWarHistoryTable(query, clanTag);
   }
 
   /** A page of the clan's players in a war (filtered, sorted and paged by the backend). */
   getParticipantsTable(
     warId: string,
     query: TableQuery,
+    clanTag?: string,
   ): Observable<TablePage<ParticipantRow, ParticipantsSummary>> {
-    return this.api.getWarParticipantsTable(warId, query);
+    return this.api.getWarParticipantsTable(warId, query, clanTag);
   }
 
-  getWar(id: string): Observable<War | null> {
-    return this.api.getWar(id);
+  getWar(id: string, clanTag?: string): Observable<War | null> {
+    return this.api.getWar(id, clanTag);
   }
 
   /** Most recent war: the current one if present, otherwise the last ended one. */
-  getLatestWar(): Observable<War | null> {
-    return this.getCurrentWar().pipe(
+  getLatestWar(clanTag?: string): Observable<War | null> {
+    return this.getCurrentWar(clanTag).pipe(
       switchMap((current) =>
-        current ? of(current) : this.getHistory().pipe(map((history) => history[0] ?? null)),
+        current
+          ? of(current)
+          : this.getHistory(clanTag).pipe(map((history) => history[0] ?? null)),
       ),
     );
   }

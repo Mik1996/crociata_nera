@@ -15,6 +15,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
+import { APP_CONFIG } from '../../core/config/app-config';
+import { crusadeClanQuery } from '../../core/config/sister-clans';
 import { GAME_ICONS } from '../../core/game/game-assets';
 import { LanguageService } from '../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
@@ -30,10 +32,14 @@ import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { ResultBadge } from '../../shared/components/result-badge/result-badge';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { PERIOD_WARS_FILTERS, RANKING_FILTERS } from '../../shared/components/table/clan-tables';
+import {
+  crusadeClanNames,
+  periodWarsFilters,
+  rankingFilters,
+} from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
-import { Tag } from '../../shared/components/tag/tag';
+import { crusadeTagTone, Tag } from '../../shared/components/tag/tag';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
 import { TownHallIcon } from '../../shared/game/town-hall-icon';
 
@@ -77,6 +83,15 @@ export class StatisticsPage {
 
   private readonly history = inject(HistoryService);
   private readonly language = inject(LanguageService);
+  private readonly config = inject(APP_CONFIG);
+  /** Names of the clans of the Crusade by tag: the wars and players of all of them are ranked. */
+  protected readonly clanNames = crusadeClanNames({
+    tag: this.config.clanTag,
+    name: this.config.clanName,
+  });
+  protected readonly clanTone = crusadeTagTone;
+  /** Query parameters of the page of a war of a clan of the Crusade. */
+  protected readonly clanQuery = crusadeClanQuery;
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
 
@@ -137,6 +152,7 @@ export class StatisticsPage {
     'rank',
     'townHall',
     'name',
+    'clan',
     'wars',
     'attacksUsed',
     'stars',
@@ -147,7 +163,15 @@ export class StatisticsPage {
     'averageDestruction',
     'averageStarsConceded',
   ];
-  protected readonly warColumns = ['date', 'opponent', 'size', 'result', 'stars', 'destruction'];
+  protected readonly warColumns = [
+    'date',
+    'clan',
+    'opponent',
+    'size',
+    'result',
+    'stars',
+    'destruction',
+  ];
 
   /**
    * Ranking of the period, filtered, sorted and paged by the backend. The ranking settings change
@@ -161,14 +185,14 @@ export class StatisticsPage {
     }),
     load: (query, { period, ...options }) => this.history.getRankingTable(period, options, query),
   });
-  protected readonly rankingFilters = RANKING_FILTERS;
+  protected readonly rankingFilters = rankingFilters(this.clanNames);
 
   /** Wars of the period, filtered and paged by the backend. */
   protected readonly wars = serverTable({
     params: () => this.period(),
     load: (query, period) => this.history.getWarsTable(period, query),
   });
-  protected readonly warFilters = PERIOD_WARS_FILTERS;
+  protected readonly warFilters = periodWarsFilters(this.clanNames);
 
   // --- Period KPIs ----------------------------------------------------------
   protected readonly kpi = computed(() => {

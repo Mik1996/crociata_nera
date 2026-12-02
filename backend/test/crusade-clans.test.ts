@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET as listCwlSeasons } from '@/app/api/v1/cwl/seasons/route';
 import { GET as listDonationSeasons } from '@/app/api/v1/donations/seasons/route';
 import { GET as listRaids } from '@/app/api/v1/raids/seasons/route';
+import { GET as listWarHistory } from '@/app/api/v1/wars/history/route';
+import { GET as listWars } from '@/app/api/v1/wars/route';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
 import { syncCommendations, syncMembers } from '@/modules/commendations/commendation-sync.service';
 import { migrateSecondaryClanJoins, PlayerModel } from '@/modules/commendations/player.model';
@@ -92,7 +94,7 @@ describe('members of the clans of the Crusade', () => {
 });
 
 describe('wars, CWL and Raid Weekends of the other clans', () => {
-  it('are saved per clan, and the pages keep showing the main clan only', async () => {
+  it('are saved per clan; the pages show the main clan, or the clan asked by `clan`', async () => {
     const token = await memberToken('viewer');
     // A regular war of Crociata Rossa.
     mockCocApi({
@@ -117,6 +119,20 @@ describe('wars, CWL and Raid Weekends of the other clans', () => {
     expect((await CwlSeasonModel.find({ season: '2026-11' }).lean()).map((s) => s.clanTag).sort()).toEqual([NERA, ROSSA]);
     const seasons = await call(listCwlSeasons, { token });
     expect(seasons.body.result).toHaveLength(1);
+    const rossaSeasons = await call(listCwlSeasons, { token, path: `/api/v1/cwl/seasons?clan=${encodeURIComponent(ROSSA)}` });
+    expect(rossaSeasons.status).toBe(200);
+    expect(rossaSeasons.body.result).toHaveLength(1);
+
+    // The war of Rossa: not among those of Nera, listed when Rossa is asked (case-insensitive).
+    expect((await call(listWars, { token })).body.result.total).toBe(0);
+    const rossaWars = await call(listWars, { token, path: `/api/v1/wars?clan=${encodeURIComponent(ROSSA.toLowerCase())}` });
+    expect(rossaWars.body.result.items.map((w: { clanTag: string }) => w.clanTag)).toEqual([ROSSA]);
+    const history = await call(listWarHistory, { token, path: `/api/v1/wars/history?clan=${encodeURIComponent(ROSSA)}` });
+    expect(history.body.result.total).toBe(1);
+    // Only the clans of the Crusade.
+    const other = await call(listWars, { token, path: '/api/v1/wars?clan=%23OTHER1' });
+    expect(other.status).toBe(400);
+    expect(other.body.messages).toEqual([{ key: 'ERROR.INVALID_FIELD', field: 'clan' }]);
 
     const raid = { state: 'ended', startTime: '20261030T070000.000Z', endTime: '20261102T070000.000Z' };
     await RaidSeasonModel.create([
@@ -125,6 +141,8 @@ describe('wars, CWL and Raid Weekends of the other clans', () => {
     ]);
     const raids = (await call(listRaids, { token })).body.result;
     expect(raids.map((r: { clan: string }) => r.clan)).toEqual(['nera']);
+    const rossaRaids = (await call(listRaids, { token, path: `/api/v1/raids/seasons?clan=${encodeURIComponent(ROSSA)}` })).body.result;
+    expect(rossaRaids.map((r: { clan: string }) => r.clan)).toEqual(['rossa']);
   });
 });
 

@@ -20,8 +20,11 @@
   </crn-page-header>
 
   <div class="page__body">
+    @if (clan(); as c) {
+      <crn-clan-switch [clan]="c" />
+    }
     <crn-load-state
-      [loading]="seasons.isLoading() || data.isLoading()"
+      [loading]="!clan() || seasons.isLoading() || data.isLoading()"
       [error]="seasons.error() ?? data.error()"
       [empty]="!seasons.isLoading() && !season()"
       emptyIcon="emoji_events"
@@ -65,7 +68,7 @@
                     @let badge =
                       c.badgeUrl && !failedBadges().has(c.badgeUrl)
                         ? c.badgeUrl
-                        : c.isOwn
+                        : c.isOwn && clan()?.order === 'black'
                           ? crestUrl
                           : null;
                     @if (badge && !failedBadges().has(badge)) {

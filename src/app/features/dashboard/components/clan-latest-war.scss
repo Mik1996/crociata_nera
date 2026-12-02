@@ -1,0 +1,18 @@
+@use 'variables' as *;
+
+:host {
+  display: block;
+}
+
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-s $space-l;
+  margin-bottom: $space-s;
+
+  h2 {
+    margin: 0;
+  }
+}

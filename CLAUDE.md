@@ -226,6 +226,17 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   is unreachable (guards wait), then retries in the background.
 - Scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`) syncs wars, CWL, raids and
   commendations. Commendations are awarded once per closed period and frozen.
+- Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the Crusade: `<crn-clan-switch>`
+  writes `?clan=black|red|gold` in the address; without it the user's own clan (`PreferredClan`: first of Nera, Rossa,
+  d'Oro with a verified account, from `/auth/me/memberships`; Nera for the others; the pages wait for it,
+  `injectShownClan`), so links to a given clan always carry it (`crusadeClanQuery`, backend `clanPageParam`); the war
+  detail without it is Nera's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
+  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover all three clans; the CWL selection is Nera's only.
+- Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
+  statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
+  they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
+  `/players/{tag}/wars` (with the clan of each war) of the detail page. The medals beside the names are the saved awards of the current periods of every clan
+  (`GET /commendations/current`, `current-commendations.service.ts`); demo mode recomputes them from the mock data.
 - Donations (`donor` commendation): the in-game `memberList[].donations` counter resets when a
   player leaves the clan and at season end, so the backend adds up the counter's growth between
   reads (`DonationCounters` → `DonationTotals`, per Gold Pass season from `/goldpass/seasons/current`,
@@ -266,7 +277,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   pictures come in the language of the page (`?lang=`, words in `announcement-texts.ts` for it/en/es) and
   a post goes out in it; a published one keeps its `language`. Captions end with hashtags (kind and clan,
   base posts `#TH17`); `announcementLink` gives the page of the site an announcement leads to (main clan:
-  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; sister clans: `/`; none without an `https` `APP_URL`):
+  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=black|red|gold`; none without an `https` `APP_URL`):
   the "crociatanera.it" of the caption links it, and a single picture gets an "Open on the site" button
   (albums cannot have buttons). Pictures are
   SVG drawn on the server in the PDFs' iron look (`image/`, colours copied from `--cn-pdf-*`, kept equal by

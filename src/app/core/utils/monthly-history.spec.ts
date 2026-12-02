@@ -12,6 +12,7 @@ import {
 function historyWar(id: string, endTime: string, players: [string, number[]][], attacksPerMember = 2): HistoryWar {
   return {
     id,
+    clanTag: '#TEST',
     endTime,
     opponent: 'Opponents',
     opponentTag: '#OPP',

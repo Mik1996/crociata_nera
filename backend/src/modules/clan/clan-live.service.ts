@@ -12,33 +12,34 @@ import { cocWarFormat, toSide } from '@/modules/wars/wars.service';
  * account is in, and the public data of the welcome page.
  */
 
-/** The main clan (`CLAN_TAG`); 404 when not configured. */
-function mainClanTag(): string {
-  const clanTag = env().CLAN_TAG;
-  if (!clanTag) throwException(404, MessageKey.NOT_FOUND);
-  return clanTag;
+/** The clan asked (`?clan=`), the main one (`CLAN_TAG`) otherwise; 404 when none is configured. */
+function clanTagOr404(clanTag: string | undefined): string {
+  const tag = clanTag ?? env().CLAN_TAG;
+  if (!tag) throwException(404, MessageKey.NOT_FOUND);
+  return tag;
 }
 
-/** `GET /clan`: the main clan as `GET /clans/{tag}` returns it (members included). */
-export function getMainClan(): Promise<Record<string, unknown>> {
-  const clanTag = mainClanTag();
-  return fromCocApi(() => liveClan(clanTag));
+/** `GET /clan`: a clan of the Crusade (the main one by default) as `GET /clans/{tag}` returns it (members included). */
+export function getClan(clanTag?: string): Promise<Record<string, unknown>> {
+  const tag = clanTagOr404(clanTag);
+  return fromCocApi(() => liveClan(tag));
 }
 
 /**
- * `GET /wars/current`: the main clan's war in progress (or in preparation, or just ended) in the
- * `currentwar` format; `null` when the clan is not at war or its war log is private.
+ * `GET /wars/current`: the war in progress of a clan of the Crusade (the main one by default), or in
+ * preparation, or just ended, in the `currentwar` format; `null` when the clan is not at war or its
+ * war log is private.
  */
-export async function getCurrentWar(): Promise<ReturnType<typeof cocWarFormat> | null> {
-  const clanTag = mainClanTag();
-  const war = await fromCocApi(() => liveCurrentWar(clanTag));
+export async function getCurrentWar(clanTag?: string): Promise<ReturnType<typeof cocWarFormat> | null> {
+  const tag = clanTagOr404(clanTag);
+  const war = await fromCocApi(() => liveCurrentWar(tag));
   return war && cocWarFormat({ ...war, clan: toSide(war.clan), opponent: toSide(war.opponent) });
 }
 
-/** `GET /wars/warlog`: the war log of the main clan as the API lists it; empty when private. */
-export function getWarLog(): Promise<Record<string, unknown>[]> {
-  const clanTag = mainClanTag();
-  return fromCocApi(() => liveWarLog(clanTag));
+/** `GET /wars/warlog`: the war log of a clan of the Crusade (the main one by default) as the API lists it; empty when private. */
+export function getWarLog(clanTag?: string): Promise<Record<string, unknown>[]> {
+  const tag = clanTagOr404(clanTag);
+  return fromCocApi(() => liveWarLog(tag));
 }
 
 /** `GET /players/{tag}/profile`: a player as `GET /players/{tag}` returns it; 404 when unknown. */

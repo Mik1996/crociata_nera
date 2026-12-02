@@ -426,19 +426,33 @@ describe('captions', () => {
     expect(captionToHtml('Tutto su crociatanera.it', null)).toBe('Tutto su crociatanera.it');
   });
 
-  it('lead to the page of the main clan the announcement tells about, the welcome page for the others', () => {
+  it('lead to the page the announcement tells about, for its clan of the Crusade', () => {
     process.env.APP_URL = 'https://crociatanera.it';
     resetEnvCache();
     const of = (data: object) => announcementLink({ clanTag: MAIN, clanName: 'Crociata Nera', ...data } as AnnouncementData);
     expect(of({ kind: 'month', month: '2026-10' })).toBe('https://crociatanera.it/statistics?period=2026-10');
-    expect(of({ kind: 'cwl', season: '2026-11' })).toBe('https://crociatanera.it/cwl?season=2026-11');
+    expect(of({ kind: 'cwl', season: '2026-11' })).toBe('https://crociatanera.it/cwl?season=2026-11&clan=black');
     expect(of({ kind: 'donations', season: '2026-11' })).toBe('https://crociatanera.it/players');
     expect(of({ kind: 'record', record: 'localRank' })).toBe('https://crociatanera.it/');
     expect(of({ kind: 'promotion', playerTag: '#ABC' })).toBe('https://crociatanera.it/players/%23ABC');
     expect(of({ kind: 'legendSeason', playerTag: '#ABC' })).toBe('https://crociatanera.it/players/%23ABC');
-    expect(of({ kind: 'lineup', season: '2026-12' })).toBe('https://crociatanera.it/cwl');
+    expect(of({ kind: 'lineup', season: '2026-12' })).toBe('https://crociatanera.it/cwl?clan=black');
     expect(of({ kind: 'clanLevel', level: 17 })).toBe('https://crociatanera.it/');
-    expect(of({ kind: 'month', month: '2026-10', clanTag: '#2JU8RPR2G' })).toBe('https://crociatanera.it/');
+    expect(of({ kind: 'warCall' })).toBe('https://crociatanera.it/wars?clan=black');
+    // The sister clans: the clan pages with `clan`; statistics, players and home cover every clan.
+    const rossa = (data: object) => of({ ...data, clanTag: '#2JU8RPR2G', clanName: 'Crociata Rossa' });
+    const oro = (data: object) => of({ ...data, clanTag: '#2RRYUGQYJ', clanName: "Crociata d'Oro" });
+    expect(rossa({ kind: 'month', month: '2026-10' })).toBe('https://crociatanera.it/statistics?period=2026-10');
+    expect(rossa({ kind: 'cwl', season: '2026-11' })).toBe('https://crociatanera.it/cwl?season=2026-11&clan=red');
+    expect(oro({ kind: 'warCall' })).toBe('https://crociatanera.it/wars?clan=gold');
+    expect(oro({ kind: 'war', warKey: '20261119T213344-JPLL8YGG' })).toBe(
+      'https://crociatanera.it/wars/20261119T213344-JPLL8YGG?clan=gold',
+    );
+    expect(rossa({ kind: 'raid', startTime: '2026-11-13T07:00:00.000Z' })).toBe(
+      'https://crociatanera.it/raids?weekend=2026-11-13T07%3A00%3A00.000Z&clan=red',
+    );
+    expect(rossa({ kind: 'promotion', playerTag: '#ABC' })).toBe('https://crociatanera.it/players/%23ABC');
+    expect(oro({ kind: 'clanLevel', level: 12 })).toBe('https://crociatanera.it/');
 
     // Telegram refuses buttons to other addresses than https (development).
     delete process.env.APP_URL;
@@ -720,10 +734,10 @@ describe('drafts of the wars and Raid Weekends', () => {
     resetEnvCache();
     const base = { clanTag: MAIN, clanName: 'Crociata Nera' };
     expect(announcementLink({ ...base, kind: 'war', warKey: '20261119T213344-JPLL8YGG' } as AnnouncementData)).toBe(
-      'https://crociatanera.it/wars/20261119T213344-JPLL8YGG',
+      'https://crociatanera.it/wars/20261119T213344-JPLL8YGG?clan=black',
     );
     expect(announcementLink({ ...base, kind: 'raid', startTime: '2026-11-13T07:00:00.000Z' } as AnnouncementData)).toBe(
-      'https://crociatanera.it/raids?weekend=2026-11-13T07%3A00%3A00.000Z',
+      'https://crociatanera.it/raids?weekend=2026-11-13T07%3A00%3A00.000Z&clan=black',
     );
   });
 });

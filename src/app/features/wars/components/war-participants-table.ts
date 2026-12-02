@@ -14,7 +14,7 @@ import { serverTable } from '../../../shared/components/table/server-table';
 import { Table } from '../../../shared/components/table/table';
 import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 
-/** The clan's players in a war, filtered, sorted and paged by the backend. */
+/** The players of a clan of the Crusade in a war, filtered, sorted and paged by the backend. */
 @Component({
   selector: 'crn-war-participants-table',
   imports: [
@@ -36,6 +36,8 @@ import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 export class WarParticipantsTable {
   /** The war (current or past) whose players are shown. */
   readonly warId = input.required<string>();
+  /** The clan of the Crusade that plays it (its war in progress is read live). */
+  readonly clanTag = input<string>();
   /** Name of the table, in its caption. */
   readonly caption = input('');
   readonly attacksPerMember = input(2);
@@ -62,8 +64,8 @@ export class WarParticipantsTable {
 
   private readonly wars = inject(WarService);
   protected readonly participants = serverTable({
-    params: () => this.warId(),
-    load: (query, warId) => this.wars.getParticipantsTable(warId, query),
+    params: () => ({ warId: this.warId(), clanTag: this.clanTag() }),
+    load: (query, { warId, clanTag }) => this.wars.getParticipantsTable(warId, query, clanTag),
   });
 
   /** Filters of the table: the town halls offered are the ones in the war. */

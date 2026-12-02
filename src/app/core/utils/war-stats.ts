@@ -128,6 +128,7 @@ export function computePlayerStats(member: ClanMember, wars: War[]): PlayerStats
     if (!p) continue;
     history.push({
       warId: war.id,
+      clanTag: war.clan.tag,
       date: war.endTime,
       opponent: war.opponent.name,
       result: warResult(war),
@@ -182,12 +183,18 @@ export function computePlayerStats(member: ClanMember, wars: War[]): PlayerStats
  * Efficiency index: stars earned per AVAILABLE attack.
  * Penalises unused attacks, unlike the average stars per attack.
  */
-export function efficiency(s: PlayerStats): number {
+/** What the ranking of the performers reads of a player's statistics. */
+export type PerformerStats = Pick<
+  PlayerStats,
+  'attacksAvailable' | 'totalStars' | 'warsPlayed' | 'averageDestruction'
+>;
+
+export function efficiency(s: PerformerStats): number {
   return s.attacksAvailable > 0 ? round(s.totalStars / s.attacksAvailable, 2) : 0;
 }
 
 /** Sorts players by efficiency (descending), excluding those who played fewer than `minWars`. */
-export function rankPerformers(stats: PlayerStats[], minWars = 3): PlayerStats[] {
+export function rankPerformers<T extends PerformerStats>(stats: T[], minWars = 3): T[] {
   return stats
     .filter((s) => s.warsPlayed >= minWars)
     .sort((a, b) => efficiency(b) - efficiency(a) || b.averageDestruction - a.averageDestruction);

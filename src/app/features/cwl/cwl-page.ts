@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTableModule } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -10,6 +18,8 @@ import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { CwlRound } from '../../core/models';
 import { periodLabel } from '../../core/utils/monthly-history';
 import { warResult } from '../../core/utils/war-stats';
+import { ClanSwitch } from '../../shared/components/clan-switch/clan-switch';
+import { injectShownClan } from '../../shared/components/clan-switch/preferred-clan';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
@@ -25,7 +35,8 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 
 /**
  * Clan War League: group standings, the clan's 7 rounds and the players' statistics of a
- * season. Seasons are saved by the backend, so past ones stay available.
+ * season, for a clan of the Crusade (`?clan=red|gold`; Crociata Nera without it). Seasons are
+ * saved by the backend, so past ones stay available.
  */
 
 @Component({
@@ -44,6 +55,7 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
     Tag,
     Select,
     PlayerCell,
+    ClanSwitch,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
@@ -53,9 +65,13 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 export class CwlPage {
   private readonly api = inject(CocApiService);
   private readonly language = inject(LanguageService);
+  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
+  /** `undefined` while the user's own clan is worked out: nothing is read before. */
+  protected readonly clan = injectShownClan(this.clanParam);
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
-  /** Our badge when the season record has none or it fails to load. */
+  /** Crociata Nera's badge when the season record has none or it fails to load. */
   protected readonly crestUrl = CLAN_CREST_URL;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the others are left out. */
@@ -65,7 +81,10 @@ export class CwlPage {
     this.failedBadges.update((failed) => new Set(failed).add(url));
   }
 
-  protected readonly seasons = rxResource({ stream: () => this.api.getCwlSeasons() });
+  protected readonly seasons = rxResource({
+    params: () => this.clan()?.tag,
+    stream: ({ params }) => this.api.getCwlSeasons(params),
+  });
   protected readonly seasonList = computed(() =>
     this.seasons.hasValue() ? this.seasons.value() : [],
   );
@@ -79,10 +98,13 @@ export class CwlPage {
   /** Season asked by the address (`?season=2026-11`, links of the Telegram announcements). */
   readonly seasonParam = input<string | undefined>(undefined, { alias: 'season' });
   /**
-   * Season chosen in the selector; until the user picks one, the season of the address (when the
-   * clan played it), otherwise the most recent one.
+   * Season chosen in the selector (forgotten when the clan changes); until the user picks one, the
+   * season of the address (when the clan played it), otherwise the most recent one.
    */
-  private readonly chosen = signal<string | null>(null);
+  private readonly chosen = linkedSignal<string | undefined, string | null>({
+    source: () => this.clan()?.tag,
+    computation: () => null,
+  });
   protected readonly selected = computed(() => {
     const asked = this.seasonParam();
     const list = this.seasonList();
@@ -90,8 +112,12 @@ export class CwlPage {
   });
 
   protected readonly data = rxResource({
-    params: () => this.selected(),
-    stream: ({ params }) => this.api.getCwlSeason(params),
+    params: () => {
+      const season = this.selected();
+      const clanTag = this.clan()?.tag;
+      return season && clanTag ? { season, clanTag } : undefined;
+    },
+    stream: ({ params }) => this.api.getCwlSeason(params.season, params.clanTag),
   });
   protected readonly season = computed(() => (this.data.hasValue() ? this.data.value() : null));
 
@@ -110,8 +136,12 @@ export class CwlPage {
   protected readonly playerFilters = CWL_PLAYER_FILTERS;
   /** The clan's players in the season, filtered and paged by the backend. */
   protected readonly players = serverTable({
-    params: () => this.selected(),
-    load: (query, season) => this.api.getCwlPlayersTable(season, query),
+    params: () => {
+      const season = this.selected();
+      const clanTag = this.clan()?.tag;
+      return season && clanTag ? { season, clanTag } : undefined;
+    },
+    load: (query, { season, clanTag }) => this.api.getCwlPlayersTable(season, query, clanTag),
   });
 
   protected readonly periodLabel = (season: string) => periodLabel(season, this.language.current());

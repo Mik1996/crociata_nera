@@ -106,6 +106,11 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /players': { access: 'clan', probe: ok },
   'GET /players/{tag}': { access: 'clan', probe: ok },
   'GET /players/{tag}/wars': { access: 'clan', probe: ok },
+  'GET /players/{tag}/stats': {
+    access: 'clan',
+    probe: { path: `/players/${NO_TAG}/stats`, status: 404, key: 'ERROR.PLAYER_NOT_FOUND' },
+  },
+  'GET /commendations/current': { access: 'clan', probe: ok },
   'GET /players/{tag}/profile': { access: 'clan', probe: ok },
   'GET /cwl/seasons': { access: 'clan', probe: ok },
   'GET /cwl/seasons/{season}': { access: 'clan', probe: { status: 404 } },

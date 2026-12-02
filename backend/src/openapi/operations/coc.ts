@@ -3,7 +3,7 @@ import { ApiName } from '@/lib/http/api-name';
 import { MessageKey as K } from '@/lib/http/message-key';
 import { CocClan, CocPlayer, CocWarLogEntry, Membership, Welcome } from '../models/coc';
 import { CocWar } from '../models/wars';
-import { ApiOperation, requestPart } from '../operation';
+import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 /**
  * Clash of Clans data the pages read through the backend: the frontend never calls the official
@@ -18,9 +18,10 @@ export const COC_OPERATIONS: ApiOperation[] = [
     operationId: 'getClan',
     tag: 'Clan',
     summary: 'Get the clan',
-    description: `The clan with its members, in the format of \`GET /clans/{tag}\` of the Clash of Clans API. ${LIVE_NOTE} (1 minute).`,
+    description: `A clan of the Crusade (Crociata Nera by default, \`clan\` for Rossa or d'Oro) with its members, in the format of \`GET /clans/{tag}\` of the Clash of Clans API. ${LIVE_NOTE} (1 minute).`,
     access: 'clan',
     rateLimit: ApiName.COC_READ,
+    query: withClanQuery(),
     responses: { 200: { description: 'The clan.', result: CocClan } },
     errors: { 404: [K.NOT_FOUND], 502: [K.COC_API_UNAVAILABLE] },
   },
@@ -30,9 +31,10 @@ export const COC_OPERATIONS: ApiOperation[] = [
     operationId: 'getCurrentWar',
     tag: 'Wars',
     summary: 'Get the war in progress',
-    description: `The clan's war in progress (or in preparation, or just ended) in the \`currentwar\` format of the Clash of Clans API; \`null\` when the clan is not at war or its war log is private. ${LIVE_NOTE} (30 seconds).`,
+    description: `The war in progress (or in preparation, or just ended) of a clan of the Crusade (Crociata Nera by default) in the \`currentwar\` format of the Clash of Clans API; \`null\` when the clan is not at war or its war log is private. ${LIVE_NOTE} (30 seconds).`,
     access: 'clan',
     rateLimit: ApiName.COC_READ,
+    query: withClanQuery(),
     responses: { 200: { description: 'The war, or `null`.', result: CocWar.nullable() } },
     errors: { 404: [K.NOT_FOUND], 502: [K.COC_API_UNAVAILABLE] },
   },
@@ -42,9 +44,10 @@ export const COC_OPERATIONS: ApiOperation[] = [
     operationId: 'getWarLog',
     tag: 'Wars',
     summary: 'Get the war log',
-    description: `Summaries of the clan's wars as \`GET /clans/{tag}/warlog\` lists them (final result, stars, clan XP), also for the wars fought before the backend saved them; empty when the war log is private. ${LIVE_NOTE} (5 minutes).`,
+    description: `Summaries of the wars of a clan of the Crusade (Crociata Nera by default) as \`GET /clans/{tag}/warlog\` lists them (final result, stars, clan XP), also for the wars fought before the backend saved them; empty when the war log is private. ${LIVE_NOTE} (5 minutes).`,
     access: 'clan',
     rateLimit: ApiName.COC_READ,
+    query: withClanQuery(),
     responses: { 200: { description: 'The war log, most recent first.', result: z.array(CocWarLogEntry) } },
     errors: { 404: [K.NOT_FOUND], 502: [K.COC_API_UNAVAILABLE] },
   },

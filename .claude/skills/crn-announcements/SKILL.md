@@ -53,7 +53,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 | Tables of drafts and history (server tables, light rows) | `announcement.tables.ts` (`GET /admin/announcements`, `GET /admin/announcements/history`); a whole one: `GET /admin/announcements/{id}` |
 | Caption (switch on `data.kind`), hashtags | `announcement-caption.ts` |
 | Words in it/en/es (captions, picture labels, hashtags) | `announcement-texts.ts` |
-| Link to the site page (`/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; sister clans `/`) | `announcement-link.ts` |
+| Link to the site page (`/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages always with `?clan=black|red|gold`, `clanPageParam`) | `announcement-link.ts` |
 | Picture (SVG → PNG/JPEG) | `image/announcement-image.ts`, theme `image/announcement-theme.ts` (equal to `--cn-pdf-*`, checked by `test/announcement-theme.test.ts`), text as paths `image/svg-text.ts`, promotions `image/promotion-look.ts` |
 | OpenAPI models | `backend/src/openapi/models/telegram.ts` |
 | Frontend types / service | `src/app/core/backend/backend-api.types.ts`, `core/backend/announcements-admin.service.ts` |

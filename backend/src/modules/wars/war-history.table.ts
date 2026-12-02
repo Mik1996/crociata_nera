@@ -66,7 +66,7 @@ export function outcome(clan: { stars: number; destruction: number }, opponent: 
   return diff > 0 ? 'victory' : diff < 0 ? 'defeat' : 'draw';
 }
 
-/** The war log of the main clan (every war it lists); empty when private or unreachable. */
+/** The war log of a clan (every war it lists); empty when private or unreachable. */
 async function warLog(clanTag: string): Promise<CocWarLogEntry[]> {
   try {
     return await liveWarLogEntries(clanTag);
@@ -76,9 +76,8 @@ async function warLog(clanTag: string): Promise<CocWarLogEntry[]> {
   }
 }
 
-/** Every ended war of the main clan, most recent first. */
-export async function warHistoryRows(now = new Date()): Promise<WarHistoryRow[]> {
-  const clanTag = env().CLAN_TAG;
+/** Every ended war of a clan of the Crusade (the main one by default), most recent first. */
+export async function warHistoryRows(now = new Date(), clanTag: string | undefined = env().CLAN_TAG): Promise<WarHistoryRow[]> {
   const [saved, log] = await Promise.all([
     WarModel.find({
       ...(clanTag ? { clanTag } : {}),
@@ -160,8 +159,12 @@ function row(war: {
 }
 
 /** `GET /wars/history`: a page of the history, with the record of every war (not only the matching ones). */
-export async function listWarHistory(query: TableQuery, now = new Date()): Promise<WarHistoryPage> {
-  const rows = await warHistoryRows(now);
+export async function listWarHistory(
+  query: TableQuery,
+  now = new Date(),
+  clanTag: string | undefined = env().CLAN_TAG,
+): Promise<WarHistoryPage> {
+  const rows = await warHistoryRows(now, clanTag);
   const count = (result: WarOutcome) => rows.filter((r) => r.result === result).length;
   return {
     ...queryTable(rows, WAR_HISTORY_TABLE, query),

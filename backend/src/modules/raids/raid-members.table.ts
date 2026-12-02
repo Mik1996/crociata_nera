@@ -91,8 +91,11 @@ async function apiMembers(clanTag: string, startTime: Date): Promise<unknown[] |
 }
 
 /** `GET /raids/seasons/{startTime}/members`: a page of the members of a weekend; 404 for an unknown weekend. */
-export async function listRaidMembers(startTime: Date, query: TableQuery): Promise<RaidMembersPage> {
-  const clanTag = env().CLAN_TAG;
+export async function listRaidMembers(
+  startTime: Date,
+  query: TableQuery,
+  clanTag: string | undefined = env().CLAN_TAG,
+): Promise<RaidMembersPage> {
   const doc = await RaidSeasonModel.findOne({ ...(clanTag ? { clanTag } : {}), startTime }).lean();
   const saved = doc ? (((doc.season as { members?: unknown[] }).members ?? []) as unknown[]) : null;
   const members = saved ?? (clanTag ? await apiMembers(clanTag, startTime) : null);

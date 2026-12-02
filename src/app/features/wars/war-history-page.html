@@ -9,6 +9,9 @@
   />
 
   <div class="page__body">
+    @if (clan(); as c) {
+      <crn-clan-switch [clan]="c" />
+    }
     <!-- Without wars at all, the empty state; the table shows its own loading and errors. -->
     <crn-load-state
       [empty]="history.summary()?.wars === 0"
@@ -81,6 +84,7 @@
               <a
                 class="cn-link-cell"
                 [routerLink]="['/wars', row.id]"
+                [queryParams]="warQuery()"
                 (click)="$event.stopPropagation()"
                 >{{ row.opponent }}</a
               >

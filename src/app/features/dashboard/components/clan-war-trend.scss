@@ -1,0 +1,19 @@
+@use 'variables' as *;
+
+:host {
+  display: block;
+}
+
+.trend-title {
+  margin-top: $space-s;
+}
+
+h3 {
+  margin: 0 0 $space-m;
+  font-size: var(--cn-fs-md);
+  color: var(--cn-text);
+}
+
+.wide-chart {
+  grid-column: 1 / -1;
+}
