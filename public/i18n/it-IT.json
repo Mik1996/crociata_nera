@@ -1644,6 +1644,7 @@
     "scheduleNote": "Esce da solo all'ora scelta, nella lingua della pagina. Senza, lo pubblichi tu dalla bozza.",
     "scheduleDay": "Giorno di pubblicazione",
     "scheduleTime": "Ora di pubblicazione",
+    "scheduleTimeHint": "Ora del tuo dispositivo ({{zone}}).",
     "errors": {
       "when": "Scegli giorno e ora della guerra.",
       "opponent": "Nome dell'avversario troppo lungo.",

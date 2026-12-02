@@ -14,7 +14,7 @@ import { LanguageService } from '../../../../core/i18n/language.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { provideLocaleDateAdapter } from '../../../../shared/components/table/locale-date-adapter';
-import { atTime } from './war-call-dialog';
+import { atTime, deviceTimeZone } from './war-call-dialog';
 
 export interface AnnouncementScheduleDialogData {
   announcement: Announcement;
@@ -51,6 +51,8 @@ export class AnnouncementScheduleDialog {
   private readonly language = inject(LanguageService);
 
   protected readonly today = new Date(new Date().setHours(0, 0, 0, 0));
+  /** Time zone of the device, in which the time picked is read. */
+  protected readonly timeZone = deviceTimeZone();
   protected readonly form = new FormGroup({
     day: new FormControl<Date | null>(this.today, Validators.required),
     time: new FormControl<Date | null>(null, Validators.required),

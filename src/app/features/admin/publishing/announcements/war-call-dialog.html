@@ -110,6 +110,7 @@
               <crn-icon matTimepickerToggleIcon name="schedule" />
             </mat-timepicker-toggle>
             <mat-timepicker #scheduleTimePicker interval="15min" />
+            <mat-hint>{{ 'warCall.scheduleTimeHint' | translate: { zone: timeZone } }}</mat-hint>
           </mat-form-field>
         </div>
       }

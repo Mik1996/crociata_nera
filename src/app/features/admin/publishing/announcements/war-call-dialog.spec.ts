@@ -7,7 +7,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { Announcement } from '../../../../core/backend/backend-api.types';
 import { provideCocApiTest } from '../../../../testing/fixtures';
-import { atTime, WarCallDialog, WarCallDialogData } from './war-call-dialog';
+import { atTime, deviceTimeZone, WarCallDialog, WarCallDialogData } from './war-call-dialog';
 
 const URL_BASE = '/api/v1/admin/announcements';
 
@@ -111,6 +111,8 @@ describe('WarCallDialog', () => {
     });
     fixture.detectChanges();
     expect(el.textContent).toContain("L'ora di pubblicazione deve essere nel futuro.");
+    // The time picked is read in the device's time zone, which the hint names.
+    expect(el.textContent).toContain(`Ora del tuo dispositivo (${deviceTimeZone()}).`);
   });
 
   it('changes a war call, without the switches of a new one', async () => {

@@ -47,6 +47,11 @@ export function atTime(day: Date, time: Date): Date {
   );
 }
 
+/** Time zone of the device (`Europe/Rome`), in which {@link atTime} reads the times picked. */
+export function deviceTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 /**
  * Writes a war call (new) or changes one still a draft: the clan, the day and time the war search
  * starts, the kind of war, the opponent and the administrator's words, put in the caption. A new
@@ -80,6 +85,8 @@ export class WarCallDialog {
 
   /** Changing a war call (else writing a new one). */
   protected readonly editing = !!this.data.announcement;
+  /** Time zone of the device, in which the times picked are read. */
+  protected readonly timeZone = deviceTimeZone();
   protected readonly clans = [
     { tag: inject(APP_CONFIG).clanTag, name: 'Crociata Nera' },
     ...SISTER_CLANS.map(({ tag, name }) => ({ tag, name })),

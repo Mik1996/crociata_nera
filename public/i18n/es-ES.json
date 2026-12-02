@@ -1644,6 +1644,7 @@
     "scheduleNote": "Sale solo a la hora elegida, en el idioma de la página. Si no, lo publicas tú desde el borrador.",
     "scheduleDay": "Día de publicación",
     "scheduleTime": "Hora de publicación",
+    "scheduleTimeHint": "Hora de tu dispositivo ({{zone}}).",
     "errors": {
       "when": "Elige el día y la hora de la guerra.",
       "opponent": "Nombre del rival demasiado largo.",
