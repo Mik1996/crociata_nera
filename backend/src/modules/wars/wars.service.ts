@@ -118,9 +118,9 @@ export async function upsertWarSnapshot(
   }
 }
 
-export async function listWars(query: ListWarsQuery): Promise<WarPage> {
+/** `GET /wars`: summaries of the saved wars of a clan of the Crusade (the main one by default). */
+export async function listWars(query: ListWarsQuery, clanTag: string | undefined = env().CLAN_TAG): Promise<WarPage> {
   const filter: Record<string, unknown> = {};
-  const clanTag = env().CLAN_TAG;
   if (clanTag) filter.clanTag = clanTag;
   if (query.state) filter.state = query.state;
 
@@ -201,8 +201,7 @@ function toCocDate(date: Date): string {
  * Saved wars in the `currentwar` format of the Clash of Clans API (most recent first), so the
  * frontend reuses its existing mapper. Replaces the proxy's file archive as history source.
  */
-export async function listArchive(limit: number): Promise<unknown[]> {
-  const clanTag = env().CLAN_TAG;
+export async function listArchive(limit: number, clanTag: string | undefined = env().CLAN_TAG): Promise<unknown[]> {
   const docs = await WarModel.find(clanTag ? { clanTag } : {})
     .sort({ preparationStartTime: -1 })
     .limit(limit);

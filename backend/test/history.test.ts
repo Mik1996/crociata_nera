@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET as getPeriod } from '@/app/api/v1/history/[period]/route';
+import { GET as getRanking } from '@/app/api/v1/history/[period]/ranking/route';
+import { GET as getPeriodWars } from '@/app/api/v1/history/[period]/wars/route';
 import { GET as listMonths } from '@/app/api/v1/history/route';
 import { GET as archive } from '@/app/api/v1/wars/archive/route';
 import { monthBounds } from '@/modules/wars/history.service';
@@ -14,17 +16,17 @@ async function token(): Promise<string> {
 }
 
 /** Saves an ended war through the real sync (preparation start, opponent, clan stars). */
-async function endedWar(prep: string, end: string, opponentTag: string, stars: number) {
+async function endedWar(prep: string, end: string, opponentTag: string, stars: number, clanTag?: string) {
   const war = cocWar({
     state: 'warEnded',
     preparationStartTime: prep,
     startTime: prep,
     endTime: end,
-    clan: { ...cocWar().clan, stars },
+    clan: { ...cocWar().clan, stars, ...(clanTag ? { tag: clanTag } : {}) },
     opponent: { ...cocWar().opponent, tag: opponentTag },
   });
   mockCocApi({ '/currentwar': { body: war }, '/warlog': { status: 403, body: { reason: 'accessDenied' } } });
-  await syncWars(new Date('2026-12-31T00:00:00Z'));
+  await syncWars(new Date('2026-12-31T00:00:00Z'), clanTag);
 }
 
 describe('history from MongoDB', () => {
@@ -52,6 +54,41 @@ describe('history from MongoDB', () => {
 
     expect((await call(getPeriod, { token: auth, params: { period: '2025-01' } })).status).toBe(404);
     expect((await call(getPeriod, { token: auth, params: { period: 'nope' } })).status).toBe(400);
+  });
+
+  it('adds up the wars of every clan of the Crusade (Statistics page)', async () => {
+    const auth = await token();
+    const main = process.env.CLAN_TAG!;
+    const rossa = '#2JU8RPR2G';
+    await endedWar('20261020T100000.000Z', '20261022T100000.000Z', '#OCT111', 5);
+    await endedWar('20261024T100000.000Z', '20261026T100000.000Z', '#OCT222', 0, rossa);
+
+    const months = await call(listMonths, { token: auth });
+    expect(months.body.result).toEqual([expect.objectContaining({ month: '2026-10', wars: 2, victories: 1, defeats: 1 })]);
+
+    const october = (await call(getPeriod, { token: auth, params: { period: '2026-10' } })).body.result;
+    expect(october.wars.map((w: { clanTag: string; opponentTag: string }) => [w.clanTag, w.opponentTag])).toEqual([
+      [rossa, '#OCT222'],
+      [main, '#OCT111'],
+    ]);
+    // The same players in both wars: one row each, with the clan of their last war.
+    const alice = october.players.find((p: { tag: string }) => p.tag === '#AAA111');
+    expect(alice).toMatchObject({ wars: 2, clanTag: rossa });
+
+    const ranking = await call(getRanking, {
+      token: auth,
+      params: { period: '2026-10' },
+      path: `/api/v1/history/2026-10/ranking?clan=${encodeURIComponent(main)}`,
+    });
+    expect(ranking.status).toBe(200);
+    expect(ranking.body.result.items.every((r: { clanTag: string }) => r.clanTag === main)).toBe(true);
+    expect(ranking.body.result.items.length).toBe(0);
+    const wars = await call(getPeriodWars, {
+      token: auth,
+      params: { period: '2026-10' },
+      path: `/api/v1/history/2026-10/wars?clan=${encodeURIComponent(rossa)}`,
+    });
+    expect(wars.body.result.items.map((w: { opponentTag: string }) => w.opponentTag)).toEqual(['#OCT222']);
   });
 
   it('bounds months at midnight in Rome, in summer and in winter time', async () => {

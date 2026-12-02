@@ -3,7 +3,7 @@ import { ApiName } from '@/lib/http/api-name';
 import { MessageKey as K } from '@/lib/http/message-key';
 import { listArchiveQuerySchema, listWarsQuerySchema } from '@/modules/wars/wars.schemas';
 import { CocWar, HistoryPeriod, MonthSummary, WarDetail, WarPage } from '../models/wars';
-import { ApiOperation, requestPart } from '../operation';
+import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 const SYNC_NOTE = 'Wars are written only by the backend synchronisation, which reads the Clash of Clans API.';
 
@@ -14,14 +14,16 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     operationId: 'listWars',
     tag: 'Wars',
     summary: 'List wars',
-    description: `Summaries of the saved wars of the clan (without players), most recent first. ${SYNC_NOTE}`,
+    description: `Summaries of the saved wars of a clan of the Crusade (Crociata Nera by default; without players), most recent first. ${SYNC_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listWarsQuerySchema, {
-      page: 'Page, from 1 (default 1).',
-      limit: 'Wars per page, 1–50 (default 20).',
-      state: 'Only the wars in this state: `preparation`, `inWar` or `warEnded`.',
-    }),
+    query: withClanQuery(
+      requestPart(listWarsQuerySchema, {
+        page: 'Page, from 1 (default 1).',
+        limit: 'Wars per page, 1–50 (default 20).',
+        state: 'Only the wars in this state: `preparation`, `inWar` or `warEnded`.',
+      }),
+    ),
     responses: { 200: { description: 'A page of wars.', result: WarPage } },
   },
   {
@@ -31,10 +33,10 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     tag: 'Wars',
     summary: 'List wars in the Clash of Clans format',
     description:
-      'Saved wars with players and attacks, most recent first, in the format of `GET /clans/{tag}/currentwar` of the Clash of Clans API: the source of the war history in the frontend.',
+      'Saved wars of a clan of the Crusade (Crociata Nera by default) with players and attacks, most recent first, in the format of `GET /clans/{tag}/currentwar` of the Clash of Clans API: the source of the war history in the frontend.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listArchiveQuerySchema, { limit: 'Most wars returned, 1–200 (default 60).' }),
+    query: withClanQuery(requestPart(listArchiveQuerySchema, { limit: 'Most wars returned, 1–200 (default 60).' })),
     responses: { 200: { description: 'Saved wars.', result: z.array(CocWar) } },
   },
   {
@@ -43,7 +45,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     operationId: 'getWar',
     tag: 'Wars',
     summary: 'Get a war',
-    description: `A saved war with both sides, players and attacks. ${SYNC_NOTE}`,
+    description: `A saved war of a clan of the Crusade with both sides, players and attacks. ${SYNC_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     params: requestPart(z.object({ warKey: z.string() }), {
@@ -58,7 +60,8 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     operationId: 'listHistoryMonths',
     tag: 'History',
     summary: 'List the months with wars',
-    description: 'Months with ended wars (Europe/Rome time zone), most recent first, with victories, draws and defeats.',
+    description:
+      "Months with ended wars of the clans of the Crusade (Crociata Nera, Rossa and d'Oro; Europe/Rome time zone), most recent first, with victories, draws and defeats.",
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     responses: { 200: { description: 'Months with wars.', result: z.array(MonthSummary) } },
@@ -70,7 +73,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     tag: 'History',
     summary: 'Get the wars and ranking of a period',
     description:
-      'Ended wars of a month (or of all time) and the ranking of the players by average stars per war, as on the Statistics page.',
+      "Ended wars of a month (or of all time) of the clans of the Crusade (Crociata Nera, Rossa and d'Oro) and the ranking of their players by average stars per war, as on the Statistics page.",
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     params: requestPart(z.object({ period: z.string() }), {

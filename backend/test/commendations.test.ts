@@ -81,7 +81,7 @@ describe('commendation rules', () => {
   describe('chiefHunter (three stars on the enemy number 1)', () => {
     /** A 2v2 war (6 stars) from attacks `[attacker, defender position, stars]` in order. */
     const war = (...attacks: [string, number, number][]): HistoryWar => ({
-      id: 'W', endTime: '2026-10-04T20:00:00.000Z', opponent: 'Opp', opponentTag: '#OPP', teamSize: 2, attacksPerMember: 2,
+      id: 'W', clanTag: '#CLAN', endTime: '2026-10-04T20:00:00.000Z', opponent: 'Opp', opponentTag: '#OPP', teamSize: 2, attacksPerMember: 2,
       result: 'victory', stars: 0, starsConceded: 0, destruction: 0, destructionConceded: 0,
       players: ['#A', '#B'].map((tag, i) => ({
         tag, name: tag, townHall: 16, mapPosition: i + 1, attacksAvailable: 2, opponentAttacks: 0, starsConceded: 0,
@@ -119,7 +119,7 @@ describe('commendation rules', () => {
   describe('fortress and perfectWar (one-off medals of a war)', () => {
     /** A 2v2 war: per player `[attacks made, attacks received, best stars conceded, stars of each attack]`. */
     const war = (result: HistoryWar['result'], stars: number, ...players: [number, number, number, number?][]): HistoryWar => ({
-      id: 'W', endTime: '2026-10-04T20:00:00.000Z', opponent: 'Opp', opponentTag: '#OPP', teamSize: 2, attacksPerMember: 2,
+      id: 'W', clanTag: '#CLAN', endTime: '2026-10-04T20:00:00.000Z', opponent: 'Opp', opponentTag: '#OPP', teamSize: 2, attacksPerMember: 2,
       result, stars, starsConceded: 0, destruction: 0, destructionConceded: 0,
       players: players.map(([made, received, conceded, attackStars = 3], i) => ({
         tag: `#P${i + 1}`, name: `P${i + 1}`, townHall: 16, mapPosition: i + 1, attacksAvailable: 2,

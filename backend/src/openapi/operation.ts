@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CLAN_QUERY_DOC, clanQuerySchema } from '@/lib/coc/crusade-clans';
 import { ApiName } from '@/lib/http/api-name';
 import { MessageKey } from '@/lib/http/message-key';
 
@@ -105,4 +106,12 @@ export interface ApiOperation {
 /** Keeps the field names of `fields` checked against the schema. */
 export function requestPart<S extends z.ZodObject>(schema: S, fields: RequestPart<S>['fields']): RequestPart {
   return { schema, fields } as RequestPart;
+}
+
+/** `?clan=<tag>` of the clan pages' routes, added to the other query parameters of the operation (if any). */
+export function withClanQuery(part?: RequestPart): RequestPart {
+  return {
+    schema: (part?.schema ?? z.object({})).extend(clanQuerySchema.shape),
+    fields: { ...part?.fields, clan: CLAN_QUERY_DOC },
+  } as RequestPart;
 }

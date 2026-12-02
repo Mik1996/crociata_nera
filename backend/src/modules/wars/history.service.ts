@@ -34,6 +34,8 @@ export interface HistoryWarPlayer {
 
 export interface HistoryWar {
   id: string;
+  /** The clan of the Crusade that played the war. */
+  clanTag: string;
   endTime: string;
   opponent: string;
   opponentTag: string;
@@ -52,6 +54,8 @@ export interface HistoryPlayerStats {
   name: string;
   townHall: number;
   lastWar: string;
+  /** The clan of the Crusade of the player's most recent war of the period. */
+  clanTag: string;
   wars: number;
   attacksAvailable: number;
   attacksUsed: number;
@@ -127,7 +131,7 @@ const percentage = (part: number, total: number) => (total > 0 ? round((part / t
 /** Fields of a saved war read by {@link toHistoryWar}. */
 type HistorySource = Pick<
   War,
-  'warKey' | 'state' | 'endTime' | 'teamSize' | 'attacksPerMember' | 'clan' | 'opponent'
+  'warKey' | 'clanTag' | 'state' | 'endTime' | 'teamSize' | 'attacksPerMember' | 'clan' | 'opponent'
 >;
 
 /** History entry of an ended war saved by the war sync (with members). */
@@ -139,6 +143,7 @@ export function toHistoryWar(war: HistorySource): HistoryWar | null {
     war.clan.destructionPercentage - war.opponent.destructionPercentage;
   return {
     id: war.warKey,
+    clanTag: war.clanTag,
     endTime: war.endTime.toISOString(),
     opponent: war.opponent.name,
     opponentTag: war.opponent.tag,
@@ -208,6 +213,7 @@ export function aggregatePlayers(wars: HistoryWar[]): HistoryPlayerStats[] {
         name: p.name,
         townHall: p.townHall,
         lastWar: war.endTime,
+        clanTag: war.clanTag,
         wars: 0,
         attacksAvailable: 0,
         attacksUsed: 0,
@@ -223,6 +229,7 @@ export function aggregatePlayers(wars: HistoryWar[]): HistoryPlayerStats[] {
       t.name = p.name;
       t.townHall = p.townHall;
       t.lastWar = war.endTime;
+      t.clanTag = war.clanTag;
       t.wars += 1;
       t.attacksAvailable += p.attacksAvailable;
       t.attacksUsed += p.attacks.length;
@@ -254,15 +261,23 @@ export function aggregatePlayers(wars: HistoryWar[]): HistoryPlayerStats[] {
     .sort(compareForRanking);
 }
 
-/** Filter of the ended wars of a clan: the main one (`CLAN_TAG`) unless another clan of the Crusade is given. */
-function endedFilter(clanTag: string | undefined) {
-  return { state: 'warEnded', ...(clanTag ? { clanTag } : {}) };
+/**
+ * Clans whose wars a history reads: one clan of the Crusade, several (the Statistics page reads all
+ * of them) or, `undefined`, every saved war.
+ */
+export type HistoryClans = string | readonly string[] | undefined;
+
+/** Filter of the ended wars of the clans given. */
+function endedFilter(clans: HistoryClans) {
+  if (clans === undefined) return { state: 'warEnded' };
+  return { state: 'warEnded', clanTag: typeof clans === 'string' ? clans : { $in: [...clans] } };
 }
 
 /** Fields read by {@link toHistoryWar} (no war log details, no sync bookkeeping). */
 const HISTORY_PROJECTION = {
   _id: 0,
   warKey: 1,
+  clanTag: 1,
   state: 1,
   endTime: 1,
   teamSize: 1,
@@ -289,7 +304,7 @@ const HISTORY_PROJECTION = {
 } as const;
 
 /** Last change to any ended war of the clan (`updatedAt` of every period and month). */
-async function lastUpdate(clanTag: string | undefined): Promise<string | null> {
+async function lastUpdate(clanTag: HistoryClans): Promise<string | null> {
   const last = await WarModel.findOne(endedFilter(clanTag), { _id: 0, updatedAt: 1 })
     .sort({ updatedAt: -1 })
     .lean<{ updatedAt?: Date }>();
@@ -297,7 +312,7 @@ async function lastUpdate(clanTag: string | undefined): Promise<string | null> {
 }
 
 /** Ended wars of a clan, most recent first; only those of `month` (YYYY-MM, Italian time zone) when given. */
-async function endedWars(clanTag: string | undefined, month?: string): Promise<HistoryWar[]> {
+async function endedWars(clanTag: HistoryClans, month?: string): Promise<HistoryWar[]> {
   const bounds = month ? monthBounds(month) : null;
   const filter = bounds
     ? { ...endedFilter(clanTag), endTime: { $gte: bounds.from, $lt: bounds.to } }
@@ -318,7 +333,7 @@ interface MonthCount {
 
 /** `GET /history`: months with recorded wars, most recent first. */
 export async function listMonths(
-  clanTag: string | undefined = env().CLAN_TAG,
+  clanTag: HistoryClans = env().CLAN_TAG,
 ): Promise<MonthSummary[]> {
   // Same result as `toHistoryWar`: stars first, then destruction; wars without members are left out.
   const diff = {
@@ -368,7 +383,7 @@ export async function listMonths(
 /** `GET /history/{YYYY-MM|all}`: wars and ranking of a period; 404 for a month without wars. */
 export async function getPeriod(
   period: string,
-  clanTag: string | undefined = env().CLAN_TAG,
+  clanTag: HistoryClans = env().CLAN_TAG,
 ): Promise<HistoryPeriod> {
   if (period !== 'all' && !MONTH_REGEX.test(period))
     throwException(400, MessageKey.PERIOD_IS_NOT_VALID);

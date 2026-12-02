@@ -100,8 +100,11 @@ export function cwlPlayerRows(
 }
 
 /** `GET /cwl/seasons/{season}/players`: a page of the clan's players in a season; 404 for a season not saved. */
-export async function listCwlPlayers(season: string, query: TableQuery): Promise<TablePage<CwlPlayerRow>> {
-  const clanTag = env().CLAN_TAG;
+export async function listCwlPlayers(
+  season: string,
+  query: TableQuery,
+  clanTag: string | undefined = env().CLAN_TAG,
+): Promise<TablePage<CwlPlayerRow>> {
   const doc = await CwlSeasonModel.findOne({ ...(clanTag ? { clanTag } : {}), season }).lean();
   if (!doc) throwException(404, MessageKey.CWL_SEASON_NOT_FOUND);
   return queryTable(cwlPlayerRows(doc), CWL_PLAYERS_TABLE, query);

@@ -73,9 +73,8 @@ interface WarSides {
 
 const round = (value: number, decimals = 1) => Math.round(value * 10 ** decimals) / 10 ** decimals;
 
-/** The war in progress of the main clan, when its key is `warKey`; `null` otherwise or when it cannot be read. */
-async function currentWar(warKey: string): Promise<WarSides | null> {
-  const clanTag = env().CLAN_TAG;
+/** The war in progress of a clan, when its key is `warKey`; `null` otherwise or when it cannot be read. */
+async function currentWar(warKey: string, clanTag: string | undefined): Promise<WarSides | null> {
   if (!clanTag) return null;
   try {
     const war = await liveCurrentWar(clanTag);
@@ -114,11 +113,19 @@ export function participantRows(war: WarSides): ParticipantRow[] {
   });
 }
 
-/** `GET /wars/{warKey}/participants`: a page of the clan's players in a war; 404 for an unknown war. */
-export async function listParticipants(warKey: string, query: TableQuery): Promise<ParticipantsPage> {
-  const saved = await WarModel.findOne({ warKey }).select('state attacksPerMember clan.members opponent.members').lean();
+/**
+ * `GET /wars/{warKey}/participants`: a page of the clan's players in a war; 404 for an unknown war.
+ * A war not saved yet is looked for among the wars in progress of `clanTag` (`?clan=`, the main clan
+ * by default); a saved one in those of its own clan.
+ */
+export async function listParticipants(
+  warKey: string,
+  query: TableQuery,
+  clanTag: string | undefined = env().CLAN_TAG,
+): Promise<ParticipantsPage> {
+  const saved = await WarModel.findOne({ warKey }).select('clanTag state attacksPerMember clan.members opponent.members').lean();
   // A war not ended yet is read live: the saved copy follows it only every few minutes.
-  const war = (saved?.state !== 'warEnded' ? await currentWar(warKey) : null) ?? saved;
+  const war = (saved?.state !== 'warEnded' ? await currentWar(warKey, saved?.clanTag ?? clanTag) : null) ?? saved;
   if (!war) throwException(404, MessageKey.WAR_NOT_FOUND);
   const rows = participantRows(war);
   return {

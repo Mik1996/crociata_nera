@@ -18,17 +18,17 @@ export interface CwlSeasonDetail extends CwlSeasonSummary {
   wars: Record<string, unknown>[];
 }
 
-/** Filter on the main clan (`CLAN_TAG`): the pages show its seasons. */
-const mainClan = () => (env().CLAN_TAG ? { clanTag: env().CLAN_TAG } : {});
+/** Filter on a clan of the Crusade (`?clan=`), the main one (`CLAN_TAG`) by default. */
+const clanFilter = (clanTag: string | undefined) => (clanTag ? { clanTag } : {});
 
-/** Saved seasons of the main clan, most recent first. */
-export async function listCwlSeasons(limit = 12): Promise<CwlSeasonSummary[]> {
-  const seasons = await CwlSeasonModel.find(mainClan()).sort({ season: -1 }).limit(limit).select('season state lastSyncedAt');
+/** Saved seasons of a clan (the main one by default), most recent first. */
+export async function listCwlSeasons(limit = 12, clanTag: string | undefined = env().CLAN_TAG): Promise<CwlSeasonSummary[]> {
+  const seasons = await CwlSeasonModel.find(clanFilter(clanTag)).sort({ season: -1 }).limit(limit).select('season state lastSyncedAt');
   return seasons.map((s) => ({ season: s.season, state: s.state, lastSyncedAt: s.lastSyncedAt.toISOString() }));
 }
 
-export async function getCwlSeason(season: string): Promise<CwlSeasonDetail> {
-  const doc = await CwlSeasonModel.findOne({ ...mainClan(), season });
+export async function getCwlSeason(season: string, clanTag: string | undefined = env().CLAN_TAG): Promise<CwlSeasonDetail> {
+  const doc = await CwlSeasonModel.findOne({ ...clanFilter(clanTag), season });
   if (!doc) throwException(404, MessageKey.CWL_SEASON_NOT_FOUND);
   const plain = doc.toObject();
   return {

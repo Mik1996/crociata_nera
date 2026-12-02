@@ -8,7 +8,7 @@ import { ClanRecords, CurrentCommendations, PlayerRecord } from '../models/playe
 import { CwlSeasonDetail, CwlSeasonSummary, DonationSeason, LatestLegendSeason, RaidSeason } from '../models/seasons';
 import { closeSelectionSchema, excludePlayerSchema, lineupSizeSchema, selectionQuerySchema } from '@/modules/cwl/cwl-selection.schemas';
 import { CwlExclusionResult, CwlSelection, CwlSelectionView } from '../models/selection';
-import { ApiOperation, requestPart } from '../operation';
+import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 const seasonPath = requestPart(z.object({ season: z.string() }), {
   season: { description: 'Season of the selection, `YYYY-MM`.', example: '2026-12' },
@@ -126,10 +126,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     operationId: 'listCwlSeasons',
     tag: 'CWL',
     summary: 'List Clan War League seasons',
-    description: 'Saved Clan War League seasons, most recent first.',
+    description: 'Saved Clan War League seasons of a clan of the Crusade (Crociata Nera by default), most recent first.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listCwlSeasonsQuerySchema, { limit: 'Most seasons returned, 1–36 (default 12).' }),
+    query: withClanQuery(requestPart(listCwlSeasonsQuerySchema, { limit: 'Most seasons returned, 1–36 (default 12).' })),
     responses: { 200: { description: 'Saved seasons.', result: z.array(CwlSeasonSummary) } },
   },
   {
@@ -139,9 +139,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get a Clan War League season',
     description:
-      'The group (8 clans, 7 rounds) and every war of a season, in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
+      'The group (8 clans, 7 rounds) and every war of a season of a clan of the Crusade (Crociata Nera by default), in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
+    query: withClanQuery(),
     params: requestPart(z.object({ season: z.string() }), {
       season: { description: 'Season, `YYYY-MM`.', example: '2026-11' },
     }),
@@ -155,10 +156,10 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'Raids',
     summary: 'List Raid Weekends',
     description:
-      'Saved Raid Weekends, most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
+      'Saved Raid Weekends of a clan of the Crusade (Crociata Nera by default), most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
-    query: requestPart(listRaidSeasonsQuerySchema, { limit: 'Most weekends returned, 1–52 (default 10).' }),
+    query: withClanQuery(requestPart(listRaidSeasonsQuerySchema, { limit: 'Most weekends returned, 1–52 (default 10).' })),
     responses: { 200: { description: 'Saved weekends.', result: z.array(RaidSeason) } },
   },
   {
