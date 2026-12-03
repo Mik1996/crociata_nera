@@ -1,0 +1,173 @@
+<div crnScrollFade class="page__scroll page__scroll--bleed">
+  <crn-page-header
+    flush
+    scene="candle"
+    [kicker]="'kicker.admin' | translate"
+    [title]="'clansAdmin.title' | translate"
+    [subtitle]="'clansAdmin.subtitle' | translate"
+  >
+    <a mat-stroked-button routerLink="/admin">
+      <crn-icon matButtonIcon name="arrow_back" />
+      {{ 'publishing.backToAdmin' | translate }}
+    </a>
+    <button mat-flat-button type="button" (click)="openAdd()">
+      <crn-icon matButtonIcon name="add" />
+      {{ 'clansAdmin.actions.add' | translate }}
+    </button>
+  </crn-page-header>
+
+  <div class="page__body">
+    @if (feedback(); as f) {
+      <crn-alert class="feedback" [tone]="f.kind">
+        @for (m of f.messages; track $index) {
+          <p>{{ m.key | translate: m.params }}</p>
+        }
+      </crn-alert>
+    }
+
+    <crn-load-state
+      [loading]="list.isLoading() && !list.hasValue()"
+      [error]="list.error()"
+      [empty]="false"
+      (retry)="list.reload()"
+    >
+      <ul class="clans">
+        @for (c of clans(); track c.tag) {
+          <li
+            class="cn-card clan"
+            [class.clan--archived]="c.status === 'archived'"
+            [attr.aria-busy]="busy() === c.tag"
+          >
+            <div class="clan__crest">
+              @if (crestUrl(c); as url) {
+                <img [src]="url" alt="" />
+              } @else {
+                <crn-icon name="shield" />
+              }
+            </div>
+
+            <div class="clan__info">
+              <h2 class="clan__name">
+                {{ c.name }} <span class="cn-muted cn-num clan__tag">{{ c.tag }}</span>
+              </h2>
+              <p class="clan__tags">
+                @if (c.main) {
+                  <crn-tag tone="gold" appearance="solid">{{ 'clansAdmin.main' | translate }}</crn-tag>
+                }
+                @if (c.status === 'archived') {
+                  <crn-tag tone="danger">{{ 'clansAdmin.status.archived' | translate }}</crn-tag>
+                } @else {
+                  <crn-tag tone="success">{{ 'clansAdmin.status.active' | translate }}</crn-tag>
+                }
+                @if (lookTone(c); as tone) {
+                  <crn-tag [tone]="tone" appearance="solid">{{
+                    'clansAdmin.look.' + c.look | translate
+                  }}</crn-tag>
+                } @else if (c.colors; as colors) {
+                  <crn-tag>
+                    <span class="swatch" [style.background]="colors.base"></span>
+                    <span class="swatch" [style.background]="colors.accent"></span>
+                    {{ 'clansAdmin.look.custom' | translate }}
+                  </crn-tag>
+                }
+                @for (role of c.roles; track role) {
+                  <crn-tag
+                    tabindex="0"
+                    [matTooltip]="'clansAdmin.roles.' + role + 'Hint' | translate"
+                    >{{ 'clansAdmin.roles.' + role | translate }}</crn-tag
+                  >
+                }
+              </p>
+              <dl class="clan__facts">
+                <div>
+                  <dt>{{ 'clansAdmin.facts.slug' | translate }}</dt>
+                  <dd class="cn-num">?clan={{ c.slug }}</dd>
+                </div>
+                <div>
+                  <dt>{{ 'clansAdmin.facts.since' | translate }}</dt>
+                  <dd>{{ c.trackedSince | localDate }}</dd>
+                </div>
+                @if (c.archivedAt) {
+                  <div>
+                    <dt>{{ 'clansAdmin.facts.archivedAt' | translate }}</dt>
+                    <dd>{{ c.archivedAt | localDate }}</dd>
+                  </div>
+                }
+                <div>
+                  <dt>{{ 'clansAdmin.facts.pictures' | translate }}</dt>
+                  <dd>
+                    {{
+                      'clansAdmin.facts.picturesValue'
+                        | translate: { crest: c.images.crest ? 1 : 0, poses: poses(c) }
+                    }}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="clan__actions">
+              @if (!c.main) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="busy() !== null || !canMove(c, -1)"
+                  [matTooltip]="'clansAdmin.actions.up' | translate"
+                  [attr.aria-label]="'clansAdmin.actions.upOf' | translate: { name: c.name }"
+                  (click)="move(c, -1)"
+                >
+                  <crn-icon name="arrow_upward" />
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="busy() !== null || !canMove(c, 1)"
+                  [matTooltip]="'clansAdmin.actions.down' | translate"
+                  [attr.aria-label]="'clansAdmin.actions.downOf' | translate: { name: c.name }"
+                  (click)="move(c, 1)"
+                >
+                  <crn-icon name="arrow_downward" />
+                </button>
+              }
+              <button
+                mat-icon-button
+                type="button"
+                [disabled]="busy() !== null"
+                [matTooltip]="'clansAdmin.actions.edit' | translate"
+                [attr.aria-label]="'clansAdmin.actions.editOf' | translate: { name: c.name }"
+                (click)="openEdit(c)"
+              >
+                <crn-icon name="edit" />
+              </button>
+              @if (!c.main) {
+                @if (c.status === 'archived') {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [disabled]="busy() !== null"
+                    [matTooltip]="'clansAdmin.actions.restore' | translate"
+                    [attr.aria-label]="'clansAdmin.actions.restoreOf' | translate: { name: c.name }"
+                    (click)="restore(c)"
+                  >
+                    <crn-icon name="unarchive" />
+                  </button>
+                } @else {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="clan__archive"
+                    [disabled]="busy() !== null"
+                    [matTooltip]="'clansAdmin.actions.archive' | translate"
+                    [attr.aria-label]="'clansAdmin.actions.archiveOf' | translate: { name: c.name }"
+                    (click)="openArchive(c)"
+                  >
+                    <crn-icon name="archive" />
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </crn-load-state>
+  </div>
+</div>

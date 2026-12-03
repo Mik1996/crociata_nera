@@ -161,6 +161,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/publishing/publishing-page').then((m) => m.PublishingPage),
       },
+      {
+        path: 'admin/clans',
+        title: 'nav.clans',
+        canActivate: [adminGuard],
+        loadComponent: () =>
+          import('./features/admin/clans/clans-page').then((m) => m.ClansPage),
+      },
       // Old addresses: base moderation and Telegram are tabs of the Publications page.
       {
         path: 'admin/bases',

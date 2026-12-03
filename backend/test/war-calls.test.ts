@@ -215,12 +215,16 @@ describe('war calls', () => {
 
   it('draw the mascot of each clan, whose pictures reach the Docker image of the backend', async () => {
     const dockerfile = readFileSync(path.join(process.cwd(), '..', 'deploy', 'backend.Dockerfile'), 'utf8');
+    // Files and globs of `public/` copied into the image (`COPY … public/a public/b/*.webp ./site-assets/…`).
+    const copied = [...dockerfile.matchAll(/^COPY .*$/gm)].flatMap((line) => line[0].split(/\s+/).filter((part) => part.startsWith('public/')));
+    const inImage = (file: string) =>
+      copied.some((source) => new RegExp(`^${source.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`).test(file));
     for (const [clanTag, clanName, file] of [
       [MAIN, 'Crociata Nera', 'crusader-stand-1024.webp'],
       [RED, 'Crociata Rossa', 'crusader-red-stand-1024.webp'],
       ['#2RRYUGQYJ', "Crociata d'Oro", 'crusader-gold-stand-1024.webp'],
     ] as const) {
-      expect(dockerfile).toContain(`public/images/crusader/${file}`);
+      expect(inImage(`public/images/crusader/${file}`), file).toBe(true);
       const [svg] = await announcementSvgs(
         { kind: 'warCall', clanTag, clanName, startsAt: STARTS_AT, warType: 'regular', opponent: 'Les Invincibles', message: null },
         'it-IT',

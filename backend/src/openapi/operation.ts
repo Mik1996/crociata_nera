@@ -34,6 +34,7 @@ export type ApiTag =
   | 'Players'
   | 'Clan'
   | 'Bases'
+  | 'Clans'
   | 'System';
 
 /**

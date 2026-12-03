@@ -19,13 +19,24 @@ export function fitInside(width: number, height: number, max: number): { width: 
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
+export interface PrepareImageOptions {
+  /** Longest side kept, in pixels (default {@link MAX_UPLOAD_SIDE}). */
+  maxSide?: number;
+  /**
+   * Keep the transparent background (crests and mascots of the clans): the fallback of browsers
+   * that cannot write WebP is PNG, never JPEG, which has no transparency.
+   */
+  transparent?: boolean;
+}
+
 /**
- * Shrinks a screenshot in the browser before the upload: at most {@link MAX_UPLOAD_SIDE} px,
- * re-encoded as WebP (JPEG where the browser cannot write WebP). A 5 MB PNG becomes a few hundred
- * KB, so the upload is quick even on a phone. The original is kept when it is already smaller.
- * Rejects when the file is not an image the browser can read.
+ * Shrinks a picture in the browser before the upload: at most `maxSide` px, re-encoded as WebP
+ * (JPEG, or PNG for a transparent picture, where the browser cannot write WebP). A 5 MB PNG becomes
+ * a few hundred KB, so the upload is quick even on a phone. The original is kept when it is already
+ * smaller. Rejects when the file is not an image the browser can read.
  */
-export async function prepareImage(file: Blob, maxSide = MAX_UPLOAD_SIDE): Promise<PreparedImage> {
+export async function prepareImage(file: Blob, options: PrepareImageOptions = {}): Promise<PreparedImage> {
+  const { maxSide = MAX_UPLOAD_SIDE, transparent = false } = options;
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   const size = fitInside(bitmap.width, bitmap.height, maxSide);
   const resized = size.width !== bitmap.width || size.height !== bitmap.height;
@@ -42,9 +53,10 @@ export async function prepareImage(file: Blob, maxSide = MAX_UPLOAD_SIDE): Promi
   context.drawImage(bitmap, 0, 0, size.width, size.height);
   bitmap.close();
 
-  let blob = await toBlob(canvas, 'image/webp', 0.85);
-  // Browsers that cannot encode WebP fall back to PNG: JPEG is much smaller for screenshots.
-  if (blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', 0.88);
+  let blob = await toBlob(canvas, 'image/webp', transparent ? 0.92 : 0.85);
+  // Browsers that cannot encode WebP fall back to PNG: JPEG is much smaller for screenshots, PNG
+  // keeps the transparency.
+  if (blob.type !== 'image/webp' && !transparent) blob = await toBlob(canvas, 'image/jpeg', 0.88);
   const keepOriginal = !resized && file.size <= blob.size && ACCEPTED_IMAGE_TYPES.some((t) => t === file.type);
   return { blob: keepOriginal ? file : blob, ...size };
 }

@@ -3,6 +3,7 @@ import { ADMIN_OPERATIONS } from './admin';
 import { AUTH_OPERATIONS } from './auth';
 import { BASE_OPERATIONS } from './bases';
 import { CLAN_OPERATIONS } from './clan';
+import { CLANS_OPERATIONS } from './clans';
 import { COC_OPERATIONS } from './coc';
 import { SYSTEM_OPERATIONS } from './system';
 import { TABLE_OPERATIONS } from './tables';
@@ -21,6 +22,7 @@ export const API_OPERATIONS: readonly ApiOperation[] = [
   ...COC_OPERATIONS,
   ...CLAN_OPERATIONS,
   ...BASE_OPERATIONS,
+  ...CLANS_OPERATIONS,
   ...SYSTEM_OPERATIONS,
   ...TELEGRAM_OPERATIONS,
 ];

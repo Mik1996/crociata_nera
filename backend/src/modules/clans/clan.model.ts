@@ -1,13 +1,41 @@
 import { type HydratedDocument, type InferSchemaType, type Model, model, models, Schema } from 'mongoose';
+import { readSiteAsset } from '@/lib/assets/site-assets';
 import { env } from '@/lib/config/env';
 import { ClanRosterModel } from '@/modules/access/clan-roster.model';
 import { CommendationPeriodModel } from '@/modules/commendations/commendation-award.model';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { WarModel } from '@/modules/wars/war.model';
+import { newClanImageKey, processClanImage, saveClanImage } from './clan-image';
 
-/** Looks a clan can wear: colours, crest and mascot of the site (presets for now). */
-export const CLAN_LOOKS = ['black', 'red', 'gold'] as const;
+/**
+ * Colours a clan wears on the site: a preset drawn by hand (`black`, `red`, `gold`), or `custom`,
+ * worked out from its own two {@link ClanColors}.
+ */
+export const CLAN_LOOKS = ['black', 'red', 'gold', 'custom'] as const;
 export type ClanLook = (typeof CLAN_LOOKS)[number];
+
+/** `#rrggbb`, lower case. */
+export const HEX_COLOR = /^#[0-9a-f]{6}$/;
+
+/** The two colours of a `custom` look: the clan's own colour and the one of its details. */
+export interface ClanColors {
+  base: string;
+  accent: string;
+}
+
+/**
+ * Pictures of a clan: its crest (square) and its mascot in up to five poses (2:3). The site falls
+ * back on the badge of the game without a crest, on `stand` for a missing pose, and shows no
+ * mascot without `stand`.
+ */
+export const CLAN_IMAGE_SLOTS = ['crest', 'stand', 'guard', 'heart', 'fist', 'oath'] as const;
+export type ClanImageSlot = (typeof CLAN_IMAGE_SLOTS)[number];
+
+/** The mascot's poses among the {@link CLAN_IMAGE_SLOTS}. */
+export const MASCOT_POSES = ['stand', 'guard', 'heart', 'fist', 'oath'] as const satisfies readonly ClanImageSlot[];
+
+/** Most clans followed at once, the main one included (CoC API calls, room on the free cluster). */
+export const MAX_ACTIVE_CLANS = 6;
 
 /** A clan followed by the site, or archived (its data stay, nothing new is read). */
 export const ClanStatus = { ACTIVE: 'active', ARCHIVED: 'archived' } as const;
@@ -23,6 +51,17 @@ export type ClanRole = (typeof ClanRole)[keyof typeof ClanRole];
 /** `?clan=` of the site's clan pages: lower case letters, digits and dashes. */
 export const CLAN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** A picture of a clan as its document refers to it. */
+const clanImageRefSchema = new Schema(
+  {
+    key: { type: String, required: true },
+    /** Size of the largest variant, in pixels. */
+    width: { type: Number, required: true },
+    height: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
 /**
  * A clan of the alliance. The main clan is `CLAN_TAG` (it has a document too, for its slug and
  * look); the others are added and archived by the administrators.
@@ -36,6 +75,26 @@ const clanSchema = new Schema(
     /** `?clan=` of the clan pages; never changes the links already given (published posts). */
     slug: { type: String, required: true, unique: true, match: CLAN_SLUG },
     look: { type: String, enum: CLAN_LOOKS, required: true },
+    /** Colours of a `custom` look; `null` for the presets. */
+    colors: {
+      type: new Schema({ base: { type: String, match: HEX_COLOR, required: true }, accent: { type: String, match: HEX_COLOR, required: true } }, { _id: false }),
+      default: null,
+    },
+    /** Pictures by slot (`ClanImages`, key random and new with every picture); `null` when missing. */
+    images: {
+      type: new Schema(
+        {
+          crest: { type: clanImageRefSchema, default: null },
+          stand: { type: clanImageRefSchema, default: null },
+          guard: { type: clanImageRefSchema, default: null },
+          heart: { type: clanImageRefSchema, default: null },
+          fist: { type: clanImageRefSchema, default: null },
+          oath: { type: clanImageRefSchema, default: null },
+        } satisfies Record<ClanImageSlot, unknown>,
+        { _id: false },
+      ),
+      default: () => ({}),
+    },
     /** Place among the other clans (the main clan is always first). */
     order: { type: Number, required: true, default: 0 },
     status: { type: String, enum: Object.values(ClanStatus), required: true, default: ClanStatus.ACTIVE },
@@ -55,6 +114,7 @@ const clanSchema = new Schema(
 clanSchema.index({ legacy: 1 }, { unique: true, partialFilterExpression: { legacy: true } });
 
 export type Clan = InferSchemaType<typeof clanSchema>;
+export type ClanImageRef = InferSchemaType<typeof clanImageRefSchema>;
 export type ClanDocument = HydratedDocument<Clan>;
 
 export const ClanModel: Model<Clan> = (models.Clan as Model<Clan>) ?? model<Clan>('Clan', clanSchema);
@@ -62,6 +122,19 @@ export const ClanModel: Model<Clan> = (models.Clan as Model<Clan>) ?? model<Clan
 /** The clans followed by the site before the registry, when only their tags were in the code. */
 const CLANS_BEFORE_REGISTRY = {
   main: { tag: '#2J8JVVCLC', name: 'Crociata Nera', slug: 'black', look: 'black' },
+  /** Their pictures, files of `public/` (`readSiteAsset`): the crowned helmets and the Crusaders. */
+  pictures: {
+    '#2J8JVVCLC': {
+      crest: 'images/clan-crest-black.webp',
+      stand: 'images/crusader/crusader-stand-1024.webp',
+      guard: 'images/crusader/crusader-guard-1024.webp',
+      heart: 'images/crusader/crusader-heart-1024.webp',
+      fist: 'images/crusader/crusader-fist-1024.webp',
+      oath: 'images/crusader/crusader-oath-1024.webp',
+    },
+    '#2JU8RPR2G': { crest: 'images/clan-crest-red.webp', stand: 'images/crusader/crusader-red-stand-1024.webp' },
+    '#2RRYUGQYJ': { crest: 'images/clan-crest-gold.webp', stand: 'images/crusader/crusader-gold-stand-1024.webp' },
+  } as Record<string, Partial<Record<ClanImageSlot, string>>>,
   allied: [
     { tag: '#2JU8RPR2G', name: 'Crociata Rossa', slug: 'red', look: 'red', order: 1, roles: [ClanRole.CWL_OVERFLOW] },
     { tag: '#2RRYUGQYJ', name: "Crociata d'Oro", slug: 'gold', look: 'gold', order: 2, roles: [] },
@@ -79,7 +152,8 @@ const CLANS_BEFORE_REGISTRY = {
  * - Crociata Rossa and Crociata d'Oro, only where the site saved something of them (member list,
  *   players or wars: this site's database; a clan may have no war saved yet).
  *
- * Idempotent: clans already in the registry are left as they are.
+ * Their pictures come along, once: when they are registered, or for a clan registered before the
+ * registry had pictures. Idempotent: clans already in the registry are left as they are.
  */
 export async function migrateAllianceClans(now = new Date()): Promise<void> {
   const mainTag = env().CLAN_TAG;
@@ -130,6 +204,28 @@ export async function migrateAllianceClans(now = new Date()): Promise<void> {
     if (write.upsertedCount) inserted.push(clan.tag);
   }
   if (inserted.length) console.info(`[migrations] clans of the alliance registered: ${inserted.join(', ')}`);
+
+  const withoutPictures = await ClanModel.find({ images: { $exists: false } }).select('tag').lean();
+  for (const tag of new Set([...inserted, ...withoutPictures.map((c) => c.tag)])) await importPictures(tag);
+}
+
+/** Copies the pictures of a clan followed before the registry from the files of the site. */
+async function importPictures(tag: string): Promise<void> {
+  const files = Object.entries(CLANS_BEFORE_REGISTRY.pictures[tag] ?? {}) as [ClanImageSlot, string][];
+  const images: Partial<Record<ClanImageSlot, ClanImageRef>> = {};
+  for (const [slot, file] of files) {
+    try {
+      const image = await processClanImage(slot, await readSiteAsset(file));
+      const key = newClanImageKey();
+      await saveClanImage(key, image);
+      images[slot] = { key, width: image.width, height: image.height };
+    } catch (error) {
+      console.error(`[migrations] picture ${file} of ${tag} not imported:`, (error as Error).message);
+    }
+  }
+  const set = Object.fromEntries(CLAN_IMAGE_SLOTS.map((slot) => [`images.${slot}`, images[slot] ?? null]));
+  await ClanModel.updateOne({ tag }, { $set: set });
+  if (Object.keys(images).length) console.info(`[migrations] pictures of ${tag} imported: ${Object.keys(images).join(', ')}`);
 }
 
 /** Whether the site saved something of a clan: its member list, its players or its wars. */

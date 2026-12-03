@@ -239,7 +239,14 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   clan keeps its data (history, statistics, its pages) but is no longer read, gives no access and gets no
   announcements; the main clan is never archived. The `legacy` clan (Crociata Nera) owns the data saved before the
   site followed more clans: periods without `@<tag>`, documents without `clanTag`, the initial records.
-  `migrateAllianceClans` registered the main clan and Rossa/d'Oro (only where their wars are saved).
+  `migrateAllianceClans` registered the main clan and Rossa/d'Oro (where the site saved their data) with their crests
+  and Crusaders from `public/`. Administrators manage them on `/admin/clans` (`/api/v1/admin/clans*`,
+  `modules/clans/clans.service.ts`): add (tag read in the game, followed from now: `trackedSince`, months closed before
+  are never awarded), slug, look (`black|red|gold` or `custom` with `colors` base/accent), roles, order, archive,
+  restore (followed again from now), at most `MAX_ACTIVE_CLANS` (6) active. Pictures per slot (`crest`, mascot poses
+  `stand|guard|heart|fist|oath`): transparent PNG/WebP, re-encoded by `sharp` (`clan-image.ts`: crest 128/256/512 longest
+  side, mascot 360/640/1024 wide, 2:3) into `ClanImages` (MongoDB), public `GET /clan-images/{key}/{variant}` (random
+  key, immutable cache). The name follows the game (`refreshClanName` in `syncMembers`).
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and

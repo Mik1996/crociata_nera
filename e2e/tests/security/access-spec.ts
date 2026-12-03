@@ -88,6 +88,7 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /welcome': { access: 'public', probe: ok },
   'GET /clan/records': { access: 'public', probe: ok },
   'GET /base-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
+  'GET /clan-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
   'GET /health': { access: 'public', probe: ok },
 
   // The clans' data: members of the alliance only.
@@ -177,6 +178,34 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     probe: { path: `/admin/users/${NO_ID}/players/${NO_TAG}`, status: 404 },
   },
   'POST /admin/players/sync': { access: 'admin', probe: ok },
+  'GET /admin/clans': { access: 'admin', probe: ok },
+  'POST /admin/clans': { access: 'admin', probe: invalid() },
+  // A tag that is not one: refused before the Clash of Clans API is read.
+  'GET /admin/clans/lookup': {
+    access: 'admin',
+    probe: { path: '/admin/clans/lookup?tag=e2e!', status: 400, key: 'ERROR.PLAYER_TAG_IS_NOT_VALID' },
+  },
+  'PUT /admin/clans/order': { access: 'admin', probe: invalid() },
+  'PATCH /admin/clans/{tag}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}`, body: INVALID_BODY, status: 400 },
+  },
+  'POST /admin/clans/{tag}/archive': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/archive`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'POST /admin/clans/{tag}/restore': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/restore`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'PUT /admin/clans/{tag}/images/{slot}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/images/crest`, body: INVALID_BODY, status: 400 },
+  },
+  'DELETE /admin/clans/{tag}/images/{slot}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/images/crest`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
   'GET /admin/publishing/pending-count': { access: 'admin', probe: ok },
   'POST /bases': { access: 'admin', probe: invalid() },
   'PATCH /bases/{id}': {

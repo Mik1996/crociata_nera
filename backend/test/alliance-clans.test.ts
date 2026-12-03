@@ -19,6 +19,7 @@ import {
 import { resetEnvCache } from '@/lib/config/env';
 import { allianceMemberTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
 import { ClanRosterModel } from '@/modules/access/clan-roster.model';
+import { ClanImageModel } from '@/modules/clans/clan-image';
 import { ClanModel, migrateAllianceClans } from '@/modules/clans/clan.model';
 import { CommendationAwardModel, CommendationPeriodModel } from '@/modules/commendations/commendation-award.model';
 import { syncCommendations, syncMembers } from '@/modules/commendations/commendation-sync.service';
@@ -280,9 +281,19 @@ describe('registry of the clans', () => {
     await PlayerModel.create({ tag: '#GOLD1', name: 'Gold', clanTag: ORO, inClan: true });
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     await migrateAllianceClans(new Date('2026-12-03T00:00:00Z'));
+    const logged = info.mock.calls.length;
     await migrateAllianceClans(new Date('2026-12-04T00:00:00Z'));
-    expect(info).toHaveBeenCalledTimes(1);
+    // The clans, then the pictures of each: the second run is silent.
+    expect(logged).toBe(4);
+    expect(info).toHaveBeenCalledTimes(4);
     const clans = await ClanModel.find().sort({ order: 1 }).lean();
+    // Their pictures come from the files of the site: crowned helmets and Crusaders.
+    const slotsOf = (i: number) => Object.entries(clans[i]!.images ?? {}).filter(([, image]) => image).map(([slot]) => slot);
+    expect(slotsOf(0)).toEqual(['crest', 'stand', 'guard', 'heart', 'fist', 'oath']);
+    expect(slotsOf(1)).toEqual(['crest', 'stand']);
+    expect(slotsOf(2)).toEqual(['crest', 'stand']);
+    expect(clans[0]!.images?.stand).toMatchObject({ width: 1024, height: 1536 });
+    expect(await ClanImageModel.countDocuments({ key: clans[0]!.images?.crest?.key })).toBe(3);
     expect(clans.map(({ tag, slug, look, legacy, roles, trackedSince }) => ({ tag, slug, look, legacy, roles, trackedSince }))).toEqual([
       { tag: NERA, slug: 'black', look: 'black', legacy: true, roles: [], trackedSince: new Date('2025-01-01T10:00:00Z') },
       { tag: ROSSA, slug: 'red', look: 'red', legacy: false, roles: ['cwlOverflow'], trackedSince: new Date('2026-11-14T00:00:00Z') },

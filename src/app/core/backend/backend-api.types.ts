@@ -587,3 +587,58 @@ export interface AnnouncementHistoryRow extends AnnouncementSubject {
 export interface AnnouncementHistorySummary {
   clans: { tag: string; name: string }[];
 }
+
+/** Colours of a clan on the site: a preset drawn by hand, or `custom` from its two colours. */
+export type ClanLookName = 'black' | 'red' | 'gold' | 'custom';
+
+/** Pictures of a clan: its crest and its mascot in up to five poses. */
+export const CLAN_IMAGE_SLOTS = ['crest', 'stand', 'guard', 'heart', 'fist', 'oath'] as const;
+export type ClanImageSlot = (typeof CLAN_IMAGE_SLOTS)[number];
+
+/** A picture of a clan (WebP at `/clan-images/{key}/{variant}`), with the size of its largest variant. */
+export interface ClanImageRef {
+  key: string;
+  width: number;
+  height: number;
+}
+
+/** Duties of a clan beyond being followed: `cwlOverflow` takes the players left out of the CWL line-up. */
+export type ClanRoleName = 'cwlOverflow';
+
+/** A clan of the alliance as the administrators manage it (`/admin/clans`). */
+export interface AdminClan {
+  tag: string;
+  name: string;
+  slug: string;
+  look: ClanLookName;
+  colors: { base: string; accent: string } | null;
+  order: number;
+  status: 'active' | 'archived';
+  roles: ClanRoleName[];
+  trackedSince: string;
+  archivedAt: string | null;
+  legacy: boolean;
+  /** The main clan (`CLAN_TAG`): always first, never archived. */
+  main: boolean;
+  badgeUrl: string | null;
+  images: Record<ClanImageSlot, ClanImageRef | null>;
+}
+
+/** A clan of the game read live, before it is added. */
+export interface ClanLookup {
+  tag: string;
+  name: string;
+  clanLevel: number;
+  members: number;
+  badgeUrl: string | null;
+  /** Its state when it is already one of the site's clans. */
+  registered: 'active' | 'archived' | null;
+}
+
+/** Fields of a clan the administrators choose. */
+export interface ClanSettings {
+  slug: string;
+  look: ClanLookName;
+  colors: { base: string; accent: string } | null;
+  roles: ClanRoleName[];
+}

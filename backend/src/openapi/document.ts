@@ -23,6 +23,7 @@ const TAGS: Record<ApiTag, string> = {
   Players: 'Players of the clan and their commendations.',
   Clan: 'Public data of the clan.',
   Bases: 'Arsenal of defense bases, with their screenshots.',
+  Clans: 'The clans of the alliance: the main clan (`CLAN_TAG`) and the clans the administrators follow, with their pictures.',
   System: 'Monitoring, scheduled jobs and this documentation.',
 };
 

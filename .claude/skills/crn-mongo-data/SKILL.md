@@ -35,6 +35,7 @@ Never print connection strings. To refresh `dev` from `Prod`, use the `crn-copy-
 | `Users.playerTags` | partial unique | one owner per game account |
 | `DefenseBases.layoutId` | unique | same layout once |
 | `Clans` | unique `tag` and `slug`; partial unique `legacy: true` | one registry entry per clan, one legacy clan |
+| `ClanImages` | unique `{key, variant}` (key random, new with every picture) | pictures of the clans, cached forever by browsers |
 
 ## Migrations
 
@@ -57,7 +58,7 @@ Run at every backend start from `register()` in `backend/src/instrumentation.ts`
 - Collections kept out of the dev copy: `DefenseBases`, `BaseImages`, `TelegramChats`, `TelegramBasePosts`,
   `Users`, `Sessions` (`KEEP_IN_DEV` in `backend/scripts/copy-prod-to-dev.mjs`) — a new collection holding
   secrets or dev-only state may need to join that list.
-- Size: free Atlas cluster. Images live in MongoDB (`BaseImages`, max 400 bases); avoid storing raw API
+- Size: free Atlas cluster. Images live in MongoDB (`BaseImages`, max 400 bases; `ClanImages`, about 1 MB per clan); avoid storing raw API
   payloads indefinitely without need.
 - Backups: `deploy/backup.sh` on the VPS (see README "Pubblicazione").
 

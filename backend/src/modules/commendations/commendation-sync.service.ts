@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
 import { CocApiError, fetchClan } from '@/lib/coc/coc-client';
-import { allianceClanTags, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, clanOf, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { LegendSeasonModel } from '@/modules/legends/legend-season.model';
 import { DonationSeasonRecord, endedSeasons, ongoingSeason, recordDonations } from '@/modules/donations/donation.service';
@@ -26,6 +26,7 @@ import {
   CwlPlayerResult,
 } from './commendation-rules';
 import { PlayerModel } from './player.model';
+import { refreshClanName } from '@/modules/clans/clans.service';
 
 export interface CommendationSyncReport {
   /** Current members whose Clash of Clans data was updated. */
@@ -64,7 +65,7 @@ const memberSchema = z
       .optional(),
   })
   .passthrough();
-const clanSchema = z.object({ memberList: z.array(memberSchema).default([]) }).passthrough();
+const clanSchema = z.object({ name: z.string().optional(), memberList: z.array(memberSchema).default([]) }).passthrough();
 
 /**
  * A month is closed this long after its end: the war sync runs every few minutes, so a war
@@ -187,7 +188,9 @@ export async function syncMembers(now = new Date()): Promise<MembersSyncResult> 
   const unreadable: string[] = [];
   for (const clanTag of allianceClanTags()) {
     try {
-      rosters.push({ clanTag, members: clanSchema.parse(await fetchClan(clanTag)).memberList });
+      const clan = clanSchema.parse(await fetchClan(clanTag));
+      rosters.push({ clanTag, members: clan.memberList });
+      await refreshClanName(clanTag, clan.name);
     } catch (error) {
       if (clanTag === primary || !(error instanceof CocApiError || error instanceof z.ZodError)) throw error;
       unreadable.push(clanTag);
@@ -275,9 +278,10 @@ async function closedPeriods(now: Date, processed: Set<string>): Promise<ClosedP
 }
 
 /**
- * Closed periods of one clan. Keys carry the clan (`periodSuffix`), except for the main clan.
- * For the other clans the first month with saved wars is skipped: their wars are saved only
- * since they are tracked, so that month is incomplete.
+ * Closed periods of one clan. Keys carry the clan (`periodSuffix`), except for the legacy clan.
+ * For the other clans the first month with saved wars is skipped, and so is every month up to the
+ * one the site started (or, after an archive, started again) to follow them (`trackedSince`): their
+ * wars are saved only while they are followed, so those months are incomplete.
  */
 async function closedPeriodsOf(clanTag: string, now: Date, processed: Set<string>): Promise<ClosedPeriod[]> {
   const periods: ClosedPeriod[] = [];
@@ -288,12 +292,14 @@ async function closedPeriodsOf(clanTag: string, now: Date, processed: Set<string
   const lastMonth = previousMonth(new Date(now.getTime() - MONTH_CLOSE_GRACE_MS));
   const months = await listMonths(clanTag);
   const firstTracked = suffix ? months.at(-1)?.month : undefined;
+  const since = suffix ? clanOf(clanTag)?.trackedSince : undefined;
+  const followedFrom = since ? monthOf(since) : undefined;
   const open = new Set(
     (await WarModel.find({ clanTag, state: { $ne: 'warEnded' } }).select('endTime').lean()).map((w) => monthOf(w.endTime)),
   );
   for (const { month } of months) {
     const key = `month:${month}${suffix}`;
-    if (month > lastMonth || month === firstTracked || open.has(month) || processed.has(key)) continue;
+    if (month > lastMonth || month === firstTracked || (followedFrom && month <= followedFrom) || open.has(month) || processed.has(key)) continue;
     const period = await getPeriod(month, clanTag);
     periods.push({ key, awards: awardMonthCommendations(period), names: new Map(period.players.map((p) => [p.tag, p.name])) });
   }

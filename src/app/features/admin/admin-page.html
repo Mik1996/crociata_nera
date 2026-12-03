@@ -6,6 +6,10 @@
     [title]="'admin.title' | translate"
     [subtitle]="'admin.subtitle' | translate: { n: total() }"
   >
+    <a mat-stroked-button routerLink="/admin/clans">
+      <crn-icon matButtonIcon name="shield" />
+      {{ 'clansAdmin.title' | translate }}
+    </a>
     <a mat-flat-button routerLink="/admin/publishing" class="publishing">
       <crn-icon matButtonIcon name="campaign" />
       {{ 'publishing.title' | translate }}

@@ -87,6 +87,7 @@
     "verifyEmail": "Conferma email",
     "profile": "Il mio profilo",
     "admin": "Amministrazione",
+    "clans": "Clan",
     "settings": "Impostazioni",
     "bases": "Arsenale basi",
     "publishing": "Pubblicazioni"
@@ -434,6 +435,7 @@
       "signOut": "Esci",
       "profile": "Il mio profilo",
       "admin": "Amministrazione",
+      "clans": "Clan",
       "publishing": "Pubblicazioni",
       "pendingPublications": "{{n}} pubblicazioni da revisionare"
     },
@@ -479,6 +481,13 @@
     "PLAYER_LINKED": "Account di gioco verificato e collegato.",
     "PLAYER_UNLINKED": "Account {{tag}} scollegato.",
     "USER_DELETED": "{{name}} eliminato",
+    "CLAN_ADDED": "Clan {{name}} aggiunto: da ora il sito lo segue.",
+    "CLAN_UPDATED": "Clan aggiornato.",
+    "CLAN_ARCHIVED": "Clan archiviato: i suoi dati restano, il sito non lo segue più.",
+    "CLAN_RESTORED": "Clan ripristinato: il sito lo segue di nuovo da adesso.",
+    "CLANS_REORDERED": "Ordine dei clan salvato.",
+    "CLAN_IMAGE_SAVED": "Immagine salvata.",
+    "CLAN_IMAGE_REMOVED": "Immagine rimossa.",
     "BASE_CREATED": "Base aggiunta all'arsenale",
     "BASE_UPDATED": "Base aggiornata",
     "BASE_DELETED": "Base eliminata",
@@ -573,6 +582,16 @@
     "DESCRIPTION_IS_TOO_LONG": "Descrizione troppo lunga (massimo 300 caratteri).",
     "IMAGE_SHOULD_NOT_BE_EMPTY": "Aggiungi un'immagine della base.",
     "IMAGE_IS_TOO_LARGE": "Immagine troppo grande (massimo {{max}} MB).",
+    "CLAN_NOT_FOUND": "Clan non trovato tra quelli del sito.",
+    "CLAN_NOT_IN_GAME": "Nessun clan con questo tag in Clash of Clans.",
+    "CLAN_ALREADY_REGISTERED": "Questo clan è già tra quelli del sito.",
+    "CLAN_SLUG_TAKEN": "Questo nome breve è già usato da un altro clan.",
+    "CLAN_LIMIT_REACHED": "Il sito segue al massimo {{max}} clan insieme: archiviane uno prima.",
+    "MAIN_CLAN_NOT_ARCHIVABLE": "Il clan principale non si può archiviare.",
+    "CLAN_ORDER_NOT_VALID": "L'ordine deve contenere tutti i clan tranne il principale, una volta sola.",
+    "CLAN_IMAGE_NEEDS_TRANSPARENCY": "L'immagine deve avere lo sfondo trasparente (PNG o WebP).",
+    "CLAN_IMAGE_WRONG_SHAPE": "L'immagine della mascotte deve essere in proporzione 2:3 (per esempio 1024 × 1536).",
+    "CLAN_IMAGE_TOO_SMALL": "Immagine troppo piccola: servono almeno {{min}} pixel.",
     "IMAGE_IS_NOT_VALID": "Immagine non valida: usa un file PNG, JPEG o WebP.",
     "INVALID_FORM_DATA": "Richiesta non valida.",
     "CLAN_CASTLE_TROOPS_NOT_VALID": "Rinforzi del castello non validi.",
@@ -832,6 +851,88 @@
     },
     "users": "Utenti registrati",
     "userPlaceholder": "Nome o email"
+  },
+  "clansAdmin": {
+    "title": "Clan",
+    "subtitle": "I clan seguiti dal sito: il principale e quelli dell'alleanza, con colori e immagini",
+    "main": "Principale",
+    "added": "Clan aggiunto: da ora il sito lo segue.",
+    "status": {
+      "active": "Seguito",
+      "archived": "Archiviato"
+    },
+    "look": {
+      "black": "Nero",
+      "red": "Rosso",
+      "gold": "Oro",
+      "custom": "Colori propri"
+    },
+    "roles": {
+      "cwlOverflow": "Lega degli esclusi",
+      "cwlOverflowHint": "Chi resta fuori dalla formazione CWL gioca la Lega in questo clan."
+    },
+    "facts": {
+      "slug": "Indirizzo",
+      "since": "Seguito dal",
+      "archivedAt": "Archiviato il",
+      "pictures": "Immagini",
+      "picturesValue": "stemma {{crest}}/1 · mascotte {{poses}}/5"
+    },
+    "actions": {
+      "add": "Aggiungi clan",
+      "edit": "Modifica",
+      "editOf": "Modifica {{name}}",
+      "up": "Sposta su",
+      "upOf": "Sposta su {{name}}",
+      "down": "Sposta giù",
+      "downOf": "Sposta giù {{name}}",
+      "archive": "Archivia",
+      "archiveOf": "Archivia {{name}}",
+      "restore": "Ripristina",
+      "restoreOf": "Ripristina {{name}}"
+    },
+    "archiveDialog": {
+      "title": "Archiviare {{name}}?",
+      "text": "Il sito smette di seguire {{name}}: non legge più guerre, Lega, Raid e membri, non prepara annunci e i suoi membri perdono l'accesso (se non sono in un altro clan). Storico e statistiche restano. Puoi ripristinarlo quando vuoi: riparte da quel momento."
+    },
+    "dialog": {
+      "addTitle": "Aggiungi un clan",
+      "editTitle": "Modifica {{name}}",
+      "addIntro": "Scrivi il tag del clan e cercalo nel gioco. Il sito lo seguirà da adesso: quello che si è chiuso prima non viene premiato né annunciato.",
+      "tag": "Tag del clan",
+      "lookUp": "Cerca",
+      "foundFacts": "Livello {{level}} · {{members}} membri",
+      "registered": {
+        "active": "Questo clan è già seguito dal sito.",
+        "archived": "Questo clan è archiviato: ripristinalo dalla lista."
+      },
+      "slug": "Indirizzo delle pagine",
+      "slugHint": "Le pagine del clan: …?clan={{slug}}. Cambiarlo rompe i link già condivisi.",
+      "slugInvalid": "Da 2 a 24 lettere minuscole, cifre e trattini.",
+      "look": "Colori",
+      "base": "Colore del clan",
+      "accent": "Colore dei dettagli",
+      "add": "Aggiungi",
+      "save": "Salva",
+      "done": "Fatto"
+    },
+    "pictures": {
+      "title": "Immagini",
+      "intro": "Ogni immagine viene caricata appena la scegli. Senza stemma il sito mostra lo stemma del gioco; senza una posa usa la mascotte in piedi; senza mascotte in piedi non ne mostra.",
+      "slot": {
+        "crest": "Stemma",
+        "stand": "In piedi",
+        "guard": "In guardia",
+        "heart": "Mano sul cuore",
+        "fist": "Pugno alzato",
+        "oath": "Giuramento"
+      },
+      "rule": {
+        "crest": "PNG o WebP trasparente, lato lungo almeno 256 px",
+        "mascot": "PNG o WebP trasparente, 2:3, almeno 640 × 960 px"
+      },
+      "remove": "Rimuovi"
+    }
   },
   "bases": {
     "title": "Arsenale basi",

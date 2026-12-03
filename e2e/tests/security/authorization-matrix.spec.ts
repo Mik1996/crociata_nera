@@ -83,6 +83,7 @@ async function pathParams(admin: ApiClient): Promise<Record<string, string>> {
     id: '0123456789abcdef01234567',
     page: '1',
     chatId: '-1001',
+    slot: 'crest',
   };
   for (const [name, value] of Object.entries(params))
     expect(value, `path parameter ${name} from the stack's data`).toBeTruthy();

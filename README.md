@@ -360,7 +360,8 @@ Le variabili del backend (chiave dell'API, MongoDB, JWT, email) sono in `backend
 - **Account:**
   - `/profile`: dati dell'account, conferma dell'email, collegamento di uno o più account di gioco (fino a 10, ciascuno verificato con il token API mostrato nel gioco, in Impostazioni → Altre impostazioni: chi non è il proprietario dell'account non può leggerlo) e cambio password;
   - `/forgot-password`, `/reset-password` e `/verify-email`: pagine pubbliche raggiunte dai link delle email;
-  - `/admin`: elenco utenti, ruolo amministratore e account di gioco collegati (verificati o no; l'admin può solo scollegarli, uno alla volta); protetta da `adminGuard`.
+  - `/admin`: elenco utenti, ruolo amministratore e account di gioco collegati (verificati o no; l'admin può solo scollegarli, uno alla volta); protetta da `adminGuard`;
+  - `/admin/clans`: i clan seguiti dal sito (vedi [Clan dell'alleanza](#clan-dellalleanza)), per gli amministratori.
 
   Profilo e amministrazione si aprono dal menu account nell'header.
 - **Storico e statistiche:** arrivano dal backend (`/api/v1/wars/archive`, `/api/v1/history`), cioè dalle guerre
@@ -454,6 +455,32 @@ minimo di guerre e nascondere gli ex membri.
 
 Il sito e il backend girano sulla VPS dietro Caddy, che serve l'app e inoltra `/api/v1` al backend: vedi
 [Pubblicazione](#pubblicazione-vps). La chiave API deve autorizzare l'IP pubblico della VPS.
+
+## Clan dell'alleanza
+
+Il **clan principale** è `CLAN_TAG` (impostazione del backend): è sempre seguito, sempre primo e non si archivia. Gli
+altri clan si gestiscono dalla pagina **Clan** (`/admin/clans`, menu account → Clan, solo amministratori):
+
+- **Aggiungi clan:** si scrive il tag e si cerca il clan nel gioco (nome, livello, membri); poi si sceglie
+  l'indirizzo delle sue pagine (`?clan=…`, proposto dal nome), i colori (Nero, Rosso, Oro oppure due colori propri:
+  quello del clan e quello dei dettagli) e se è il clan della "Lega degli esclusi" (chi resta fuori dalla formazione
+  CWL gioca la Lega lì). Il sito lo segue **da quel momento**: guerre, Lega, Raid, membri e donazioni vengono salvati,
+  i suoi membri ottengono l'accesso, i periodi chiusi da allora hanno medaglie e annunci; quello che si era chiuso
+  prima no. Al massimo 6 clan seguiti insieme, il principale compreso.
+- **Immagini:** lo stemma e la mascotte in cinque pose (in piedi, in guardia, mano sul cuore, pugno alzato,
+  giuramento), PNG o WebP con **sfondo trasparente**: lo stemma di qualsiasi forma con il lato lungo di almeno 256 px,
+  la mascotte in proporzione 2:3 larga almeno 640 px (meglio 1024 × 1536). Il browser le rimpicciolisce, il backend le
+  ricodifica in WebP in tre misure e le salva su MongoDB (collezione `ClanImages`, pubbliche su
+  `/api/v1/clan-images/{chiave}/{misura}`, chiave nuova a ogni immagine). Senza stemma il sito usa quello del gioco;
+  senza una posa usa la mascotte in piedi; senza mascotte in piedi non ne mostra.
+- **Ordine:** le frecce spostano i clan dopo il principale (selettore dei clan, pagina di benvenuto, tabelle).
+- **Archivia:** il sito smette di seguire il clan (non lo legge più, i suoi membri perdono l'accesso se non sono in
+  un altro clan, niente annunci) ma ne **conserva i dati**: storico, statistiche e le sue pagine restano. **Ripristina**
+  lo segue di nuovo da quel momento: ciò che si è chiuso mentre era archiviato non viene premiato né annunciato.
+
+Il nome di ogni clan si aggiorna da solo con quello del gioco. Al primo avvio dopo l'aggiornamento il backend registra
+il clan principale e Crociata Rossa e d'Oro (dove il sito ne aveva già salvato i dati) con stemmi e Crusader presi dai
+file del sito.
 
 ## Telegram
 
