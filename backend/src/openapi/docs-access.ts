@@ -8,7 +8,7 @@ import { MessageKey } from '@/lib/http/message-key';
 import { UserModel } from '@/modules/auth/user.model';
 
 /** Makes the browser ask for a username and password (its own login dialog). */
-const ASK_FOR_LOGIN = { 'WWW-Authenticate': 'Basic realm="Crociata Nera API", charset="UTF-8"' };
+const ASK_FOR_LOGIN = { 'WWW-Authenticate': 'Basic realm="API documentation", charset="UTF-8"' };
 
 /**
  * Access to the API documentation (`/docs`, `/openapi.json`): open outside production. In

@@ -90,6 +90,8 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /base-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
   'GET /clan-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
   'GET /clans': { access: 'public', probe: ok },
+  'GET /site': { access: 'public', probe: ok },
+  'GET /site/manifest': { access: 'public', probe: ok },
   'GET /health': { access: 'public', probe: ok },
 
   // The clans' data: members of the alliance only.
@@ -206,6 +208,16 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'DELETE /admin/clans/{tag}/images/{slot}': {
     access: 'admin',
     probe: { path: `/admin/clans/${NO_TAG}/images/crest`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'PATCH /admin/site': { access: 'admin', probe: invalid() },
+  // An unknown slot: refused before the picture is read.
+  'PUT /admin/site/images/{slot}': {
+    access: 'admin',
+    probe: { path: '/admin/site/images/e2e', body: INVALID_BODY, status: 400 },
+  },
+  'DELETE /admin/site/images/{slot}': {
+    access: 'admin',
+    probe: { path: '/admin/site/images/e2e', status: 400, key: 'ERROR.INVALID_FIELD' },
   },
   'GET /admin/publishing/pending-count': { access: 'admin', probe: ok },
   'POST /bases': { access: 'admin', probe: invalid() },

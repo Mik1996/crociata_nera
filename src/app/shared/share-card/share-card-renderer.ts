@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { paintIronPlate } from '../pdf/iron-plate';
 import { cssColor, cssColorAlpha } from '../styles/css-color';
-import { fitText, SHARE_CARD_SIZES, SHARE_SITE, ShareCard, ShareCardFormat } from './share-card';
+import { fitText, SHARE_CARD_SIZES, ShareCard, ShareCardFormat } from './share-card';
 
 /** The TrueType files of the PDFs (`public/assets/fonts/pdf`), loaded under names of their own. */
 const FONTS_PATH = 'assets/fonts/pdf/';
@@ -112,7 +112,7 @@ export class ShareCardRenderer {
     paintIronPlate(context, width, height);
     drawFrame(context, width, height, layout);
     const headerBottom = drawHeader(context, width, layout, card.clan, crest);
-    const footerTop = drawFooter(context, width, height, layout, card.fanContent);
+    const footerTop = drawFooter(context, width, height, layout, card.site, card.fanContent);
     drawColumn(context, width, headerBottom, footerTop, layout, card, medal);
     return new Promise<Blob>((resolve, reject) =>
       canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Card not drawn'))), 'image/png'),
@@ -201,6 +201,7 @@ function drawFooter(
   w: number,
   h: number,
   l: CardLayout,
+  site: string,
   notice: string,
 ): number {
   c.textAlign = 'center';
@@ -215,7 +216,7 @@ function drawFooter(
   c.font = `700 ${l.site}px ${HEADING}`;
   c.fillStyle = cssColor('--cn-pdf-gold-text');
   spaced(c, '0.08em');
-  c.fillText(SHARE_SITE, w / 2, siteMiddle);
+  c.fillText(site, w / 2, siteMiddle);
   spaced(c, '0px');
   const rule = siteMiddle - l.site / 2 - l.gap * 1.5;
   ornament(c, w / 2, rule, l.textWidth * 0.6);

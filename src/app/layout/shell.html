@@ -17,19 +17,19 @@
   <a
     routerLink="/"
     class="brand"
-    [attr.aria-label]="'app.goToHome' | translate: { name: clanName }"
+    [attr.aria-label]="'app.goToHome' | translate: { name: siteName() }"
   >
     @let url = badgeUrl();
     <img
       class="brand__badge"
-      [src]="url && !badgeFailed() ? url : crestUrl"
+      [src]="url && !badgeFailed() ? url : crestUrl()"
       alt=""
       width="44"
       height="44"
       (error)="badgeFailed.set(true)"
     />
     <span class="brand__text">
-      <span class="brand__name">{{ clanName }}</span>
+      <span class="brand__name">{{ siteName() }}</span>
       <span class="brand__tag">{{ 'app.brandSubtitle' | translate: { tag: clanTag } }}</span>
     </span>
   </a>
@@ -173,6 +173,10 @@
           <a mat-menu-item routerLink="/admin/clans">
             <crn-icon name="shield" />
             <span>{{ 'auth.account.clans' | translate }}</span>
+          </a>
+          <a mat-menu-item routerLink="/admin/site">
+            <crn-icon name="flag" />
+            <span>{{ 'auth.account.site' | translate }}</span>
           </a>
           <a mat-menu-item routerLink="/admin/publishing">
             <crn-icon name="campaign" />

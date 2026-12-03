@@ -1,4 +1,5 @@
 import { ClanPicture, MascotPose, SiteClan } from '../clans/site-clan';
+import { BUILD_GROUP, BUILD_LOGO_URL, SiteInfo } from '../site/site-info';
 
 /** A picture of the demo in `public/images/` (crests: one size; mascots: 360, 640, 1024 wide). */
 function demoCrest(file: string): ClanPicture {
@@ -69,4 +70,22 @@ export function demoClans(main: { tag: string; name: string }): SiteClan[] {
       }),
     ),
   ];
+}
+
+/**
+ * The identity of the demo's site: named after its main clan, with the crowned helmet (and the
+ * icons drawn from it, `public/icons/`) and the three Crusaders together.
+ */
+export function demoSite(name: string): SiteInfo {
+  return {
+    name,
+    shortName: name,
+    domain: 'crociatanera.it',
+    logo: {
+      ...demoCrest(BUILD_LOGO_URL),
+      favicon: 'icons/favicon-32.png',
+      appleTouch: 'icons/apple-touch-icon.png',
+    },
+    group: BUILD_GROUP,
+  };
 }

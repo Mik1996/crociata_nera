@@ -18,7 +18,8 @@ import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { APP_CONFIG } from '../config/app-config';
 import { SiteClan } from '../clans/site-clan';
-import { DEMO_ALLIED_CLANS as ALLIED_CLANS, DemoAlliedClan as AlliedClan, demoClanNames, demoClans } from '../mock/demo-clans';
+import { DEMO_ALLIED_CLANS as ALLIED_CLANS, DemoAlliedClan as AlliedClan, demoClanNames, demoClans, demoSite } from '../mock/demo-clans';
+import { SiteInfo } from '../site/site-info';
 import {
   generateMockCwlSeasons,
   generateMockDonationSeasons,
@@ -183,6 +184,10 @@ export class MockCocApiService extends CocApiService {
 
   getClans(): Observable<SiteClan[]> {
     return this.respond(demoClans({ tag: this.config.clanTag, name: this.config.clanName }));
+  }
+
+  getSite(): Observable<SiteInfo> {
+    return this.respond(demoSite(this.config.clanName));
   }
 
   getClan(clanTag?: string): Observable<Clan> {

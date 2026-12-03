@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AppConfig, APP_CONFIG } from '../../../core/config/app-config';
+import { demoSite } from '../../../core/mock/demo-clans';
+import { SiteIdentity } from '../../../core/site/site-identity';
 import { MedalSnapshots } from '../../../shared/medal-3d/medal-snapshots.service';
 import { ShareCard } from '../../../shared/share-card/share-card';
 import { ShareCardRenderer } from '../../../shared/share-card/share-card-renderer';
@@ -27,6 +29,7 @@ async function render() {
       { provide: MatSnackBar, useValue: snackBar },
     ],
   });
+  TestBed.inject(SiteIdentity).set(demoSite('Crociata Nera'));
   const fixture = TestBed.createComponent(CommendationShareDialog);
   await fixture.whenStable();
   return { fixture, el: fixture.nativeElement as HTMLElement, still, renderCard, snackBar };

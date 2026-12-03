@@ -11,7 +11,6 @@
         "files": [
           "/favicon.ico",
           "/index.html",
-          "/site.webmanifest",
           "/*.css",
           "/main-*.js",
           "/polyfills-*.js",
@@ -80,6 +79,7 @@
         "/api/v1/bases",
         "/api/v1/clan",
         "/api/v1/clans",
+        "/api/v1/site",
         "/api/v1/welcome"
       ],
       "cacheConfig": {

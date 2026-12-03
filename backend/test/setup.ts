@@ -6,6 +6,7 @@ import { resetEnvCache } from '@/lib/config/env';
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { resetRateLimits } from '@/lib/http/rate-limit';
 import { resetClanAccessCache } from '@/modules/access/clan-access.service';
+import { forgetSiteIdentity } from '@/modules/site/site.service';
 import { TEST_CLANS } from './clans';
 import { ClanModel } from '@/modules/clans/clan.model';
 
@@ -21,6 +22,7 @@ beforeEach(async () => {
   resetRateLimits();
   resetClanAccessCache();
   resetLiveCache();
+  forgetSiteIdentity();
   await connectToDatabase();
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).syncIndexes()));
   await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));

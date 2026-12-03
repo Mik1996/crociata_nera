@@ -256,7 +256,12 @@ export interface AnnouncementTexts {
   };
 }
 
-const SITE = 'crociatanera.it';
+/**
+ * Where the address of the site goes in a text: replaced by its domain (`APP_URL`) when the caption
+ * is written (`announcement-caption.ts`), as the texts are built once.
+ */
+export const SITE_PLACEHOLDER = '{site}';
+const SITE = SITE_PLACEHOLDER;
 
 function months(locale: string) {
   const format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });

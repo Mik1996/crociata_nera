@@ -3,6 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { Meta, Title } from '@angular/platform-browser';
 import { provideRouter, Router, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { AppConfig, APP_CONFIG } from '../config/app-config';
+import { demoSite } from '../mock/demo-clans';
+import { SiteIdentity } from '../site/site-identity';
 import { PageTitleStrategy } from './page-title-strategy';
 
 @Component({ template: '' })
@@ -24,6 +27,7 @@ describe('PageTitleStrategy', () => {
           { path: 'players', title: 'nav.players', component: Blank },
         ]),
         { provide: TitleStrategy, useClass: PageTitleStrategy },
+        { provide: APP_CONFIG, useValue: { clanName: 'Crociata Nera' } as AppConfig },
       ],
     });
   });
@@ -42,6 +46,13 @@ describe('PageTitleStrategy', () => {
     await TestBed.inject(Router).navigateByUrl('/players');
     expect(TestBed.inject(Title).getTitle()).toBe('Giocatori · Crociata Nera');
     expect(description()).toContain('Crociata Nera è un clan italiano');
+  });
+
+  it('follows the name of the site', async () => {
+    await TestBed.inject(Router).navigateByUrl('/players');
+    TestBed.inject(SiteIdentity).set(demoSite('Lupi Grigi'));
+    TestBed.tick();
+    expect(TestBed.inject(Title).getTitle()).toBe('Giocatori · Lupi Grigi');
   });
 
   it('rewrites both when the language changes', async () => {

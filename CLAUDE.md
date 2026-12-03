@@ -256,6 +256,15 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   with `color-mix`); `crn-tag tone="clan"`, segments with `look`, `.cn-clan-cta`, `<crn-clan-tag [clanTag]>`, the
   welcome scenes and the recruitment cards read them. `<crn-mascot [clan]>` draws a clan's mascot (the main one by
   default; nothing without pictures).
+- Identity of the site (`modules/site/`, one `SiteIdentity` document): name, short name, pictures `logo` (WebP
+  128/256/512 + PNG icons `png-32|180|192|512`, `mask-192|512` drawn by `sharp`) and `group` (WebP 480/800/1200), in
+  `ClanImages`; domain = host of `APP_URL`. Public `GET /site`, `GET /site/manifest` (the Web App Manifest: the
+  `<link rel="manifest">` of `index.html`, scope `/`), admin `PATCH /admin/site`, `PUT|DELETE /admin/site/images/{slot}`
+  (page `/admin/site`). Without a document the site is named after the main clan; `migrateSiteIdentity` imported Crociata
+  Nera's. Backend readers: email subjects and header, OpenAPI title, announcement captions and pictures (`{site}` in
+  `announcement-texts.ts` becomes `siteDomain()`). Frontend: `SiteIdentity` (`core/site/`: `name`/`shortName`/`domain`/
+  `logoUrl`/`group`, build pictures as fallback, favicon links set at runtime): header, tab title, empty states, PDFs,
+  share cards, the welcome page's group picture, file names.
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
@@ -302,7 +311,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   a post goes out in it; a published one keeps its `language`. Captions end with hashtags (kind and clan,
   base posts `#TH17`); `announcementLink` gives the page of the site an announcement leads to (main clan:
   `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=<slug>`; none without an `https` `APP_URL`):
-  the "crociatanera.it" of the caption links it, and a single picture gets an "Open on the site" button
+  the domain of the caption (host of `APP_URL`) links it, and a single picture gets an "Open on the site" button
   (albums cannot have buttons). Pictures are
   SVG drawn on the server in the PDFs' iron look (`image/`, colours copied from `--cn-pdf-*`, kept equal by
   `test/announcement-theme.test.ts`), text

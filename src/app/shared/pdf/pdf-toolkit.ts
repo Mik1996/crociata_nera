@@ -1,8 +1,8 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
-import { CLAN_CREST_URL } from '../../core/api/clan-badge';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { LanguageService } from '../../core/i18n/language.service';
+import { SiteIdentity } from '../../core/site/site-identity';
 // Also registers the locale data of the languages: a page may export without using the pipes.
 import { formatLocalDate } from '../../core/i18n/locale-pipes';
 import { paintIronPlate } from './iron-plate';
@@ -11,9 +11,7 @@ import { PDF_FONTS, PdfFrame, PdfTextImage, PdfTextStyle } from './table-pdf-doc
 
 /** Where the TrueType files of {@link PDF_FONTS} are served (`public/assets/fonts/pdf`). */
 const FONTS_PATH = 'assets/fonts/pdf/';
-/** Host name printed in the footer of every page. */
-const SITE = 'crociatanera.it';
-/** Longest side of the crest drawn into the PDF, in pixels (shown at up to 64 points). */
+/** Longest side of the logo drawn into the PDF, in pixels (shown at up to 64 points). */
 const CREST_PIXELS = 256;
 /** Texts drawn as pictures (emoji): pixels per point, for a sharp print. */
 const TEXT_SCALE = 4;
@@ -36,13 +34,14 @@ export type PdfPictureFormat = 'png' | 'jpeg';
 /**
  * The browser side of the PDF exports, shared by every kind of document: loads pdfmake and the
  * fonts on demand (first export only), turns the site's pictures into PNG/JPEG data URLs, draws
- * the texts the PDF fonts cannot (emoji) and frames the document (clan, date, footer texts).
+ * the texts the PDF fonts cannot (emoji) and frames the document (site, clan, date, footer texts).
  */
 @Injectable({ providedIn: 'root' })
 export class PdfToolkit {
   private readonly language = inject(LanguageService);
   private readonly config = inject(APP_CONFIG);
   private readonly document = inject(DOCUMENT);
+  private readonly site = inject(SiteIdentity);
 
   /** pdfmake with the fonts of {@link PDF_FONTS}; Inter is ready for the texts drawn as pictures. */
   async pdfMake(): Promise<PdfMake> {
@@ -51,9 +50,9 @@ export class PdfToolkit {
     return pdfMake;
   }
 
-  /** The clan crest, for the header of the pages. */
+  /** The logo of the site, for the header of the pages. */
   crest(): Promise<string | null> {
-    return this.picture(CLAN_CREST_URL, CREST_PIXELS);
+    return this.picture(this.site.logoUrl(), CREST_PIXELS);
   }
 
   /** Several pictures at once (URL → data URL); those that cannot be loaded are left out. */
@@ -131,9 +130,9 @@ export class PdfToolkit {
     const t = (key: string, params?: Record<string, unknown>) => this.language.t(key, params);
     const date = formatLocalDate(new Date(), t('formats.dateTime'), this.language.current());
     return {
-      brand: this.config.clanName,
+      brand: this.site.name(),
       clanTag: this.config.clanTag,
-      site: SITE,
+      site: this.site.domain(),
       generatedAt: t('pdf.generatedAt', { date }),
       page: (n, total) => t('pdf.page', { n, total }),
       fanContent: t('pdf.fanContent'),

@@ -183,14 +183,14 @@ export const CLANS_OPERATIONS: ApiOperation[] = [
     path: '/clan-images/{key}/{variant}',
     operationId: 'getClanImage',
     tag: 'Clans',
-    summary: 'Get a picture of a clan',
+    summary: 'Get a picture of a clan or of the site',
     description:
-      'A picture of a clan as WebP, public: crests and mascots appear on every page, the welcome page included. A new picture gets a new key, so responses are cached forever (`Cache-Control: immutable`); only this site may embed them (`Cross-Origin-Resource-Policy: same-origin`).',
+      'A picture of a clan or of the site (WebP; the icons of the logo as PNG), public: crests, mascots and logos appear on every page, the welcome page included. A new picture gets a new key, so responses are cached forever (`Cache-Control: immutable`); only this site may embed them (`Cross-Origin-Resource-Policy: same-origin`).',
     access: 'public',
     rateLimit: ApiName.CLAN_IMAGES,
     params: requestPart(z.object({ key: z.string(), variant: z.string() }), {
-      key: { description: 'Picture key, from `AdminClan.images.<slot>.key`.', example: 'q1w2e3r4t5y6u7i8o9p0a1s2' },
-      variant: 'Size: `128`, `256`, `512` for a crest (longest side), `360`, `640`, `1024` for the mascot (width).',
+      key: { description: 'Picture key, from `AdminClan.images.<slot>.key` or `Site.images.<slot>.key`.', example: 'q1w2e3r4t5y6u7i8o9p0a1s2' },
+      variant: 'Size: `128`, `256`, `512` for a crest or a logo (longest side), `360`, `640`, `1024` for the mascot, `480`, `800`, `1200` for the group (width); `png-32`, `png-180`, `png-192`, `png-512`, `mask-192`, `mask-512` for the icons of a logo.',
     }),
     responses: { 200: { description: 'The picture.', result: null, binary: CLAN_IMAGE_CONTENT_TYPE } },
     errors: { 404: [K.NOT_FOUND] },

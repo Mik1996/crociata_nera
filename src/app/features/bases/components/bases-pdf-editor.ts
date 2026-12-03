@@ -29,7 +29,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BackendMessage, DefenseBase } from '../../../core/backend/backend-api.types';
 import { DefenseBasesService } from '../../../core/backend/defense-bases.service';
-import { APP_CONFIG } from '../../../core/config/app-config';
+import { SiteIdentity } from '../../../core/site/site-identity';
+import { fileNamePart } from '../../../shared/pdf/file-name';
 import {
   ClanCastleTroop,
   clanCastleCapacity,
@@ -110,7 +111,8 @@ export class BasesPdfEditor {
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly accept = ACCEPTED_IMAGE_TYPES.join(',');
-  protected readonly clanName = inject(APP_CONFIG).clanName;
+  /** The name of the site: the brand of the pages and the name of the file. */
+  protected readonly siteName = inject(SiteIdentity).name;
   protected readonly maxTitle = MAX_PDF_TITLE_LENGTH;
   protected readonly maxDescription = MAX_PDF_DESCRIPTION_LENGTH;
 
@@ -353,7 +355,7 @@ export class BasesPdfEditor {
       counter: t('bases.pdf.counter', { n: i + 1, total }),
     }));
     return {
-      fileName: `crociata-nera-${t('bases.pdf.fileName')}-${formatDate(new Date(), 'yyyy-MM-dd', 'en-US')}`,
+      fileName: `${fileNamePart(this.siteName())}-${t('bases.pdf.fileName')}-${formatDate(new Date(), 'yyyy-MM-dd', 'en-US')}`,
       title: this.title.value.trim(),
       cover: {
         kicker: t('bases.title'),

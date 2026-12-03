@@ -74,6 +74,7 @@ describe('BaseModeration', () => {
 
   afterEach(() => {
     httpMock.match('/api/v1/welcome');
+    httpMock.match('/api/v1/site');
     httpMock.verify();
   });
 

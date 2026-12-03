@@ -1,6 +1,7 @@
 import { CwlSelection, CwlSelectionPlayer } from '../../core/backend/backend-api.types';
 import { leagueTierImage, townHallImage } from '../../core/game/units';
 import { formatLocalNumber } from '../../core/i18n/locale-pipes';
+import { fileNamePart } from '../../shared/pdf/file-name';
 import { PdfFact, TablePdf } from '../../shared/pdf/table-pdf';
 
 /** What the PDF of the line-up needs from the page: translations and names. */
@@ -8,6 +9,8 @@ export interface CwlLineupPdfContext {
   t(key: string, params?: Record<string, unknown>): string;
   locale: string;
   clanName(tag: string): string;
+  /** Name of the main clan, whose line-up it is (the name of the file). */
+  mainClan: string;
   /** Translation key of the role of a player, `null` when unknown. */
   roleKey(role: string | null): string | null;
   /** Last CWL season as a month (`Ottobre 2026`), `null` when none. */
@@ -37,12 +40,12 @@ export function lineupMonth(selection: CwlSelection): Date {
   return new Date(Date.UTC(year, month - 1, 1));
 }
 
-/** `selezioni-cwl-crociata-nera-dicembre`: the month of the CWL, in Italian like the name. */
-export function lineupFileName(selection: CwlSelection): string {
+/** `selezioni-cwl-crociata-nera-dicembre`: the main clan and the month of the CWL, in Italian like the name. */
+export function lineupFileName(selection: CwlSelection, mainClan: string): string {
   const month = new Intl.DateTimeFormat('it-IT', { month: 'long', timeZone: 'UTC' })
     .format(lineupMonth(selection))
     .toLowerCase();
-  return `selezioni-cwl-crociata-nera-${month}`;
+  return `selezioni-cwl-${fileNamePart(mainClan)}-${month}`;
 }
 
 /**
@@ -92,7 +95,7 @@ export function cwlLineupPdf(
   ];
 
   return {
-    fileName: lineupFileName(selection),
+    fileName: lineupFileName(selection, ctx.mainClan),
     title: ctx.t('cwlSelection.pdf.title'),
     subtitle: ctx.t(
       selection.reserves ? 'cwlSelection.pdf.subtitle' : 'cwlSelection.pdf.subtitleNoReserves',

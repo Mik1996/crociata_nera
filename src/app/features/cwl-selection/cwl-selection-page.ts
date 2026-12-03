@@ -276,6 +276,7 @@ export class CwlSelectionPage {
       t: (key, params) => this.language.t(key, params),
       locale: this.language.current(),
       clanName: (tag) => this.clanName(tag),
+      mainClan: this.clans.main().name,
       roleKey: (role) => this.roleLabel(role),
       cwlSeason: this.cwlSeasonLabel(),
     });

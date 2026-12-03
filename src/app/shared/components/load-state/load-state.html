@@ -20,7 +20,7 @@
     @if (!crestFailed()) {
       <img
         class="badge"
-        [src]="url && !badgeFailed() ? url : crestUrl"
+        [src]="url && !badgeFailed() ? url : crestUrl()"
         alt=""
         width="96"
         height="96"

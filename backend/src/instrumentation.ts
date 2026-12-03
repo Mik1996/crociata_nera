@@ -32,6 +32,7 @@ export async function register(): Promise<void> {
   const { migrateSecondaryClanJoins } = await import('./modules/commendations/player.model');
   const { migrateCwlExclusionIndex } = await import('./modules/cwl/cwl-exclusion.model');
   const { migrateSingleCommendations } = await import('./modules/commendations/commendation-sync.service');
+  const { migrateSiteIdentity } = await import('./modules/site/site.service');
   connectToDatabase()
     .then(migrateLinkedPlayers)
     .catch((error: unknown) => console.error('[migrations] linked players:', (error as Error).message));
@@ -50,4 +51,9 @@ export async function register(): Promise<void> {
   connectToDatabase()
     .then(migrateSingleCommendations)
     .catch((error: unknown) => console.error('[migrations] one-off commendations:', (error as Error).message));
+  // After the registry: the site is named after its main clan.
+  connectToDatabase()
+    .then(ensureClanRegistry)
+    .then(migrateSiteIdentity)
+    .catch((error: unknown) => console.error('[migrations] site identity:', (error as Error).message));
 }

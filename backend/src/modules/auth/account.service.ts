@@ -7,7 +7,9 @@ import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
 import { isMailConfigured, sendMail } from '@/lib/mail/mailer';
+import { appUrl } from '@/lib/config/app-url';
 import { MailLanguage, passwordResetMail, verifyEmailMail } from '@/lib/mail/templates';
+import { getSiteIdentity } from '@/modules/site/site.service';
 import { ChangePasswordInput, LinkPlayerInput, ResetPasswordInput } from './auth.schemas';
 import { SessionModel } from './session.model';
 import { publicUser } from '@/modules/access/clan-access.service';
@@ -16,11 +18,6 @@ import { MAX_LINKED_PLAYERS, PublicUser, UserDocument, UserModel } from './user.
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-/** Public base URL for links in emails. */
-export function appUrl(): string {
-  const config = env();
-  return config.APP_URL ?? config.FRONTEND_URL[0] ?? 'http://localhost:4200';
-}
 
 async function findUser(userId: string): Promise<UserDocument> {
   const user = Types.ObjectId.isValid(userId) ? await UserModel.findById(userId) : null;
@@ -130,7 +127,7 @@ async function sendPasswordReset(email: string, language: MailLanguage): Promise
     { $set: { resetPasswordTokenHash: hashRefreshToken(token), resetPasswordExpiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) } },
   );
   const link = `${appUrl()}/reset-password?token=${encodeURIComponent(token)}`;
-  await sendMail(passwordResetMail(language, user.email, user.username, link));
+  await sendMail(passwordResetMail(language, (await getSiteIdentity()).name, user.email, user.username, link));
 }
 
 /**
@@ -164,7 +161,7 @@ export async function sendVerificationEmail(user: UserDocument, language: MailLa
     { $set: { verifyEmailTokenHash: hashRefreshToken(token), verifyEmailExpiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS) } },
   );
   const link = `${appUrl()}/verify-email?token=${encodeURIComponent(token)}`;
-  return sendMail(verifyEmailMail(language, user.email, user.username, link));
+  return sendMail(verifyEmailMail(language, (await getSiteIdentity()).name, user.email, user.username, link));
 }
 
 /** "Send the confirmation email again" from the profile page. */

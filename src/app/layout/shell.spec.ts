@@ -169,6 +169,7 @@ describe('Shell', () => {
     expect(httpMock.match((r) => r.url.includes('%23OLD'))).toEqual([]);
     // The badge in the header comes from the public data of the clans: not under test.
     httpMock.match('/api/v1/welcome');
+    httpMock.match('/api/v1/site');
 
     el.querySelector<HTMLButtonElement>('button.account')!.click();
     fixture.detectChanges();
@@ -238,6 +239,7 @@ describe('Shell', () => {
     });
     fixture.detectChanges();
     httpMock.match('/api/v1/welcome');
+    httpMock.match('/api/v1/site');
     const ok = (bases: number, announcements = 0) => ({
       result: { bases, announcements },
       messages: [],

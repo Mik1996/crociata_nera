@@ -25,6 +25,9 @@ COPY --chown=node:node public/images/clan-crest-black.webp public/images/clan-cr
 # Every 1024 px Crusader: the announcements draw the stand ones, the registry of the clans imports
 # them all once (migrateAllianceClans).
 COPY --chown=node:node public/images/crusader/*-1024.webp ./site-assets/images/crusader/
+# The identity of the site before it was configurable, imported once (migrateSiteIdentity).
+COPY --chown=node:node public/icons ./site-assets/icons
+COPY --chown=node:node public/images/crusader/crusader-trio-*.webp ./site-assets/images/crusader/
 COPY --chown=node:node public/game/war-leagues ./site-assets/game/war-leagues
 COPY --chown=node:node public/game/league-tiers/large ./site-assets/game/league-tiers/large
 COPY --chown=node:node public/flags ./site-assets/flags

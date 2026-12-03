@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
-import { demoClans } from '../../core/mock/demo-clans';
+import { demoClans, demoSite } from '../../core/mock/demo-clans';
 import { CocApiService } from '../../core/api/coc-api';
 import { APP_CONFIG, AppConfig } from '../../core/config/app-config';
 import { Clan, ClanRanks, ClanRecords } from '../../core/models';
@@ -88,6 +88,7 @@ describe('WelcomePage', () => {
               ),
             getClanRecords: () => clanRecords,
             getClans: () => of(demoClans({ tag: data.tag, name: data.name })),
+            getSite: () => of(demoSite(data.name)),
           },
         },
         { provide: APP_CONFIG, useValue: { clanTag: '#2J8JVVCLC' } as AppConfig },

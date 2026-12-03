@@ -5,6 +5,7 @@ export type MailLanguage = 'it-IT' | 'en-US' | 'es-ES';
 export const MAIL_LANGUAGES: readonly MailLanguage[] = ['it-IT', 'en-US', 'es-ES'];
 
 interface Copy {
+  /** After the name of the site: `Crociata Nera – reset your password`. */
   subject: string;
   greeting: (name: string) => string;
   body: string;
@@ -15,7 +16,7 @@ interface Copy {
 
 const RESET: Record<MailLanguage, Copy> = {
   'it-IT': {
-    subject: 'Crociata Nera – reimposta la password',
+    subject: 'reimposta la password',
     greeting: (name) => `Ciao ${name},`,
     body: 'abbiamo ricevuto una richiesta per reimpostare la password del tuo account.',
     action: 'Reimposta la password',
@@ -23,7 +24,7 @@ const RESET: Record<MailLanguage, Copy> = {
     ignore: 'Se non sei stato tu, ignora questa email: la password resta invariata.',
   },
   'en-US': {
-    subject: 'Crociata Nera – reset your password',
+    subject: 'reset your password',
     greeting: (name) => `Hi ${name},`,
     body: 'we received a request to reset the password of your account.',
     action: 'Reset password',
@@ -31,7 +32,7 @@ const RESET: Record<MailLanguage, Copy> = {
     ignore: 'If this was not you, ignore this email: your password stays the same.',
   },
   'es-ES': {
-    subject: 'Crociata Nera – restablece tu contraseña',
+    subject: 'restablece tu contraseña',
     greeting: (name) => `Hola ${name}:`,
     body: 'hemos recibido una solicitud para restablecer la contraseña de tu cuenta.',
     action: 'Restablecer contraseña',
@@ -42,7 +43,7 @@ const RESET: Record<MailLanguage, Copy> = {
 
 const VERIFY: Record<MailLanguage, Copy> = {
   'it-IT': {
-    subject: 'Crociata Nera – conferma la tua email',
+    subject: 'conferma la tua email',
     greeting: (name) => `Benvenuto ${name},`,
     body: 'conferma il tuo indirizzo email per completare la registrazione.',
     action: 'Conferma email',
@@ -50,7 +51,7 @@ const VERIFY: Record<MailLanguage, Copy> = {
     ignore: 'Se non ti sei registrato tu, ignora questa email.',
   },
   'en-US': {
-    subject: 'Crociata Nera – confirm your email',
+    subject: 'confirm your email',
     greeting: (name) => `Welcome ${name},`,
     body: 'please confirm your email address to complete your registration.',
     action: 'Confirm email',
@@ -58,7 +59,7 @@ const VERIFY: Record<MailLanguage, Copy> = {
     ignore: 'If you did not sign up, ignore this email.',
   },
   'es-ES': {
-    subject: 'Crociata Nera – confirma tu email',
+    subject: 'confirma tu email',
     greeting: (name) => `Bienvenido ${name}:`,
     body: 'confirma tu dirección de email para completar el registro.',
     action: 'Confirmar email',
@@ -70,12 +71,12 @@ const VERIFY: Record<MailLanguage, Copy> = {
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-function render(copy: Copy, to: string, name: string, link: string): MailMessage {
+function render(copy: Copy, site: string, to: string, name: string, link: string): MailMessage {
   const text = [copy.greeting(name), '', copy.body, '', `${copy.action}: ${link}`, '', copy.expiry, copy.ignore].join('\n');
   const html = `<!doctype html>
 <html><body style="margin:0;padding:24px;background:#0f1729;font-family:Arial,Helvetica,sans-serif">
   <table role="presentation" style="max-width:520px;margin:0 auto;background:#1f2b45;border:3px solid #0a1020;border-radius:14px;color:#ffffff">
-    <tr><td style="padding:18px 24px;background:#e9ae1f;border-radius:11px 11px 0 0;color:#1d1503;font-size:20px;font-weight:bold;text-align:center">Crociata Nera</td></tr>
+    <tr><td style="padding:18px 24px;background:#e9ae1f;border-radius:11px 11px 0 0;color:#1d1503;font-size:20px;font-weight:bold;text-align:center">${escapeHtml(site)}</td></tr>
     <tr><td style="padding:24px;font-size:15px;line-height:1.5">
       <p style="margin:0 0 12px">${escapeHtml(copy.greeting(name))}</p>
       <p style="margin:0 0 20px">${escapeHtml(copy.body)}</p>
@@ -87,13 +88,14 @@ function render(copy: Copy, to: string, name: string, link: string): MailMessage
     </td></tr>
   </table>
 </body></html>`;
-  return { to, subject: copy.subject, text, html };
+  return { to, subject: `${site} – ${copy.subject}`, text, html };
 }
 
-export function passwordResetMail(language: MailLanguage, to: string, name: string, link: string): MailMessage {
-  return render(RESET[language], to, name, link);
+/** `site`: the name of the site (`SiteIdentity`), in the subject and the header. */
+export function passwordResetMail(language: MailLanguage, site: string, to: string, name: string, link: string): MailMessage {
+  return render(RESET[language], site, to, name, link);
 }
 
-export function verifyEmailMail(language: MailLanguage, to: string, name: string, link: string): MailMessage {
-  return render(VERIFY[language], to, name, link);
+export function verifyEmailMail(language: MailLanguage, site: string, to: string, name: string, link: string): MailMessage {
+  return render(VERIFY[language], site, to, name, link);
 }

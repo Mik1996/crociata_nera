@@ -24,6 +24,7 @@ const TAGS: Record<ApiTag, string> = {
   Clan: 'Public data of the clan.',
   Bases: 'Arsenal of defense bases, with their screenshots.',
   Clans: 'The clans of the alliance: the main clan (`CLAN_TAG`) and the clans the administrators follow, with their pictures.',
+  Site: 'The identity of the site: its names, logo and icons, pictures.',
   System: 'Monitoring, scheduled jobs and this documentation.',
 };
 
@@ -34,7 +35,7 @@ const ACCESS: Record<Access, string> = {
   leader:
     'administrators, and leaders and co-leaders of the clans of the alliance with a verified linked account (`leaderAccess` of the user).',
   chief:
-    'administrators, and the leader (not the co-leaders) of the main clan, Crociata Nera, with a verified linked account.',
+    'administrators, and the leader (not the co-leaders) of the main clan (`CLAN_TAG`), with a verified linked account.',
   admin: 'administrators (role `ADMIN`).',
   cron: 'the external scheduler, with `Authorization: Bearer <CRON_SECRET>`.',
   telegram: 'Telegram\'s servers, with `X-Telegram-Bot-Api-Secret-Token: <TELEGRAM_WEBHOOK_SECRET>`.',
@@ -56,7 +57,7 @@ const STATUS_TEXT: Record<number, string> = {
 };
 
 const DESCRIPTION = `
-Application backend of [Crociata Nera](https://crociatanera.it): accounts, wars, Clan War League,
+Application backend of a site of Clash of Clans clans: accounts, wars, Clan War League,
 Raid Weekends, players, commendations and the base arsenal. Data of the clan is read from the
 official Clash of Clans API by a scheduled synchronisation and saved in MongoDB, or read live (and
 kept in memory for a while) when a page asks for it: the site never calls the official API itself.
@@ -84,7 +85,7 @@ Each operation lists the keys it may answer with.
 
 Access levels: public, signed-in user, clan members (administrators and members of the clans of
 the alliance with a verified linked account), clan leaders (leaders and co-leaders of those clans),
-the leader of Crociata Nera (who decides the CWL line-up) and administrators.
+the leader of the main clan (who decides the CWL line-up) and administrators.
 
 ## Limits
 
@@ -108,7 +109,7 @@ function buildDocument(): JsonSchema {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Crociata Nera API', version: packageJson.version, description: DESCRIPTION },
+    info: { title: 'Clan site API', version: packageJson.version, description: DESCRIPTION },
     servers: [{ url: '/api/v1', description: 'This server' }],
     tags: Object.entries(TAGS).map(([name, description]) => ({ name, description })),
     paths,

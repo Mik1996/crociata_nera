@@ -1,5 +1,5 @@
 import { clanPageParam } from '@/lib/coc/alliance-clans';
-import { appUrl } from '@/modules/auth/account.service';
+import { appUrl } from '@/lib/config/app-url';
 import { AnnouncementData } from './announcement-data';
 
 /**

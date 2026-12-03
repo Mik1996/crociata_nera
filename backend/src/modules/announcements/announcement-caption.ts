@@ -1,6 +1,7 @@
 import { clanWithRole } from '@/lib/coc/alliance-clans';
 import { ClanRole } from '@/modules/clans/clan.model';
 import { escapeHtml } from '@/lib/telegram/telegram-client';
+import { siteDomain } from '@/modules/site/site.service';
 import {
   AnnouncementData,
   ClanLevelData,
@@ -18,7 +19,7 @@ import {
   WarCallData,
   WarData,
 } from './announcement-data';
-import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from './announcement-texts';
+import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel, SITE_PLACEHOLDER } from './announcement-texts';
 
 /**
  * Captions of the announcements. They are plain text, where `**text**` is bold: what the
@@ -76,13 +77,13 @@ function warCallCaption(t: AnnouncementTexts, data: WarCallData): string {
   const lines = [c.title(data.warType, data.clanName), '', c.when(t.weekday(data.startsAt), t.time(data.startsAt))];
   if (data.opponent) lines.push(c.opponent(data.opponent));
   if (data.message) lines.push('', data.message);
-  lines.push('', c.footer);
+  lines.push('', footer(c.footer));
   return lines.join('\n');
 }
 
 function clanLevelCaption(t: AnnouncementTexts, data: ClanLevelData): string {
   const c = t.caption.clanLevel;
-  return [c.title(data.clanName, data.level), '', c.rise(data.level), '', c.thanks(data.clanName), '', c.footer].join('\n');
+  return [c.title(data.clanName, data.level), '', c.rise(data.level), '', c.thanks(data.clanName), '', footer(c.footer)].join('\n');
 }
 
 function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
@@ -101,7 +102,7 @@ function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
   // Who was not picked plays the CWL in the clan with that role, when there is one.
   const others = clanWithRole(ClanRole.CWL_OVERFLOW);
   if (others) lines.push(c.others(clanName(others)), '');
-  lines.push(c.footer);
+  lines.push(footer(c.footer));
   return lines.join('\n');
 }
 
@@ -120,7 +121,7 @@ function warCaption(t: AnnouncementTexts, data: WarData): string {
       lines.push(`${medals[i]} ${c.attacker(a.name, a.stars, t.number(a.destruction, 0), attackTime(a.averageTime))}`),
     );
   }
-  lines.push('', c.footer);
+  lines.push('', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -149,7 +150,7 @@ function raidCaption(t: AnnouncementTexts, data: RaidData): string {
     const medals = ['🥇', '🥈', '🥉'];
     data.topLooters.forEach((p, i) => lines.push(`${medals[i]} **${p.name}**: ${t.number(p.gold)}`));
   }
-  lines.push(...honourLines(t, data.honours), '', c.footer);
+  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -202,7 +203,7 @@ function monthCaption(t: AnnouncementTexts, data: MonthData): string {
   }
   if (data.raids) lines.push(c.raids(t.number(data.raids.capitalGold), data.raids.weekends));
   if (data.mvp) lines.push(c.best(data.mvp.name, t.number(data.mvp.averageStars, 2)));
-  lines.push(...honourLines(t, data.honours), '', c.footer);
+  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -215,7 +216,7 @@ function cwlCaption(t: AnnouncementTexts, data: CwlData): string {
   if (best?.names.length) {
     lines.push(c.best(best.names.length, best.names.map((name) => `**${name}**`).join(', '), best.stars, best.attacks));
   }
-  lines.push(...honourLines(t, data.honours), '', c.footer);
+  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -224,7 +225,7 @@ function donationsCaption(t: AnnouncementTexts, data: DonationsData): string {
   const lines = [c.title(data.clanName, t.month(data.season)), '', c.total(t.number(data.total))];
   const medals = ['🥇', '🥈', '🥉'];
   data.top.slice(0, 3).forEach((p, i) => lines.push(`${medals[i]} **${p.name}**: ${t.number(p.donations)}`));
-  lines.push(...honourLines(t, data.honours), '', c.footer);
+  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -251,7 +252,7 @@ function recordCaption(t: AnnouncementTexts, data: RecordData): string {
       lines.push(c.capitalPoints(t.number(data.value), data.previous ? t.number(data.previous) : null));
       break;
   }
-  lines.push('', c.footer);
+  lines.push('', footer(c.footer));
   return lines.join('\n');
 }
 
@@ -293,8 +294,10 @@ export function fitCaption(caption: string): string {
   return `${chars.join('')}…`;
 }
 
-/** Name of the site in the captions: a link to the page of the announcement when one is given. */
-const SITE_NAME = /crociatanera\.it/gi;
+/** The last line of a caption, with the domain of the site (`APP_URL`) in it. */
+function footer(text: string): string {
+  return text.replaceAll(SITE_PLACEHOLDER, siteDomain());
+}
 
 /**
  * Caption as Telegram HTML: text escaped, `**text**` in bold, the name of the site a link to `link`
@@ -302,5 +305,6 @@ const SITE_NAME = /crociatanera\.it/gi;
  */
 export function captionToHtml(caption: string, link?: string | null): string {
   const html = escapeHtml(caption).replace(/\*\*(.+?)\*\*/gs, '<b>$1</b>');
-  return link ? html.replace(SITE_NAME, (name) => `<a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${name}</a>`) : html;
+  const domain = escapeHtml(siteDomain());
+  return link ? html.replaceAll(domain, (name) => `<a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${name}</a>`) : html;
 }

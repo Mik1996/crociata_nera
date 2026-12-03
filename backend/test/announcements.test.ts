@@ -421,7 +421,9 @@ describe('captions', () => {
     expect(generatedCaption(month, 'es-ES').split('\n').at(-1)).toBe('#Resumen #CrociataNera');
   });
 
-  it('link the name of the site to the page of the announcement', () => {
+  it('link the address of the site to the page of the announcement', () => {
+    process.env.APP_URL = 'https://crociatanera.it';
+    resetEnvCache();
     expect(captionToHtml('Tutto su crociatanera.it', 'https://crociatanera.it/cwl?season=2026-11&x="y"')).toBe(
       'Tutto su <a href="https://crociatanera.it/cwl?season=2026-11&amp;x=&quot;y&quot;">crociatanera.it</a>',
     );
@@ -533,6 +535,10 @@ describe('pictures', () => {
 });
 
 describe('CWL line-ups', () => {
+  beforeEach(() => {
+    process.env.APP_URL = 'https://crociatanera.it';
+    resetEnvCache();
+  });
   const RED = '#2JU8RPR2G';
   const row = (i: number, status: string, clanTag = MAIN) => ({ name: `Player ${i}`, townHallLevel: 17 - (i % 2), clanTag, status });
   const rows = [

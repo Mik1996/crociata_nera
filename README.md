@@ -486,6 +486,24 @@ Il nome di ogni clan si aggiorna da solo con quello del gioco. Al primo avvio do
 il clan principale e Crociata Rossa e d'Oro (dove il sito ne aveva già salvato i dati) con stemmi e Crusader presi dai
 file del sito.
 
+## Identità del sito
+
+La pagina **Identità** (`/admin/site`, menu account → Identità del sito, solo amministratori) decide come si presenta
+il sito:
+
+- **Nome** e **nome breve:** intestazione, titolo delle pagine nel browser, oggetto e intestazione delle email, PDF,
+  card da condividere, documentazione dell'API e nome dell'app installata (il nome breve va sotto l'icona).
+- **Logo:** PNG o WebP trasparente con il lato lungo di almeno 256 px. Il backend ne ricava le misure per le pagine e le
+  icone PNG: quella della scheda del browser (32 px), quella della schermata Home di iOS (180 px, su sfondo scuro) e
+  quelle dell'app installata (192 e 512 px, anche "maskable" con il margine richiesto da Android). Compare nei PDF,
+  nelle card da condividere, nel pannello di accesso e dove manca lo stemma del gioco.
+- **Mascotte insieme:** PNG o WebP trasparente largo almeno 800 px, nella scena del richiamo della pagina di benvenuto.
+
+L'**indirizzo** stampato su PDF, card e annunci Telegram è quello di `APP_URL`. Il manifest dell'app viene dal backend
+(`/api/v1/site/manifest`, con nome e icone del logo). Senza immagini il sito usa quelle incluse nella build; al primo
+avvio dopo l'aggiornamento il backend ha importato nome, elmo coronato con le sue icone e i tre Crusader di Crociata
+Nera.
+
 ## Telegram
 
 Ogni base pubblicata nell'arsenale (caricata da un amministratore o proposta e approvata) viene pubblicata dal

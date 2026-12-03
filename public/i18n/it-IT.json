@@ -90,7 +90,8 @@
     "clans": "Clan",
     "settings": "Impostazioni",
     "bases": "Arsenale basi",
-    "publishing": "Pubblicazioni"
+    "publishing": "Pubblicazioni",
+    "site": "Identità"
   },
   "common": {
     "nameOrTag": "Nome o tag",
@@ -437,7 +438,8 @@
       "admin": "Amministrazione",
       "clans": "Clan",
       "publishing": "Pubblicazioni",
-      "pendingPublications": "{{n}} pubblicazioni da revisionare"
+      "pendingPublications": "{{n}} pubblicazioni da revisionare",
+      "site": "Identità del sito"
     },
     "errors": {
       "backendUnreachable": "Impossibile contattare il server. Riprova tra poco.",
@@ -483,6 +485,7 @@
     "USER_DELETED": "{{name}} eliminato",
     "CLAN_ADDED": "Clan {{name}} aggiunto: da ora il sito lo segue.",
     "CLAN_UPDATED": "Clan aggiornato.",
+    "SITE_UPDATED": "Identità del sito aggiornata.",
     "CLAN_ARCHIVED": "Clan archiviato: i suoi dati restano, il sito non lo segue più.",
     "CLAN_RESTORED": "Clan ripristinato: il sito lo segue di nuovo da adesso.",
     "CLANS_REORDERED": "Ordine dei clan salvato.",
@@ -929,6 +932,32 @@
       "rule": {
         "crest": "PNG o WebP trasparente, lato lungo almeno 256 px",
         "mascot": "PNG o WebP trasparente, 2:3, almeno 640 × 960 px"
+      },
+      "remove": "Rimuovi"
+    }
+  },
+  "siteAdmin": {
+    "title": "Identità",
+    "subtitle": "Il nome e le immagini del sito: intestazione, scheda del browser, email, documenti e app installata",
+    "names": {
+      "title": "Nome",
+      "intro": "Compare nell'intestazione, nel titolo delle pagine, nelle email, nei PDF, nelle card da condividere e nell'app installata.",
+      "name": "Nome del sito",
+      "shortName": "Nome breve",
+      "shortNameHint": "Sotto l'icona dell'app installata",
+      "domain": "Indirizzo stampato su documenti e annunci: {{domain}}",
+      "save": "Salva"
+    },
+    "pictures": {
+      "title": "Immagini",
+      "intro": "Ogni immagine viene caricata appena la scegli. Senza immagini il sito usa quelle predefinite.",
+      "slot": {
+        "logo": "Logo",
+        "group": "Mascotte insieme"
+      },
+      "rule": {
+        "logo": "PNG o WebP trasparente, lato lungo almeno 256 px: anche icona della scheda e dell'app",
+        "group": "PNG o WebP trasparente, largo almeno 800 px: pagina di benvenuto"
       },
       "remove": "Rimuovi"
     }

@@ -16,9 +16,6 @@ export const SHARE_CARD_SIZES: Readonly<Record<ShareCardFormat, { width: number;
     story: { width: 1080, height: 1920 },
   };
 
-/** Host name printed at the foot of the card and linked by the caption. */
-export const SHARE_SITE = 'crociatanera.it';
-
 /** What a card shows, already translated. */
 export interface ShareCard {
   format: ShareCardFormat;
@@ -38,9 +35,12 @@ export interface ShareCard {
   detail: string;
   /** Requirement of the commendation (story format only: the square has no room for it). */
   description: string;
+  /** Name of the site. */
   clan: string;
-  /** Clan crest URL (same origin: drawn on the canvas). */
+  /** Logo of the site (same origin: drawn on the canvas). */
   crest: string;
+  /** Host of the site's address, at the foot of the card. */
+  site: string;
   /** Supercell's fan content notice, required on fan-made material. */
   fanContent: string;
 }

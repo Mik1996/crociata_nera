@@ -90,7 +90,8 @@
     "clans": "Clans",
     "settings": "Settings",
     "bases": "Base arsenal",
-    "publishing": "Publications"
+    "publishing": "Publications",
+    "site": "Identity"
   },
   "common": {
     "nameOrTag": "Name or tag",
@@ -437,7 +438,8 @@
       "admin": "Administration",
       "clans": "Clans",
       "publishing": "Publications",
-      "pendingPublications": "{{n}} publications to review"
+      "pendingPublications": "{{n}} publications to review",
+      "site": "Site identity"
     },
     "errors": {
       "backendUnreachable": "Unable to reach the server. Please try again shortly.",
@@ -483,6 +485,7 @@
     "USER_DELETED": "{{name}} deleted",
     "CLAN_ADDED": "Clan {{name}} added: the site follows it from now on.",
     "CLAN_UPDATED": "Clan updated.",
+    "SITE_UPDATED": "Site identity updated.",
     "CLAN_ARCHIVED": "Clan archived: its data stay, the site no longer follows it.",
     "CLAN_RESTORED": "Clan restored: the site follows it again from now on.",
     "CLANS_REORDERED": "Order of the clans saved.",
@@ -929,6 +932,32 @@
       "rule": {
         "crest": "Transparent PNG or WebP, longest side at least 256 px",
         "mascot": "Transparent PNG or WebP, 2:3, at least 640 × 960 px"
+      },
+      "remove": "Remove"
+    }
+  },
+  "siteAdmin": {
+    "title": "Identity",
+    "subtitle": "The name and pictures of the site: header, browser tab, emails, documents and installed app",
+    "names": {
+      "title": "Name",
+      "intro": "Shown in the header, in the page titles, in emails, PDFs, share cards and in the installed app.",
+      "name": "Site name",
+      "shortName": "Short name",
+      "shortNameHint": "Under the icon of the installed app",
+      "domain": "Address printed on documents and announcements: {{domain}}",
+      "save": "Save"
+    },
+    "pictures": {
+      "title": "Pictures",
+      "intro": "Each picture is uploaded as soon as you choose it. Without pictures the site uses its default ones.",
+      "slot": {
+        "logo": "Logo",
+        "group": "Mascots together"
+      },
+      "rule": {
+        "logo": "Transparent PNG or WebP, longest side at least 256 px: also the tab and app icon",
+        "group": "Transparent PNG or WebP, at least 800 px wide: welcome page"
       },
       "remove": "Remove"
     }

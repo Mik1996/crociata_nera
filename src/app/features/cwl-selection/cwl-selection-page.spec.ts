@@ -458,6 +458,7 @@ describe('cwlLineupPdf', () => {
         t: (key) => key,
         locale: 'it-IT',
         clanName: (tag) => tag,
+        mainClan: 'Crociata Nera',
         roleKey: () => null,
         cwlSeason: null,
       },

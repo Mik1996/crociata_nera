@@ -31,6 +31,7 @@ import {
 } from '../models';
 import { ParticipantRow } from '../utils/war-stats';
 import { SiteClan } from '../clans/site-clan';
+import { SiteInfo } from '../site/site-info';
 
 /**
  * Data layer contract. The concrete implementations are:
@@ -48,6 +49,9 @@ export abstract class CocApiService {
    * main one first, archived ones too. Read through {@link AllianceClans}.
    */
   abstract getClans(): Observable<SiteClan[]>;
+
+  /** The identity of the site: names, address, pictures. Read through `SiteIdentity`. */
+  abstract getSite(): Observable<SiteInfo>;
 
   /** Clan and member information. */
   abstract getClan(clanTag?: string): Observable<Clan>;

@@ -90,7 +90,8 @@
     "clans": "Clanes",
     "settings": "Ajustes",
     "bases": "Arsenal de bases",
-    "publishing": "Publicaciones"
+    "publishing": "Publicaciones",
+    "site": "Identidad"
   },
   "common": {
     "nameOrTag": "Nombre o etiqueta",
@@ -437,7 +438,8 @@
       "admin": "Administración",
       "clans": "Clanes",
       "publishing": "Publicaciones",
-      "pendingPublications": "{{n}} publicaciones por revisar"
+      "pendingPublications": "{{n}} publicaciones por revisar",
+      "site": "Identidad del sitio"
     },
     "errors": {
       "backendUnreachable": "No se puede contactar con el servidor. Inténtalo de nuevo en breve.",
@@ -483,6 +485,7 @@
     "USER_DELETED": "{{name}} eliminado",
     "CLAN_ADDED": "Clan {{name}} añadido: el sitio lo sigue desde ahora.",
     "CLAN_UPDATED": "Clan actualizado.",
+    "SITE_UPDATED": "Identidad del sitio actualizada.",
     "CLAN_ARCHIVED": "Clan archivado: sus datos se conservan, el sitio ya no lo sigue.",
     "CLAN_RESTORED": "Clan restaurado: el sitio vuelve a seguirlo desde ahora.",
     "CLANS_REORDERED": "Orden de los clanes guardado.",
@@ -929,6 +932,32 @@
       "rule": {
         "crest": "PNG o WebP transparente, lado largo de al menos 256 px",
         "mascot": "PNG o WebP transparente, 2:3, al menos 640 × 960 px"
+      },
+      "remove": "Quitar"
+    }
+  },
+  "siteAdmin": {
+    "title": "Identidad",
+    "subtitle": "El nombre y las imágenes del sitio: cabecera, pestaña del navegador, correos, documentos y app instalada",
+    "names": {
+      "title": "Nombre",
+      "intro": "Aparece en la cabecera, en el título de las páginas, en los correos, en los PDF, en las tarjetas para compartir y en la app instalada.",
+      "name": "Nombre del sitio",
+      "shortName": "Nombre corto",
+      "shortNameHint": "Bajo el icono de la app instalada",
+      "domain": "Dirección impresa en documentos y anuncios: {{domain}}",
+      "save": "Guardar"
+    },
+    "pictures": {
+      "title": "Imágenes",
+      "intro": "Cada imagen se sube en cuanto la eliges. Sin imágenes el sitio usa las predeterminadas.",
+      "slot": {
+        "logo": "Logo",
+        "group": "Mascotas juntas"
+      },
+      "rule": {
+        "logo": "PNG o WebP transparente, lado largo de al menos 256 px: también icono de la pestaña y de la app",
+        "group": "PNG o WebP transparente, de al menos 800 px de ancho: página de bienvenida"
       },
       "remove": "Quitar"
     }

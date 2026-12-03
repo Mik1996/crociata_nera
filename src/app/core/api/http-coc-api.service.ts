@@ -7,6 +7,7 @@ import { BaseResult } from '../backend/backend-api.types';
 import { APP_CONFIG } from '../config/app-config';
 import { ClanImageKey, ClanLook, clanPicture, MASCOT_POSES, MascotPose, SiteClan } from '../clans/site-clan';
 import { cacheFor, noCache } from '../http/http-cache';
+import { BackendSite, SiteInfo, siteInfo } from '../site/site-info';
 import {
   LatestLegendSeason,
     Clan,
@@ -82,7 +83,6 @@ const DONATION_SEASONS = 12;
 /** Saved wars requested for the history (the war log covers older ones). */
 const ARCHIVE_LIMIT = 60;
 
-/** Cache duration per kind of data (the others use the 15-minute default). */
 /** A clan of `GET /clans` as the backend gives it. */
 interface BackendClan {
   tag: string;
@@ -96,6 +96,7 @@ interface BackendClan {
   images: Record<'crest' | MascotPose, ClanImageKey | null>;
 }
 
+/** Cache duration per kind of data (the others use the 15-minute default). */
 const CACHE = {
   /** Attacks arrive continuously during the battle day. */
   currentWar: cacheFor({ minutes: 2 }),
@@ -168,6 +169,12 @@ export class HttpCocApiService extends CocApiService {
         })),
       ),
     );
+  }
+
+  getSite(): Observable<SiteInfo> {
+    const url = (key: string, variant: string) =>
+      `${this.config.backendBaseUrl}/clan-images/${encodeURIComponent(key)}/${variant}`;
+    return this.get<BackendSite>('/site').pipe(map((site) => siteInfo(site, url)));
   }
 
   getClan(clanTag?: string): Observable<Clan> {

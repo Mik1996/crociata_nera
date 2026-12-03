@@ -11,7 +11,16 @@
   }
   <section class="panel cn-card" [attr.aria-labelledby]="'auth-heading'">
     <header class="panel__banner">
-      <img class="panel__emblem" [src]="crest" alt="" width="351" height="512" />
+      @let emblem = crest();
+      <img
+        class="panel__emblem"
+        [src]="emblem.src"
+        [attr.srcset]="emblem.srcset"
+        sizes="8rem"
+        alt=""
+        [width]="emblem.width"
+        [height]="emblem.height"
+      />
       <h1 id="auth-heading" class="panel__heading">{{ heading() }}</h1>
     </header>
     <div class="panel__body">

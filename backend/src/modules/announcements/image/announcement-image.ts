@@ -2,6 +2,7 @@ import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
 import { readClanImage } from '@/modules/clans/clan-image';
 import { ClanModel, type ClanImageSlot } from '@/modules/clans/clan.model';
+import { siteDomain } from '@/modules/site/site.service';
 import { AnnouncementData, ClanLevelData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
 import { commendationName } from '@/modules/commendations/commendation-rules';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from '../announcement-texts';
@@ -319,10 +320,10 @@ function ironFrame(look: FrameLook): string {
 ${studs}`;
 }
 
-/** The name of the site at the foot of every page. */
+/** The address of the site (`APP_URL`) at the foot of every page. */
 function siteFooter(text: SvgText): string {
   return `<rect x="${LEFT}" y="1238" width="${RIGHT - LEFT}" height="2" fill="url(#rule)"/>
-${text.draw('crociatanera.it', { font: 'title', size: 28, x: W / 2, y: 1284, fill: T.muted, anchor: 'middle' })}`;
+${text.draw(siteDomain(), { font: 'title', size: 28, x: W / 2, y: 1284, fill: T.muted, anchor: 'middle' })}`;
 }
 
 function framePage(
