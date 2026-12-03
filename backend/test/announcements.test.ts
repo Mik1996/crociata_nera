@@ -33,6 +33,8 @@ import { mockCocApi } from './coc-mock';
 import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
 import { ClanModel } from '@/modules/clans/clan.model';
 import { call, memberToken } from './helpers';
+import { SiteIdentityModel } from '@/modules/site/site.model';
+import { getSiteIdentity } from '@/modules/site/site.service';
 import { mockTelegramApi, TELEGRAM_TEST_BASE_URL } from './telegram-mock';
 
 const MAIN = '#2J8JVVCLC';
@@ -558,6 +560,15 @@ describe('CWL line-ups', () => {
     expect(data.reserves.map((p) => p.name)).toEqual(['Player 17', 'Player 18', 'Player 19']);
   });
 
+  it('names the alliance as the site does', async () => {
+    await SiteIdentityModel.create({ name: 'Crociata Nera', shortName: 'Crociata', texts: { 'it-IT': { 'site.allianceOf': 'della Crociata' } } });
+    await getSiteIdentity();
+    const data = buildLineupData(MAIN, '2026-12', rows);
+    expect(generatedCaption(data)).toContain('in un altro clan della Crociata, si sposti');
+    // Not rewritten in English: the words of the translation files.
+    expect(generatedCaption(data, 'en-US')).toContain('in another clan of the alliance: move');
+  });
+
   it('list the players in the caption, with the clan of who is in another one', () => {
     const data = buildLineupData(MAIN, '2026-12', rows);
     const caption = generatedCaption(data);
@@ -565,7 +576,7 @@ describe('CWL line-ups', () => {
     expect(caption).toContain('1. **Player 1** (TH16 · Crociata Rossa)');
     expect(caption).toContain('2. **Player 2** (TH17)');
     expect(caption).toContain('16. **Player 17**');
-    expect(caption).toContain('Chi, tra i titolari e le riserve si trova in un altro clan della Crociata, si sposti in tempo per la lega.');
+    expect(caption).toContain("Chi, tra i titolari e le riserve si trova in un altro clan dell'alleanza, si sposti in tempo per la lega.");
     expect(caption).toContain('Gli altri che vogliono partecipare alla CWL si spostino in Crociata Rossa.');
     expect(caption).toContain('Seguite la CWL su crociatanera.it');
     expect(caption.split('\n').at(-1)).toBe('#FormazioneCWL #CrociataNera');

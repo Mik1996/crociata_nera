@@ -311,8 +311,8 @@ Le opzioni sono in `src/environments/environment*.ts` (interfaccia `AppConfig`):
 | --- | --- | --- |
 | `useMockApi` | `true` = dati mock, `false` = chiamate HTTP al backend | `false` (`true` solo in `environment.mock.ts`) |
 | `backendBaseUrl` | URL base del **backend** (`backend/`: tutti i dati e gli account) | `/api/v1` |
-| `clanTag` | Tag del clan, con `#` | `#2J8JVVCLC` |
-| `clanName` | Nome mostrato nell'header | `Crociata Nera` |
+| `clanTag` | Tag del clan principale, con `#` (in produzione: `CLAN_TAG` di `deploy/.env`) | `#2J8JVVCLC` |
+| `clanName` | Nome mostrato finché non arriva l'identità del sito (in produzione: `SITE_NAME`) | `Crociata Nera` |
 | `mockLatencyMs` | Latenza simulata del mock (ms) | `500` dev / `300` prod |
 | `statsWindow` | Numero di guerre usate per le statistiche dei giocatori | `20` |
 
@@ -545,6 +545,49 @@ In sviluppo si usa **un altro bot** (es. *Crociata Nera Dev*) con canali di prov
 `TELEGRAM_WEBHOOK_SECRET` il backend legge gli aggiornamenti con `getUpdates`, e un bot ha un solo webhook:
 usare in locale il bot di produzione gli toglierebbe il webhook.
 
+## Nuova installazione (un'altra alleanza)
+
+Il sito non è legato a Crociata Nera: clan, nome, logo, immagini e testi stanno nel database e si cambiano dalle
+pagine di amministrazione. Nel repository restano solo i dati della **demo** (`npm run start:mock`, test ed e2e), che
+è Crociata Nera. Per mettere online il sito di un'altra alleanza:
+
+1. **Cosa serve:**
+   - una VPS con IP fisso e Docker;
+   - un dominio che punti al suo IP (anche `www`);
+   - un database MongoDB (Atlas va bene, anche il cluster gratuito) con l'IP della VPS autorizzato;
+   - una chiave dell'API di Clash of Clans creata per quell'IP;
+   - facoltativi: un server SMTP per le email e un bot Telegram per basi e annunci.
+2. **Il codice:** una copia del repository (fork) sulla VPS, come in [Pubblicazione](#pubblicazione-vps).
+3. **`deploy/.env`** (modello: `deploy/.env.example`):
+
+   | Impostazione | Cosa mettere |
+   | --- | --- |
+   | `DOMAIN` | il dominio, senza `www` |
+   | `CLAN_TAG` | il tag del clan principale (gli altri si aggiungono dal sito) |
+   | `COC_API_TOKEN`, `DATABASE_URL`, `JWT_SECRET` | chiave dell'API, stringa di connessione **con il nome del database**, segreto generato con `openssl rand -base64 48` |
+   | `ADMIN_EMAILS` | le email che diventano amministratori alla registrazione |
+   | `SITE_NAME`, `SITE_TITLE`, `SITE_DESCRIPTION` | ciò che il browser mostra prima che risponda il backend: titolo della scheda, anteprime dei link, motori di ricerca senza JavaScript (applicati alla build da `scripts/apply-install.mjs`) |
+   | `MAIL_FROM`, `SMTP_*`, `TELEGRAM_*` | facoltativi |
+
+   `STACK_NAME` dà il nome a container, immagini e volumi: su una VPS nuova si può scegliere, su una già avviata non
+   va più cambiato.
+4. **Avvio:** `deploy/deploy.sh`. Al primo avvio il backend registra il clan principale e dà al sito il suo nome, con
+   i testi neutri dei file di traduzione e le immagini incluse nella build.
+5. **Sul sito**, registrati con una delle email di `ADMIN_EMAILS`, poi dal menu dell'account:
+   - **Clan** (`/admin/clans`): aggiungi gli altri clan dell'alleanza (tag, slug, colori, stemma e pose della
+     mascotte, ruoli come "qui gioca la CWL chi resta fuori");
+   - **Identità del sito** (`/admin/site`): nome, logo (da cui escono favicon e icone dell'app), mascotte insieme e
+     **Testi**: come si chiama l'alleanza ("dell'alleanza" → "della Crociata"), titoli e descrizioni per i motori di
+     ricerca, la pagina di benvenuto e le regole, in ogni lingua;
+   - **Pubblicazioni** (`/admin/publishing`): canali Telegram, se il bot è attivo.
+6. **Nel fork**, i file che parlano dell'installazione:
+   - `public/.well-known/security.txt`: contatto e indirizzo;
+   - in GitHub, la variabile `SITE_URL` (Settings → Secrets and variables → Actions → Variables) per i controlli di
+     deploy e uptime, e i secret `VPS_*` del deploy automatico;
+   - questo README, se serve.
+
+Resta obbligatoria la nota della Fan Content Policy di Supercell a piè di pagina, ed è vietato monetizzare il sito.
+
 ## Pubblicazione (VPS)
 
 Il sito gira su una VPS con IP fisso (Aruba Cloud, Ubuntu 24.04) e va online su **https://crociatanera.it**. La
@@ -573,7 +616,7 @@ cartella `deploy/` contiene tutto quello che serve:
 ```bash
 git clone https://github.com/Mik1996/crociata_nera.git ~/crociata_nera
 cd ~/crociata_nera/deploy
-cp .env.example .env && nano .env      # compila COC_API_TOKEN, DATABASE_URL e JWT_SECRET (openssl rand -base64 48)
+cp .env.example .env && nano .env      # compila DOMAIN, CLAN_TAG, COC_API_TOKEN, DATABASE_URL e JWT_SECRET (openssl rand -base64 48)
 ./deploy.sh
 ```
 
@@ -604,7 +647,8 @@ dipendenze di produzione (`npm audit --omit=dev --audit-level=high`), per ora se
 GitHub Actions, raggruppate. Su `master`, se entrambi i job passano:
 - si collega alla VPS ed esegue `deploy.sh`, passandogli lo sha del commit appena testato: viene pubblicato
   esattamente quel commit, anche se nel frattempo `master` è andato avanti;
-- poi controlla `https://crociatanera.it/api/v1/health`.
+- poi controlla `/api/v1/health` all'indirizzo della variabile `SITE_URL` del repository (`https://crociatanera.it` se
+  manca).
 
 La chiave SSH usata da GitHub Actions è dedicata e, sul server, può lanciare solo `deploy.sh` (`command="…"` in
 `authorized_keys`): lo sha passato come comando ssh arriva a `deploy.sh` in `SSH_ORIGINAL_COMMAND`, che accetta solo

@@ -20,7 +20,7 @@ import { CommendationTier } from '@/modules/commendations/commendation-rules';
  * On equal score: higher town hall first, then the higher league (`leagueTier`), then the higher role
  * (leader, co-leader, elder, member).
  *
- * Candidates: the current members of every clan of the alliance (Crociata Nera, Rossa and d'Oro).
+ * Candidates: the current members of every clan of the alliance.
  * Eligible: town hall at most {@link TOWN_HALL_GAP} below the highest of the clans, and not
  * excluded by an administrator. Excluded players keep their place in the ranking but take no slot.
  */
@@ -28,7 +28,7 @@ import { CommendationTier } from '@/modules/commendations/commendation-rules';
 export const STARTERS = 15;
 export const RESERVES = 3;
 /**
- * Sizes of the line-up an administrator or the leader of Crociata Nera picks for a selection: the
+ * Sizes of the line-up an administrator or the leader of the main clan picks for a selection: the
  * starters (a CWL war of 15 or 30 a side) and the reserves that come with them.
  */
 export const LINEUP_SIZES = { 15: 3, 30: 5 } as const;

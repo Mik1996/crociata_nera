@@ -1,5 +1,5 @@
 // =================================================================================================
-// Crociata Nera colour palette: the ONLY place in the frontend where colours are written.
+// Colour palette: the ONLY place in the frontend where colours are written.
 //
 // Everything else uses the `--cn-*` custom properties defined here (`var(--cn-gold)`), and the
 // `alpha()` function below for transparent variants. `npm run lint:colors` fails on any colour

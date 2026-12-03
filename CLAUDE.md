@@ -272,6 +272,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   are rewritten per language by administrators (`SiteIdentity.texts`, "Texts" of `/admin/site`) and laid over the
   files by `SiteTextsLoader`; Crociata Nera's are in `texts-before-identity.json` (imported once) = `core/mock/demo-texts.json`
   (the demo). Never write a clan's name in a translation: use a parameter or a site text.
+  Announcements say `{allianceOf}` too (`announcement-texts.ts`), from the site's `site.allianceOf` as last read
+  (`loadedSiteText`, kept in memory from startup).
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
@@ -360,6 +362,11 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   uses `test`. To bring `dev` back to the state of `Prod` (all but the arsenal, Telegram, users and
   sessions): `backend/scripts/copy-prod-to-dev.mjs` (skill `crn-copy-prod-to-dev`, plan first, `--apply`).
 - Production VPS: `ssh -i ~/.ssh/crociata_vps root@217.61.63.44`, app in `~/crociata_nera/deploy`.
+- Reusable installation (README "Nuova installazione"): the repository's own data are the demo (Crociata Nera); an
+  installation is `deploy/.env` (`DOMAIN`, required `CLAN_TAG`, `STACK_NAME` = compose project, images and volumes,
+  never changed once running; `SITE_NAME|TITLE|DESCRIPTION` written into `environment.ts` and `index.html` by
+  `scripts/apply-install.mjs` in `web.Dockerfile`) plus the GitHub variable `SITE_URL` (deploy and uptime checks)
+  and what administrators set on the site. Code and translations never name a clan.
   Claude cannot SSH into it: give the user the commands to run there.
 
 ## Rules

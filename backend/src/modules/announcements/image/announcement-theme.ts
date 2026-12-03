@@ -64,8 +64,8 @@ export interface WarCallBanner {
 }
 
 /**
- * The banners of the war calls, by the mascot of the clan: black (Crociata Nera), red (Rossa),
- * gold (d'Oro, dark words on the gold cloth). Colours of the pictures only: no palette token.
+ * The banners of the war calls, by the mascot of the clan: black, red,
+ * gold (dark words on the gold cloth). Colours of the pictures only: no palette token.
  */
 export const WAR_CALL_BANNERS: Readonly<Record<'black' | 'red' | 'gold', WarCallBanner>> = {
   black: {

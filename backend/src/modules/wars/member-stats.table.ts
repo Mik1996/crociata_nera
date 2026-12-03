@@ -7,7 +7,7 @@ import { outcome, WAR_RESULTS, WarOutcome } from './war-history.table';
 import { War, WarModel } from './war.model';
 
 /**
- * War statistics of the members of the clans of the alliance (Nera, Rossa, d'Oro) (`GET /players`,
+ * War statistics of the members of the clans of the alliance (`GET /players`,
  * `GET /players/{tag}/stats`) and their wars (`GET /players/{tag}/wars`). A player's wars are the
  * ones they played in any of the three clans since the oldest of the last {@link STATS_WINDOW} wars
  * of the clan they are in now ({@link memberWindow}). Same rules as the frontend's player pages
@@ -43,7 +43,7 @@ interface ClanMember {
 export interface MemberStatsRow {
   tag: string;
   name: string;
-  /** The clan of the alliance the player is in (Nera, Rossa or d'Oro). */
+  /** The clan of the alliance the player is in. */
   clanTag: string;
   role: ClanRole;
   townHall: number;
@@ -267,7 +267,7 @@ async function allianceWars(now: Date): Promise<AllianceWars> {
 /**
  * The wars a member's statistics look at: every war of the three clans ended since the oldest of
  * the last {@link STATS_WINDOW} wars of the clan they are in now (all of them when that clan has
- * none yet), so wars played in Crociata Nera, Rossa and d'Oro all count. `total`: the wars of
+ * none yet), so wars played in any clan of the alliance count. `total`: the wars of
  * their clan in that time, the reference of the attendance.
  */
 function memberWindow(clanTag: string, wars: AllianceWars): { wars: War[]; total: number } {

@@ -69,7 +69,7 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((value) => value?.trim() || undefined),
-  /** Sender, e.g. `Crociata Nera <no-reply@crociatanera.it>`. */
+  /** Sender, e.g. `My clan <no-reply@example.com>`. */
   MAIL_FROM: z
     .string()
     .optional()

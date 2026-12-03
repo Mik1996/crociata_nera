@@ -8,7 +8,7 @@ import { ParticipantsSummary, War, WarHistoryRow, WarHistorySummary } from '../m
 import { ParticipantRow } from '../utils/war-stats';
 
 /**
- * Access to the war data of the clans of the alliance (`clanTag`: Crociata Nera, Rossa or d'Oro; left
+ * Access to the war data of the clans of the alliance (`clanTag`: any of them; left
  * out, the main clan).
  */
 @Injectable({ providedIn: 'root' })

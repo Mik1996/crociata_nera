@@ -9,7 +9,7 @@
 #   BACKUP_DIR               where the files go (default /root/backups)
 #   KEEP_DAYS                days the database dumps are kept there (default 14)
 #   BACKUP_MIN_BYTES         smaller dumps are an error (default 4096; an empty database gives ~150)
-#   BACKUP_RCLONE_REMOTE     copy each dump offsite with rclone, e.g. `crociata-crypt:` (an encrypted
+#   BACKUP_RCLONE_REMOTE     copy each dump offsite with rclone, e.g. `backup-crypt:` (an encrypted
 #                            crypt remote, see README); empty = no offsite copy
 #   BACKUP_RCLONE_KEEP_DAYS  days the dumps are kept on the remote (default 60)
 #   BACKUP_HEALTHCHECK_URL   dead-man switch (e.g. healthchecks.io): pinged after a good backup,
@@ -29,7 +29,7 @@ HEALTHCHECK_URL=$(setting BACKUP_HEALTHCHECK_URL)
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 MONGO_FILE="$BACKUP_DIR/mongo-$STAMP.archive.gz"
 PROXY_FILE="$BACKUP_DIR/proxy-data.tar.gz"
-PROXY_VOLUME=crociata-nera_proxy_data
+PROXY_VOLUME="$(stack_name)_proxy_data"
 
 log() { echo "[$(date -u +%FT%TZ)] backup: $*"; }
 fail() {

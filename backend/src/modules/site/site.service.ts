@@ -2,10 +2,20 @@ import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
 import { clanName, ensureClanRegistry, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { appUrl } from '@/lib/config/app-url';
-import { CLAN_IMAGE_CONTENT_TYPE, newClanImageKey, removeClanImage } from '@/modules/clans/clan-image';
-import { APP_BACKGROUND, LOGO_ICONS, processSiteImage, ProcessedSiteImage, saveSiteImage } from './site-image';
+import {
+  CLAN_IMAGE_CONTENT_TYPE,
+  newClanImageKey,
+  removeClanImage,
+} from '@/modules/clans/clan-image';
+import {
+  APP_BACKGROUND,
+  LOGO_ICONS,
+  processSiteImage,
+  ProcessedSiteImage,
+  saveSiteImage,
+} from './site-image';
 import TEXTS_BEFORE_IDENTITY from './texts-before-identity.json';
-import { SITE_LANGUAGES, type SiteTexts } from './site-texts';
+import { SITE_LANGUAGES, type SiteLanguage, type SiteTextKey, type SiteTexts } from './site-texts';
 import {
   SITE_IDENTITY_ID,
   SITE_IMAGE_SLOTS,
@@ -35,19 +45,33 @@ export interface SiteSettings {
 
 /** Read once, then kept: every page, email and document asks for it. */
 let cached: Promise<SiteView> | null = null;
+/** The identity as last read, for readers that cannot wait ({@link loadedSiteText}). */
+let loaded: SiteView | null = null;
 
 /** The identity of the site (kept in memory, read again after a change). */
 export function getSiteIdentity(): Promise<SiteView> {
-  cached ??= readIdentity().catch((error: unknown) => {
-    cached = null;
-    throw error;
-  });
+  cached ??= readIdentity()
+    .then((site) => (loaded = site))
+    .catch((error: unknown) => {
+      cached = null;
+      throw error;
+    });
   return cached;
 }
 
 /** Forgets the identity kept in memory (after a change, and between tests). */
 export function forgetSiteIdentity(): void {
   cached = null;
+  loaded = null;
+}
+
+/**
+ * A text the site rewrote (`/admin/site`), from the identity as last read: for the words written
+ * without waiting (announcement captions). Read at startup ({@link migrateSiteIdentity}) and again
+ * after every change; `undefined` when not rewritten (or not read yet).
+ */
+export function loadedSiteText(language: string, key: SiteTextKey): string | undefined {
+  return loaded?.texts[language as SiteLanguage]?.[key];
 }
 
 /** Host of the site's address (`APP_URL`, else the first `FRONTEND_URL`). */
@@ -62,7 +86,9 @@ async function readIdentity(): Promise<SiteView> {
     name,
     shortName: doc?.shortName ?? name.slice(0, 20),
     domain: siteDomain(),
-    images: Object.fromEntries(SITE_IMAGE_SLOTS.map((slot) => [slot, doc?.images?.[slot] ?? null])) as SiteView['images'],
+    images: Object.fromEntries(
+      SITE_IMAGE_SLOTS.map((slot) => [slot, doc?.images?.[slot] ?? null]),
+    ) as SiteView['images'],
     texts: (doc?.texts as SiteTexts | undefined) ?? {},
   };
 }
@@ -129,7 +155,10 @@ async function storeSiteImage(slot: SiteImageSlot, image: ProcessedSiteImage): P
 export async function deleteSiteImage(slot: SiteImageSlot): Promise<SiteView> {
   const old = (await getSiteIdentity()).images[slot]?.key;
   if (old) {
-    await SiteIdentityModel.updateOne({ _id: SITE_IDENTITY_ID }, { $set: { [`images.${slot}`]: null } });
+    await SiteIdentityModel.updateOne(
+      { _id: SITE_IDENTITY_ID },
+      { $set: { [`images.${slot}`]: null } },
+    );
     await removeClanImage(old);
     forgetSiteIdentity();
   }
@@ -150,15 +179,33 @@ export async function siteManifest(): Promise<Record<string, unknown>> {
   const logo = site.images.logo;
   const icon = (variant: string, purpose: 'any' | 'maskable') => {
     const size = variant.replace(/^\D+-/, '');
-    return { src: imagePath(logo!.key, variant), sizes: `${size}x${size}`, type: 'image/png', purpose };
+    return {
+      src: imagePath(logo!.key, variant),
+      sizes: `${size}x${size}`,
+      type: 'image/png',
+      purpose,
+    };
   };
   const icons = logo
-    ? [...LOGO_ICONS.any.map((v) => icon(v, 'any')), ...LOGO_ICONS.maskable.map((v) => icon(v, 'maskable'))]
+    ? [
+        ...LOGO_ICONS.any.map((v) => icon(v, 'any')),
+        ...LOGO_ICONS.maskable.map((v) => icon(v, 'maskable')),
+      ]
     : [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
         { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-        { src: '/icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-        { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        {
+          src: '/icons/icon-maskable-192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
+        {
+          src: '/icons/icon-maskable-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'maskable',
+        },
       ];
   return {
     name: site.name,
@@ -216,6 +263,8 @@ export function filesBeforeIdentity(): string[] {
 export async function migrateSiteIdentity(): Promise<void> {
   await createSiteIdentity();
   await migrateSiteTexts();
+  // Kept in memory from the start: the announcements read its texts without waiting.
+  await getSiteIdentity();
 }
 
 /**

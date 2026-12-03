@@ -98,13 +98,13 @@ const PART_MAX_POINTS: Partial<Record<keyof CwlScoreBreakdown, number>> = {
 };
 
 /**
- * Ranking of the members of the clans of the alliance (Crociata Nera, Rossa and d'Oro) for the CWL
+ * Ranking of the members of the clans of the alliance for the CWL
  * line-up, read by every member of the clans (their own accounts highlighted): always
  * sorted from the best, the 15 starters glow blue and the 3 reserves green. The backend computes
- * the scores; the page explains the rules. Administrators and the leader of Crociata Nera can exclude
+ * the scores; the page explains the rules. Administrators and the leader of the main clan can exclude
  * players, who stay in the ranking marked as excluded; leaders and co-leaders also export the line-up.
  * One selection per CWL season: the open one counts down to the sign-ups (first day of its month)
- * until an administrator or the leader of Crociata Nera closes it (or its CWL starts), then its
+ * until an administrator or the leader of the main clan closes it (or its CWL starts), then its
  * ranking is frozen and the next season opens; the selector shows the closed ones.
  */
 /** Colour of the line-up status tags (excluded players get their own, with the reason). */
@@ -167,7 +167,7 @@ export class CwlSelectionPage {
   protected readonly isOpen = computed(() => this.selection()?.state === 'open');
   /**
    * Every member reads the page; the backend says who may do more (and refuses the others anyway):
-   * close, reopen and exclude (administrators and the leader of Crociata Nera), download and share
+   * close, reopen and exclude (administrators and the leader of the main clan), download and share
    * the line-up (administrators, leaders and co-leaders). Everything with mock data (demo).
    */
   protected readonly canManage = computed(() => this.selection()?.permissions.manage ?? false);

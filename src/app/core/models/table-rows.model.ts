@@ -38,7 +38,7 @@ export interface WarHistorySummary {
 /** A member with their war statistics (`GET /players`). */
 export interface MemberStatsRow extends Omit<PlayerStats, 'history' | 'league'> {
   role: ClanRole;
-  /** The clan of the alliance the player is in (Crociata Nera, Rossa or d'Oro). */
+  /** The clan of the alliance the player is in. */
   clanTag: string;
   /** `null` when unranked. */
   league: MemberLeague | null;

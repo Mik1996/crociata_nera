@@ -84,8 +84,8 @@ export function memberStatsFilters(
 
 /**
  * League order: league ids grow from Unranked to the top Legend tier; within the same league the
- * trophies decide. Role: leader first, then the highest town hall. Clan: Crociata Nera, Rossa,
- * d'Oro, then the role within each.
+ * trophies decide. Role: leader first, then the highest town hall. Clan: the clans in their
+ * order, then the role within each.
  */
 export const memberStatsSortKey: SortKey<MemberStatsRow> = (m, column) =>
   column === 'league'
@@ -206,7 +206,7 @@ export const periodWarsSortKey: SortKey<PeriodWarRow> = (w, column) =>
         ? allianceClanIndex(w.clanTag)
         : byColumn(w, column);
 
-/** The ranking's clan column sorts the clans in their order (Crociata Nera, Rossa, d'Oro). */
+/** The ranking's clan column sorts the clans in their order (the main one first). */
 export const rankingSortKey: SortKey<RankingRow> = (r, column) =>
   column === 'clan' ? allianceClanIndex(r.clanTag) : byColumn(r, column);
 

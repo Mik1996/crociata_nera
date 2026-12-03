@@ -36,7 +36,7 @@ import { raidMembersPdf } from './raid-members-pdf';
 
 const MAXIMUM_CAPITAL_RAIDS = 6;
 /**
- * Raid Weekends of the Clan Capital of a clan of the alliance (`?clan=red|gold`; Crociata Nera
+ * Raid Weekends of the Clan Capital of a clan of the alliance (`?clan=<slug>`; the main clan
  * without it): totals of the weekend, Capital Gold and attacks of every member, and the current
  * members who did not take part (capital raids are mandatory).
  */

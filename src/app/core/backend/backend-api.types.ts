@@ -34,8 +34,8 @@ export interface BackendUser {
   players: LinkedPlayer[];
   emailVerified: boolean;
   /**
-   * Full access to the site: administrator, or a verified account currently in Crociata Nera,
-   * Crociata Rossa or Crociata d'Oro. Without it only the public pages are open.
+   * Full access to the site: administrator, or a verified account currently in a clan of the
+   * alliance. Without it only the public pages are open.
    */
   clanAccess: boolean;
   /**
@@ -136,7 +136,7 @@ export interface TimeRange {
 
 /**
  * `GET /api/v1/commendations/current`: the commendations held now by the players of the clans of
- * the alliance (Crociata Nera, Rossa and d'Oro), saved when each period closed, with the periods.
+ * the alliance, saved when each period closed, with the periods.
  */
 export interface CurrentCommendations {
   month: string;
@@ -355,7 +355,7 @@ export interface CwlSelection {
   /** First day of the season: the CWL sign-ups open then. */
   signupStart: string;
   closedAt: string | null;
-  /** Who closed it (administrator or leader of Crociata Nera); `null` while open or when closed automatically. */
+  /** Who closed it (administrator or leader of the main clan); `null` while open or when closed automatically. */
   closedBy: string | null;
   closedAutomatically: boolean;
   /** It can be opened again (its CWL has not started). */
@@ -375,7 +375,7 @@ export interface CwlSelection {
 
 /** What the caller may do on the CWL line-up besides reading it (worked out by the backend). */
 export interface CwlSelectionPermissions {
-  /** Close and reopen the selections, exclude players: administrators and the leader of Crociata Nera. */
+  /** Close and reopen the selections, exclude players: administrators and the leader of the main clan. */
   manage: boolean;
   /** Download and share the line-up (PDF, pictures): administrators, leaders and co-leaders. */
   export: boolean;

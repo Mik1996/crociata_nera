@@ -35,7 +35,7 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 
 /**
  * Clan War League: group standings, the clan's 7 rounds and the players' statistics of a
- * season, for a clan of the alliance (`?clan=red|gold`; Crociata Nera without it). Seasons are
+ * season, for a clan of the alliance (`?clan=<slug>`; the main clan without it). Seasons are
  * saved by the backend, so past ones stay available.
  */
 
@@ -71,7 +71,7 @@ export class CwlPage {
   protected readonly clan = injectShownClan(this.clanParam);
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
-  /** Crociata Nera's badge when the season record has none or it fails to load. */
+  /** The main clan's badge when the season record has none or it fails to load. */
   protected readonly crestUrl = CLAN_CREST_URL;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the others are left out. */

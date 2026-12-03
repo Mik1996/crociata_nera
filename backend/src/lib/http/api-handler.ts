@@ -58,7 +58,7 @@ export interface ApiHandlerOptions<A extends boolean> {
   leaderAccess?: boolean;
   /**
    * Requires the power to decide the CWL line-up (implies `auth`): administrators, and the user with
-   * the verified account of the leader of the main clan, Crociata Nera.
+   * the verified account of the leader of the main clan.
    */
   chiefAccess?: boolean;
   /**

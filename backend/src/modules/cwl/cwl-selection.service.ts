@@ -282,7 +282,7 @@ async function lineupSizeOf(season: string): Promise<LineupSize> {
 
 /**
  * Picks the size of the line-up of the open selection of `season` (administrators and the leader
- * of Crociata Nera): 15 starters and 3 reserves, or 30 and 5. The ranking follows at once; the next
+ * of the main clan): 15 starters and 3 reserves, or 30 and 5. The ranking follows at once; the next
  * seasons start with the same size. 404 for an unknown season, 409 when it is not open.
  */
 export async function setLineupSize(season: string, size: LineupSize, now = new Date()): Promise<CwlSelection> {

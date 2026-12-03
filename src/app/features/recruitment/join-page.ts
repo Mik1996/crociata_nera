@@ -9,7 +9,7 @@ import { ClanRules } from './clan-rules';
 import { RecruitmentBanner } from './recruitment-banner';
 
 /**
- * "Join us" page (public): the recruitment pitch with the in-game join links of Crociata Nera and
+ * "Join us" page (public): the recruitment pitch with the in-game join links of the main clan and
  * of its allied clans, and the clan rules.
  */
 @Component({

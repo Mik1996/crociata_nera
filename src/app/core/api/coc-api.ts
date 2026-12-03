@@ -42,7 +42,7 @@ import { SiteInfo } from '../site/site-info';
  * The implementation is chosen based on `AppConfig.useMockApi` (see `provideCocApi`).
  */
 export abstract class CocApiService {
-  // `clanTag`: a clan of the alliance (Crociata Nera, Rossa or d'Oro); left out, the main clan.
+  // `clanTag`: a clan of the alliance; left out, the main clan.
 
   /**
    * The clans of the alliance with what the pages draw them with (slug, colours, pictures), the

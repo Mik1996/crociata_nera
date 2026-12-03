@@ -15,7 +15,7 @@ import {
  * welcome page, from which "Sign in" brings them back to the page they asked for.
  *
  * The clans' data (wars, CWL, raids, players, statistics, base arsenal) is further restricted by `clanGuard` to
- * administrators and members of Crociata Nera, Crociata Rossa or Crociata d'Oro with a verified
+ * administrators and members of a clan of the alliance with a verified
  * linked account; the other signed-in users only reach their profile. The backend enforces the
  * same rule on its data routes.
  */

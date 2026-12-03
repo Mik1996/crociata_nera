@@ -47,8 +47,7 @@ export interface ClanCommendations extends CommendationPeriods {
 }
 
 /**
- * Commendations held now by the players of the clans of the alliance (Crociata Nera, Rossa and
- * d'Oro). With the backend: the ones it saved when each period closed, for every clan. In demo
+ * Commendations held now by the players of the clans of the alliance. With the backend: the ones it saved when each period closed, for every clan. In demo
  * mode (no backend, the main clan only) recomputed from the mock data:
  * - war commendations from the history of the last completed month; the one-off war commendations
  *   (`chiefHunter`, `fortress`, `perfectWar`) also from the month in progress, as soon as a war ends;

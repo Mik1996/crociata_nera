@@ -17,7 +17,7 @@ import {
 
 /**
  * Selections of the CWL line-up, one per season (read by every member of the clans): the open one
- * follows the live ranking, closed ones are frozen. Administrators and the leader of Crociata Nera
+ * follows the live ranking, closed ones are frozen. Administrators and the leader of the main clan
  * exclude players and close or reopen a selection.
  * Implementations: {@link HttpCwlSelectionService} (backend) and `MockCwlSelectionService` (demo
  * without backend), chosen by `provideCocApi`.

@@ -21,7 +21,7 @@ interface Members {
   tags: Set<string>;
   /** Leaders and co-leaders of the clans of the alliance (upper case). */
   leaderTags: Set<string>;
-  /** The leader (role `leader`, not co-leaders) of the main clan, Crociata Nera (upper case). */
+  /** The leader (role `leader`, not co-leaders) of the main clan (upper case). */
   chiefTags: Set<string>;
 }
 
@@ -83,7 +83,7 @@ export async function hasLeaderAccess(user: { roles: readonly string[]; playerTa
 
 /**
  * Signed-in user who decides the CWL line-up (closes and reopens the selections, excludes players):
- * administrator, or owner of the verified account that is the leader of the main clan, Crociata Nera
+ * administrator, or owner of the verified account that is the leader of the main clan
  * (co-leaders and the leaders of the allied clans do not).
  */
 export async function hasChiefAccess(user: { roles: readonly string[]; playerTags: readonly string[] }): Promise<boolean> {

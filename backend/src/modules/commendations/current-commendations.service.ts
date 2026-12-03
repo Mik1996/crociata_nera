@@ -26,7 +26,7 @@ export interface CurrentPlayerCommendations {
 /**
  * The commendations held now by the players of the clans of the alliance (`GET /commendations/current`),
  * with the period of each kind. Read from the saved awards (frozen when each period closed), so the
- * players of Crociata Rossa and d'Oro get theirs as the ones of Crociata Nera.
+ * players of every clan get theirs as the ones of the main clan.
  */
 export interface CurrentCommendations {
   /** Last completed month (`YYYY-MM`, Italian time zone): the month commendations. */
