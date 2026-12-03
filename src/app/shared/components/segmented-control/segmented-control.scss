@@ -68,26 +68,13 @@
   --seg-edge: var(--cn-gold-dark);
 }
 
-// The clans of the alliance: the colours of their buttons, as the clan tones of `crn-tag`.
-.segment--clan-black {
-  --seg-ink: var(--cn-gold);
-  --seg-fill: var(--cn-clan-black-iron);
-  --seg-on-fill: var(--cn-gold);
-  --seg-edge: var(--cn-crest-rim);
-}
-
-.segment--clan-red {
-  --seg-ink: var(--cn-clan-red-pulse);
-  --seg-fill: var(--cn-clan-red-lacquer);
-  --seg-on-fill: var(--cn-light);
-  --seg-edge: var(--cn-clan-red-edge);
-}
-
-.segment--clan-gold {
-  --seg-ink: var(--cn-clan-gold-leaf);
-  --seg-fill: var(--cn-clan-gold-fill);
-  --seg-on-fill: var(--cn-clan-gold-ink);
-  --seg-edge: var(--cn-clan-gold-border);
+// A clan of the alliance: the colours of its buttons (`--cn-look-*` of `[crnClanLook]`), as the
+// `clan` tone of `crn-tag`.
+.segment--clan {
+  --seg-ink: var(--cn-look-ink);
+  --seg-fill: var(--cn-look-fill);
+  --seg-on-fill: var(--cn-look-on-fill);
+  --seg-edge: var(--cn-look-fill-edge);
 }
 
 .segment--checked {

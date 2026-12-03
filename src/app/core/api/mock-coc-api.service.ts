@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, Observable, of } from 'rxjs';
 import {
-  allianceClanNames,
   CWL_PLAYER_FILTERS,
   memberStatsFilters,
   memberStatsSortKey,
@@ -18,7 +17,8 @@ import {
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { APP_CONFIG } from '../config/app-config';
-import { ALLIED_CLANS, AlliedClan } from '../config/alliance-clans';
+import { SiteClan } from '../clans/site-clan';
+import { DEMO_ALLIED_CLANS as ALLIED_CLANS, DemoAlliedClan as AlliedClan, demoClanNames, demoClans } from '../mock/demo-clans';
 import {
   generateMockCwlSeasons,
   generateMockDonationSeasons,
@@ -110,7 +110,7 @@ export class MockCocApiService extends CocApiService {
 
   /** Names of the clans of the alliance by tag (the clan filters). */
   private get clanNames(): Map<string, string> {
-    return allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    return demoClanNames({ tag: this.config.clanTag, name: this.config.clanName });
   }
 
   /** The demo data of a clan of the alliance (the main one when `clanTag` is left out or unknown). */
@@ -179,6 +179,10 @@ export class MockCocApiService extends CocApiService {
   private respond<T>(value: T): Observable<T> {
     // structuredClone prevents components from accidentally mutating the shared dataset.
     return of(structuredClone(value)).pipe(delay(this.config.mockLatencyMs));
+  }
+
+  getClans(): Observable<SiteClan[]> {
+    return this.respond(demoClans({ tag: this.config.clanTag, name: this.config.clanName }));
   }
 
   getClan(clanTag?: string): Observable<Clan> {
@@ -408,7 +412,7 @@ export class MockCocApiService extends CocApiService {
       const { history: _history, ...stats } = computePlayerStats(member, wars);
       return { ...stats, clanTag: clanOf(index), league: stats.league ?? null };
     });
-    const clans = allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    const clans = demoClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const leagues = new Map<number, string>();
     for (const m of rows) if (m.league) leagues.set(m.league.id, m.league.name);
     const list = [...leagues].sort((a, b) => b[0] - a[0]).map(([id, name]) => ({ id, name }));
@@ -435,7 +439,7 @@ export class MockCocApiService extends CocApiService {
     return this.respond(
       applyTableQuery(
         rows,
-        playerWarsFilters(allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
+        playerWarsFilters(demoClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
         query,
         {
           sortKey: (p, column) =>

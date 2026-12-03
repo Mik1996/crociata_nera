@@ -27,6 +27,7 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 | KPI tile, bar, legend | `<crn-kpi-card>`, `<crn-meter>`, `<crn-legend>` + `<crn-legend-item>` |
 | Player name cell | `<crn-player-cell>` (link, "You" tag) |
 | Chips | `<crn-tag>` (tone by meaning, appearance outline/solid/soft) |
+| A clan's name / colours | `<crn-clan-tag [clanTag]>`; `[crnClanLook]="clan"` + `var(--cn-look-*)` (never a clan's colour by name) |
 | War result, stars | `<crn-result-badge>`, `<crn-stars>`, `<crn-star-text>` |
 | Select with pictures | `<crn-select>` |
 | Messages | `<crn-alert>`; form/backend errors `<crn-form-errors>` |

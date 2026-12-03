@@ -1,47 +1,27 @@
-// Call-to-action buttons of the clans of the alliance, each in its clan's colours: black iron with a
-// gold edge (Crociata Nera), red lacquer with a gold edge (Crociata Rossa), polished gold (Crociata
-// d'Oro). Components set the size and layout; `--pulse` adds a slow halo to draw the eye.
+// Call-to-action buttons of the clans of the alliance, each in its clan's colours (the `--cn-look-*`
+// tokens of `[crnClanLook]` on the button or around it): black iron with a gold edge, red lacquer
+// with a gold edge, polished gold, or the clan's own colours. Components set the size and layout;
+// `--pulse` adds a slow halo to draw the eye.
 
 @use 'color-palette' as palette;
 
 .cn-clan-cta {
-  --cta-bg: var(--cn-clan-black-iron);
-  --cta-border: var(--cn-crest-rim);
-  --cta-depth: var(--cn-clan-black-depth);
-  --cta-ink: var(--cn-gold);
-  --cta-ink-shadow: var(--cn-shadow);
-  --cta-pulse: var(--cn-gold);
+  --cta-depth: var(--cn-look-depth);
+  --cta-ink-shadow: var(--cn-look-ink-shadow);
+  --cta-pulse: var(--cn-look-pulse);
   --cta-shadow:
     inset 0 2px 0 #{palette.alpha(var(--cn-light), 30%)},
     inset 0 -0.25rem 0 #{palette.alpha(var(--cn-shadow), 30%)}, 0 0.25rem 0 var(--cta-depth);
-  border: 3px solid var(--cta-border);
-  background: var(--cta-bg);
+  border: 3px solid var(--cn-look-fill-edge);
+  background: var(--cn-look-fill);
   box-shadow: var(--cta-shadow);
-  color: var(--cta-ink);
+  color: var(--cn-look-on-fill);
   text-decoration: none;
   text-shadow: 0 2px 0 var(--cta-ink-shadow);
 
   crn-icon {
     filter: drop-shadow(0 2px 0 var(--cta-ink-shadow));
   }
-}
-
-.cn-clan-cta--red {
-  --cta-bg: var(--cn-clan-red-lacquer);
-  --cta-border: var(--cn-clan-red-edge);
-  --cta-depth: var(--cn-clan-red-depth);
-  --cta-ink: var(--cn-light);
-  --cta-ink-shadow: var(--cn-clan-red-depth);
-  --cta-pulse: var(--cn-clan-red-pulse);
-}
-
-.cn-clan-cta--gold {
-  --cta-bg: var(--cn-clan-gold-fill);
-  --cta-border: var(--cn-clan-gold-border);
-  --cta-depth: var(--cn-clan-gold-depth);
-  --cta-ink: var(--cn-clan-gold-ink);
-  --cta-ink-shadow: #{palette.alpha(var(--cn-light), 55%)};
-  --cta-pulse: var(--cn-clan-gold-glow);
 }
 
 .cn-clan-cta--pulse {

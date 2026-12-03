@@ -474,6 +474,10 @@ altri clan si gestiscono dalla pagina **Clan** (`/admin/clans`, menu account →
   `/api/v1/clan-images/{chiave}/{misura}`, chiave nuova a ogni immagine). Senza stemma il sito usa quello del gioco;
   senza una posa usa la mascotte in piedi; senza mascotte in piedi non ne mostra.
 - **Ordine:** le frecce spostano i clan dopo il principale (selettore dei clan, pagina di benvenuto, tabelle).
+- **Dove si vedono:** il sito legge i clan da `GET /api/v1/clans` (pubblico: nome, indirizzo, colori, immagini) a ogni
+  visita; il selettore dei clan, i tag della colonna "Clan", la pagina di benvenuto e "Unisciti a noi" usano colori,
+  stemma e mascotte di ciascuno. Una modifica fatta su `/admin/clans` si vede subito in quella scheda, nelle altre alla
+  prossima apertura.
 - **Archivia:** il sito smette di seguire il clan (non lo legge più, i suoi membri perdono l'accesso se non sono in
   un altro clan, niente annunci) ma ne **conserva i dati**: storico, statistiche e le sue pagine restano. **Ripristina**
   lo segue di nuovo da quel momento: ciò che si è chiuso mentre era archiviato non viene premiato né annunciato.

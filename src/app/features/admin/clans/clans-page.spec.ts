@@ -77,7 +77,8 @@ describe('ClansPage', () => {
     expect(button(main!, 'Archivia')).toBeNull();
     expect(red!.textContent).toContain('Rosso');
     expect(red!.textContent).toContain('Lega degli esclusi');
-    expect(red!.textContent).toContain('?clan=rossa');
+    // The address of the pages is a setting of the dialog, not shown on the card.
+    expect(red!.textContent).not.toContain('?clan=');
     expect(gold!.textContent).toContain('Colori propri');
     expect(gold!.querySelectorAll('.swatch')).toHaveLength(2);
     // Only the clans after the main one move, within their list.

@@ -30,6 +30,7 @@ import {
   WarPerformance,
 } from '../models';
 import { ParticipantRow } from '../utils/war-stats';
+import { SiteClan } from '../clans/site-clan';
 
 /**
  * Data layer contract. The concrete implementations are:
@@ -41,6 +42,12 @@ import { ParticipantRow } from '../utils/war-stats';
  */
 export abstract class CocApiService {
   // `clanTag`: a clan of the alliance (Crociata Nera, Rossa or d'Oro); left out, the main clan.
+
+  /**
+   * The clans of the alliance with what the pages draw them with (slug, colours, pictures), the
+   * main one first, archived ones too. Read through {@link AllianceClans}.
+   */
+  abstract getClans(): Observable<SiteClan[]>;
 
   /** Clan and member information. */
   abstract getClan(clanTag?: string): Observable<Clan>;

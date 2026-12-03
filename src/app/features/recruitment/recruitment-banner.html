@@ -12,11 +12,12 @@
       @let c = e.clan;
       <aside
         class="enlist"
-        [attr.data-look]="e.look"
+        [crnClanLook]="e.site"
+        [style.--enlist-order]="e.order"
         [attr.aria-labelledby]="titleId + '-clan-' + i"
       >
         <h3 class="enlist__clan" [id]="titleId + '-clan-' + i">
-          @let badge = c.badgeUrl && !failedBadges().has(c.badgeUrl) ? c.badgeUrl : crests[e.look];
+          @let badge = c.badgeUrl && !failedBadges().has(c.badgeUrl) ? c.badgeUrl : e.crest;
           @if (badge && !failedBadges().has(badge)) {
             <img
               class="enlist__clan-badge"
@@ -77,8 +78,6 @@
 
         <a
           class="enlist__cta cn-clan-cta cn-clan-cta--pulse"
-          [class.cn-clan-cta--red]="e.look === 'red'"
-          [class.cn-clan-cta--gold]="e.look === 'gold'"
           [href]="e.joinUrl"
           target="_blank"
           rel="noopener"

@@ -8,6 +8,7 @@ import { GET as lookupClanRoute } from '@/app/api/v1/admin/clans/lookup/route';
 import { PUT as reorderClansRoute } from '@/app/api/v1/admin/clans/order/route';
 import { GET as listClansRoute, POST as createClanRoute } from '@/app/api/v1/admin/clans/route';
 import { GET as getClanImage } from '@/app/api/v1/clan-images/[key]/[variant]/route';
+import { GET as listPublicClansRoute } from '@/app/api/v1/clans/route';
 import { signAccessToken } from '@/lib/auth/tokens';
 import { UserRole } from '@/lib/auth/user-role';
 import { allianceClanTags, clanName, clanOf, knownClanTags, reloadClanRegistry } from '@/lib/coc/alliance-clans';
@@ -87,6 +88,32 @@ describe('clans of the alliance', () => {
     expect(body.result.map((c: { tag: string }) => c.tag)).toEqual([NERA, ROSSA, ORO]);
     expect(body.result[0]).toMatchObject({ main: true, legacy: true, slug: 'black', status: 'active', colors: null, badgeUrl: null });
     expect(body.result[1]).toMatchObject({ main: false, roles: ['cwlOverflow'], images: { crest: null, stand: null } });
+  });
+
+  it('gives every visitor the clans with their looks and pictures, archived ones too', async () => {
+    const token = await adminToken();
+    await upload(token, ROSSA, 'crest', await picture(256, 256));
+    await call(archiveClanRoute, { token, params: { tag: enc(ORO) } });
+    const { status, body } = await call(listPublicClansRoute, {});
+    expect(status).toBe(200);
+    expect(body.result.map((c: { tag: string; status: string }) => [c.tag, c.status])).toEqual([
+      [NERA, 'active'],
+      [ROSSA, 'active'],
+      [ORO, 'archived'],
+    ]);
+    expect(body.result[1]).toEqual({
+      tag: ROSSA,
+      name: 'Crociata Rossa',
+      slug: 'red',
+      look: 'red',
+      colors: null,
+      status: 'active',
+      main: false,
+      badgeUrl: null,
+      images: expect.objectContaining({ crest: { key: expect.any(String), width: 256, height: 256 }, stand: null }),
+    });
+    // Nothing of the administration (roles, dates).
+    expect(body.result[1]).not.toHaveProperty('roles');
   });
 
   it('is reserved to administrators', async () => {

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { provideCocApiTest } from '../../testing/fixtures';
-import { ALLIED_CLANS } from '../config/alliance-clans';
+import { DEMO_ALLIED_CLANS } from '../mock/demo-clans';
 import { CocApiService } from './coc-api';
 
 describe('MockCocApiService', () => {
@@ -17,7 +17,7 @@ describe('MockCocApiService', () => {
     const own = await firstValueFrom(api.getClan());
     expect(welcome.clan.name).toBe(own.name);
     expect(welcome.alliedClans.map((c) => [c.tag, c.name])).toEqual(
-      ALLIED_CLANS.map((s) => [s.tag, s.name]),
+      DEMO_ALLIED_CLANS.map((s) => [s.tag, s.name]),
     );
     for (const clan of [welcome.clan, ...welcome.alliedClans]) {
       expect(clan.members.length).toBeLessThanOrEqual(50);

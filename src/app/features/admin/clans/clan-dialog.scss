@@ -102,6 +102,8 @@
 
 .slot {
   display: grid;
+  // Name, picture, rule, then "Remove" at the bottom: aligned across the slots of a row.
+  grid-template-rows: auto auto 1fr auto;
   gap: $space-xs;
   justify-items: center;
   text-align: center;
@@ -111,10 +113,13 @@
   font-weight: 600;
 }
 
+// Flex, not grid: the picture's percentage height must resolve against the box (a grid's `auto`
+// row would ignore it and let a tall picture grow out of the box).
 .slot__picture {
   position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   aspect-ratio: 2 / 3;
   border: 2px dashed var(--cn-border);
@@ -141,8 +146,10 @@
   }
 }
 
-.slot--crest .slot__picture {
-  aspect-ratio: 1;
+// The crest in the same 2:3 box as the mascot, with some room around it: every slot alike.
+.slot--crest .slot__picture img {
+  padding: $space-m;
+  box-sizing: border-box;
 }
 
 .slot__picture--empty {

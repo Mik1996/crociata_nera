@@ -25,6 +25,7 @@ import {
 } from '../../core/backend/backend-api.types';
 import { backendErrors } from '../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate, LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
@@ -40,7 +41,7 @@ import { PdfButton } from '../../shared/components/pdf-button/pdf-button';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { allianceClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
+import { selectionFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { Tag, TagTone } from '../../shared/components/tag/tag';
@@ -281,13 +282,10 @@ export class CwlSelectionPage {
   });
 
   /** Names of the clans of the alliance: the clan of each player and of their last CWL. */
-  private readonly clanNames = allianceClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
+  private readonly clans = inject(AllianceClans);
 
   protected clanName(tag: string): string {
-    return this.clanNames.get(tag) ?? tag;
+    return this.clans.names().get(tag) ?? tag;
   }
 
   protected roleLabel(role: string | null): string | null {

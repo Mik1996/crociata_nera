@@ -1,6 +1,6 @@
 // Hero scene of a clan of the alliance (the prologue and the allied clans): dusk over the ruins, the
-// clan badge as the centrepiece. Each clan has its tones (`clan-hero--black|red|gold`, custom
-// properties on `.hero`). Portrait layout first: the
+// clan badge as the centrepiece. Each clan has its tones (the `--cn-look-*` tokens of its look on
+// the host, custom properties on `.hero`). Portrait layout first: the
 // badge shrinks into a crest between the title and the mascot's helmet. Wide stages (landscape
 // phones, tablets, desktop) keep the badge in the middle, the mascot on the right and the motto
 // with the call to join on the left.
@@ -22,22 +22,23 @@ $night: var(--cn-welcome-night);
 }
 
 .hero {
-  // Tones: Crociata Nera (black iron, fire). Colours of the palette, made transparent with alpha().
-  --tint: linear-gradient(transparent, transparent);
-  --flame-1: var(--cn-clan-black-flame-1);
-  --flame-2: var(--cn-clan-black-flame-2);
-  --flame-3: var(--cn-clan-black-flame-3);
-  --flame-4: var(--cn-clan-black-flame-4);
-  --rays: var(--cn-clan-black-rays);
-  --glow-1: var(--cn-mascot-glow);
-  --glow-2: var(--cn-clan-black-glow-outer);
-  --ember-core: var(--cn-clan-black-ember-core);
-  --ember-edge: var(--cn-clan-black-ember);
-  --mascot-light: var(--cn-mascot-glow);
-  --sweep: var(--cn-clan-black-sweep);
-  // Blackened iron: dark bands, darkest in the middle, with a gold edge.
-  --metal: var(--cn-clan-black-iron-letters);
-  --metal-edge: var(--cn-crest-rim);
+  // Tones of the clan's look (black iron and fire, red lacquer and crimson dusk, gold and a holy
+  // light, or its own colours), made transparent with alpha() where needed.
+  --tint: var(--cn-look-sky);
+  --flame-1: var(--cn-look-flame-1);
+  --flame-2: var(--cn-look-flame-2);
+  --flame-3: var(--cn-look-flame-3);
+  --flame-4: var(--cn-look-flame-4);
+  --rays: var(--cn-look-rays);
+  --glow-1: var(--cn-look-glow);
+  --glow-2: var(--cn-look-glow-outer);
+  --ember-core: var(--cn-look-ember-core);
+  --ember-edge: var(--cn-look-ember);
+  --mascot-light: var(--cn-look-halo);
+  --sweep: var(--cn-look-sweep);
+  // The letters in the clan's metal (blackened iron: dark bands, darkest in the middle, gold edge).
+  --metal: var(--cn-look-letters);
+  --metal-edge: var(--cn-look-letters-edge);
   --lift: clamp(0, var(--p) / 0.45, 1);
   --rise: clamp(0, (var(--p) - 0.12) / 0.5, 1);
   --finale: clamp(0, (var(--p) - 0.55) / 0.3, 1);
@@ -550,45 +551,6 @@ $night: var(--cn-welcome-night);
     right: 70%;
     bottom: auto;
   }
-}
-
-// --- Tones of the allied clans ------------------------------------------------------------------
-
-// Crociata Rossa: crimson dusk, red lacquered letters with a gold edge.
-:host(.clan-hero--red) .hero {
-  --tint: var(--cn-clan-red-sky);
-  --flame-1: var(--cn-clan-red-flame-1);
-  --flame-2: var(--cn-clan-red-flame-2);
-  --flame-3: var(--cn-clan-red-flame-3);
-  --flame-4: var(--cn-clan-red-flame-4);
-  --rays: var(--cn-clan-red-rays);
-  --glow-1: var(--cn-clan-red-glow);
-  --glow-2: var(--cn-clan-red-glow-outer);
-  --ember-core: var(--cn-clan-red-ember-core);
-  --ember-edge: var(--cn-clan-red-ember);
-  --mascot-light: var(--cn-clan-red-glow);
-  --sweep: var(--cn-clan-red-sweep);
-  --metal: var(--cn-clan-red-lacquer-letters);
-  --metal-edge: var(--cn-clan-red-edge);
-}
-
-// Crociata d'Oro: golden morning, polished gold letters with a bronze edge, a holy light instead of fire.
-:host(.clan-hero--gold) .hero {
-  --tint: var(--cn-clan-gold-sky);
-  --flame-1: var(--cn-clan-gold-flame-1);
-  --flame-2: var(--cn-clan-gold-flame-2);
-  --flame-3: var(--cn-clan-gold-flame-3);
-  --flame-4: var(--cn-clan-gold-flame-4);
-  --rays: var(--cn-clan-gold-rays);
-  --glow-1: var(--cn-clan-gold-flame-2);
-  --glow-2: var(--cn-clan-gold-glow-outer);
-  --ember-core: var(--cn-clan-gold-flame-1);
-  --ember-edge: var(--cn-clan-gold-ember);
-  --mascot-light: var(--cn-clan-gold-glow);
-  --sweep: var(--cn-light);
-  // The gold of the edges of the Crociata Rossa letters, as the body of the letters.
-  --metal: var(--cn-clan-gold-letters);
-  --metal-edge: var(--cn-clan-gold-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

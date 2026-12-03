@@ -3,7 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AllianceClan, allianceClanQuery } from '../../../core/config/alliance-clans';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
+import { SiteClan } from '../../../core/clans/site-clan';
 import { GAME_ICONS } from '../../../core/game/game-assets';
 import { LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { WarService } from '../../../core/services/war.service';
@@ -38,7 +39,7 @@ export class ClanLatestWar {
 
   private readonly wars = inject(WarService);
 
-  readonly clan = input.required<AllianceClan>();
+  readonly clan = input.required<SiteClan>();
 
   protected readonly latest = rxResource({
     params: () => this.clan().tag,
@@ -55,5 +56,6 @@ export class ClanLatestWar {
     return w?.hasDetails ? computeWarKpi(w) : null;
   });
   /** Query parameters of the clan pages for this clan. */
-  protected readonly clanQuery = computed(() => allianceClanQuery(this.clan().tag));
+  protected readonly clanQuery = computed(() => this.clans.query(this.clan().tag));
+  private readonly clans = inject(AllianceClans);
 }

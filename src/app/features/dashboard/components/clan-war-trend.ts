@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
-import { AllianceClan } from '../../../core/config/alliance-clans';
+import { SiteClan } from '../../../core/clans/site-clan';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WarService } from '../../../core/services/war.service';
 import { ThemeService } from '../../../core/theme/theme.service';
@@ -36,7 +36,7 @@ export class ClanWarTrend {
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
 
-  readonly clan = input.required<AllianceClan>();
+  readonly clan = input.required<SiteClan>();
 
   protected readonly history = rxResource({
     params: () => this.clan().tag,

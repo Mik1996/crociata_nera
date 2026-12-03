@@ -54,7 +54,7 @@
   <crn-mascot
     class="hero__mascot"
     pose="stand"
-    [look]="look()"
+    [clan]="shown()"
     [priority]="priority()"
     sizes="min(60vh, 90vw)"
   />
@@ -109,8 +109,6 @@
     }
     <a
       class="hero__cta cn-clan-cta"
-      [class.cn-clan-cta--red]="look() === 'red'"
-      [class.cn-clan-cta--gold]="look() === 'gold'"
       [href]="ctaHref()"
       [attr.target]="ctaExternal() ? '_blank' : null"
       [attr.rel]="ctaExternal() ? 'noopener' : null"

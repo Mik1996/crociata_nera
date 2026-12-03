@@ -60,7 +60,7 @@
   "dataGroups": [
     {
       "name": "base-images",
-      "urls": ["/api/v1/base-images/**"],
+      "urls": ["/api/v1/base-images/**", "/api/v1/clan-images/**"],
       "cacheConfig": {
         "strategy": "performance",
         "maxSize": 200,
@@ -79,6 +79,7 @@
         "/api/v1/commendations",
         "/api/v1/bases",
         "/api/v1/clan",
+        "/api/v1/clans",
         "/api/v1/welcome"
       ],
       "cacheConfig": {

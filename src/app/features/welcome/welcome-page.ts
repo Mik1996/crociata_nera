@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CocApiService } from '../../core/api/coc-api';
 import { injectPublicClans } from '../../core/api/public-clans';
 import { injectAlliedClans } from '../../core/api/allied-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { warLeagueIcon } from '../../core/game/clan-assets';
 import { LanguageService } from '../../core/i18n/language.service';
 import { LoadState } from '../../shared/components/load-state/load-state';
@@ -118,14 +119,16 @@ export class WelcomePage {
 
   /** Allied clans read from the Clash of Clans API: one that cannot be read leaves its act out. */
   protected readonly alliedClans = injectAlliedClans();
+  private readonly clans = inject(AllianceClans);
 
-  /** Members of the three clans, marching on banners before the call. */
+  /** Members of the clans of the alliance, marching on banners before the call. */
   protected readonly legion = computed<LegionClan[]>(() => {
     const c = this.data();
     return [
-      ...(c ? [{ look: 'black' as const, name: c.name, members: c.members }] : []),
+      ...(c ? [{ tag: c.tag, look: this.clans.main(), name: c.name, members: c.members }] : []),
       ...this.alliedClans().map((s) => ({
-        look: s.allied.look,
+        tag: s.allied.tag,
+        look: s.allied,
         name: s.clan.name,
         members: s.clan.members,
       })),

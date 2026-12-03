@@ -153,6 +153,9 @@ describe('CwlSelectionPage', () => {
     });
     const fixture = TestBed.createComponent(CwlSelectionPage);
     await fixture.whenStable();
+    // The names of the clans of the alliance arrive (`GET /clans`).
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
     return { el: fixture.nativeElement as HTMLElement, service, fixture, exporter };
   }
 

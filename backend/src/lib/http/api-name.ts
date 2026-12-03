@@ -24,6 +24,7 @@ export enum ApiName {
   BASE_IMAGES = 'base-images',
   CLANS_ADMIN = 'clans-admin',
   CLAN_IMAGES = 'clan-images',
+  CLANS_READ = 'clans-read',
   API_DOCS = 'api-docs',
   HEALTH = 'health',
   CRON_WAR_SYNC = 'cron-war-sync',
@@ -77,6 +78,8 @@ export const RATE_LIMITS: Record<ApiName, RateLimit> = {
   [ApiName.CLANS_ADMIN]: { limit: 120, windowMs: 15 * MINUTE },
   // Every page shows crests and mascots (cached by the browser forever afterwards).
   [ApiName.CLAN_IMAGES]: { limit: 600, windowMs: MINUTE },
+  // Public: the clans of the alliance, read once by every visit (then kept by the browser).
+  [ApiName.CLANS_READ]: { limit: 120, windowMs: MINUTE },
   // The OpenAPI document and its viewer (Swagger UI). In production a password is checked:
   // few tries, as for the sign-in (a page view makes 2 requests).
   [ApiName.API_DOCS]: { limit: 30, windowMs: 15 * MINUTE },

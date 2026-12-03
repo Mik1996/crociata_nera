@@ -92,6 +92,9 @@
   @include theme-shapes-iron;
 }
 
+// Colours of the clans of the alliance (`[crnClanLook]`).
+@include palette.clan-looks;
+
 :root[data-theme='iron'] {
   @include palette.theme-tokens-iron;
   @include theme-shapes-iron;

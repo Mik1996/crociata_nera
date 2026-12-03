@@ -16,7 +16,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
 import { APP_CONFIG } from '../../core/config/app-config';
-import { allianceClanQuery } from '../../core/config/alliance-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { GAME_ICONS } from '../../core/game/game-assets';
 import { LanguageService } from '../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
@@ -33,13 +33,13 @@ import { ResultBadge } from '../../shared/components/result-badge/result-badge';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
 import {
-  allianceClanNames,
   periodWarsFilters,
   rankingFilters,
 } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
-import { allianceTagTone, Tag } from '../../shared/components/tag/tag';
+import { Tag } from '../../shared/components/tag/tag';
+import { ClanTag } from '../../shared/components/clan-tag/clan-tag';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
 import { TownHallIcon } from '../../shared/game/town-hall-icon';
 
@@ -68,6 +68,7 @@ const MAX_STARS_PER_WAR = 6;
     ResultBadge,
     ScrollFade,
     TownHallIcon,
+    ClanTag,
     Tag,
     Select,
     Meter,
@@ -84,14 +85,12 @@ export class StatisticsPage {
   private readonly history = inject(HistoryService);
   private readonly language = inject(LanguageService);
   private readonly config = inject(APP_CONFIG);
-  /** Names of the clans of the alliance by tag: the wars and players of all of them are ranked. */
-  protected readonly clanNames = allianceClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
-  protected readonly clanTone = allianceTagTone;
+  /** The clans of the alliance: the wars and players of all of them are ranked. */
+  private readonly clans = inject(AllianceClans);
   /** Query parameters of the page of a war of a clan of the alliance. */
-  protected readonly clanQuery = allianceClanQuery;
+  protected clanQuery(tag: string): Record<string, string> {
+    return this.clans.query(tag);
+  }
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
 
@@ -185,14 +184,14 @@ export class StatisticsPage {
     }),
     load: (query, { period, ...options }) => this.history.getRankingTable(period, options, query),
   });
-  protected readonly rankingFilters = rankingFilters(this.clanNames);
+  protected readonly rankingFilters = computed(() => rankingFilters(this.clans.names()));
 
   /** Wars of the period, filtered and paged by the backend. */
   protected readonly wars = serverTable({
     params: () => this.period(),
     load: (query, period) => this.history.getWarsTable(period, query),
   });
-  protected readonly warFilters = periodWarsFilters(this.clanNames);
+  protected readonly warFilters = computed(() => periodWarsFilters(this.clans.names()));
 
   // --- Period KPIs ----------------------------------------------------------
   protected readonly kpi = computed(() => {

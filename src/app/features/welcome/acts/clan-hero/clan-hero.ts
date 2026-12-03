@@ -10,11 +10,13 @@ import {
     signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CRESTS } from '../../../../core/api/clan-badge';
-import { ClanLook } from '../../../../core/config/alliance-clans';
+import { CLAN_CREST_URL } from '../../../../core/api/clan-badge';
+import { AllianceClans } from '../../../../core/clans/alliance-clans';
+import { SiteClan } from '../../../../core/clans/site-clan';
 import { Clan } from '../../../../core/models';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Mascot } from '../../../../shared/components/mascot/mascot';
+import { clanLookClasses, clanLookColors } from '../../../../shared/directives/clan-look';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 
 /** Progress from which the motto and the call to action are visible (see `--finale` in the styles). */
@@ -23,8 +25,8 @@ const FINALE_AT = 0.6;
 /**
  * Pinned stage presenting a clan of the alliance: the flaming name and the badge under a dusk sky;
  * scrolling, the badge settles as a crest, the clan's mascot rises from the fog among the ruins
- * and the clan motto appears with a call to action. Used by the prologue (Crociata Nera) and by
- * the acts of the allied clans, each with its own tones (`look`).
+ * and the clan motto appears with a call to action. Used by the prologue (the main clan) and by
+ * the acts of the allied clans, each in its own tones (the `--cn-look-*` tokens of its look).
  *
  * Must be the only content of a {@link ScrollyAct} host: it renders the act's stage.
  */
@@ -35,14 +37,21 @@ const FINALE_AT = 0.6;
   templateUrl: './clan-hero.html',
   styleUrl: './clan-hero.scss',
   host: {
-    '[class.clan-hero--black]': "look() === 'black'",
-    '[class.clan-hero--red]': "look() === 'red'",
-    '[class.clan-hero--gold]': "look() === 'gold'",
+    '[class]': 'lookClasses()',
+    '[style.--cn-look-base]': 'lookColors()?.base ?? null',
+    '[style.--cn-look-accent]': 'lookColors()?.accent ?? null',
   },
 })
 export class ClanHero {
+  private readonly clans = inject(AllianceClans);
+
+  /** Data of the clan in the game. */
   readonly clan = input.required<Clan>();
-  readonly look = input<ClanLook>('black');
+  /** The clan of the alliance: colours, crest and mascot; the main clan without it. */
+  readonly site = input<SiteClan | null>(null);
+  protected readonly shown = computed(() => this.site() ?? this.clans.main());
+  protected readonly lookClasses = computed(() => clanLookClasses(this.shown()));
+  protected readonly lookColors = computed(() => clanLookColors(this.shown()));
   /** `h1` for the clan of the site, `h2` for the others. */
   readonly headingLevel = input<1 | 2>(2);
   readonly titleId = input.required<string>();
@@ -61,7 +70,7 @@ export class ClanHero {
   /** Official badge failed to load: the heraldic placeholder is shown instead. */
   protected readonly badgeFailed = signal(false);
   /** Logo of the clan, shown when its official badge is missing or fails to load. */
-  protected readonly crestUrl = computed(() => CLAN_CRESTS[this.look()]);
+  protected readonly crestUrl = computed(() => this.shown().crest?.src ?? CLAN_CREST_URL);
   protected readonly crestFailed = signal(false);
 
   protected readonly embers = Array.from({ length: 14 }, (_, i) => i + 1);

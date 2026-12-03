@@ -1,10 +1,12 @@
 import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
+import { readClanImage } from '@/modules/clans/clan-image';
+import { ClanModel, type ClanImageSlot } from '@/modules/clans/clan.model';
 import { AnnouncementData, ClanLevelData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
 import { commendationName } from '@/modules/commendations/commendation-rules';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from '../announcement-texts';
 import { promotionLook, seededRandom } from './promotion-look';
-import { IRON_THEME as T, WAR_CALL_BANNERS } from './announcement-theme';
+import { IRON_THEME as T, warCallBanner } from './announcement-theme';
 import { SvgText } from './svg-text';
 import { attackTime, percent } from '../announcement-caption';
 
@@ -29,28 +31,59 @@ const RIGHT = W - 96;
 const CONTENT_TOP = 450;
 const CONTENT_BOTTOM = 1210;
 
-/** Crest of each clan of the alliance, in its colour. */
-const CREST_OF: Readonly<Record<string, string>> = {
-  '#2J8JVVCLC': 'images/clan-crest-black.webp',
-  '#2JU8RPR2G': 'images/clan-crest-red.webp',
-  '#2RRYUGQYJ': 'images/clan-crest-gold.webp',
-};
+/** Crest drawn for a clan without one of its own (the demo's crowned helmet). */
 const DEFAULT_CREST = 'images/clan-crest-black.webp';
 
-/** A picture of `public/` as a PNG data URI, at most `size` pixels wide (kept in memory). */
+/**
+ * A picture to draw: a file of `public/` (`readSiteAsset`), or a variant of a picture of a clan
+ * (`ClanImages`: its key changes with the picture, so it is cached safely).
+ */
+type PictureSource = string | { key: string; variant: string };
+
+function sourceId(source: PictureSource): string {
+  return typeof source === 'string' ? source : `clan-image:${source.key}/${source.variant}`;
+}
+
+async function readSource(source: PictureSource): Promise<Buffer> {
+  if (typeof source === 'string') return readSiteAsset(source);
+  const image = await readClanImage(source.key, source.variant);
+  if (!image) throw new Error('picture of the clan not found');
+  return image.data;
+}
+
+/** The colours and pictures of a clan the pages are drawn with. */
+interface ClanArt {
+  look: string;
+  colors: { base: string; accent: string } | null;
+  images: Partial<Record<ClanImageSlot, { key: string } | null>>;
+}
+
+/** A clan's look and pictures, from the registry; `null` for a clan it does not know. */
+async function clanArt(clanTag: string): Promise<ClanArt | null> {
+  const clan = await ClanModel.findOne({ tag: clanTag }).select('look colors images').lean();
+  return clan ? { look: clan.look, colors: clan.colors ?? null, images: clan.images ?? {} } : null;
+}
+
+/** The crest of a clan (its largest size), or the default one. */
+async function crestOf(clanTag: string): Promise<PictureSource> {
+  const key = (await clanArt(clanTag))?.images.crest?.key;
+  return key ? { key, variant: '512' } : DEFAULT_CREST;
+}
+
+/** A picture as a PNG data URI, at most `size` pixels wide (kept in memory). */
 const pictures = new Map<string, Promise<string | null>>();
-function picture(file: string, size: number): Promise<string | null> {
-  const id = `${file}@${size}`;
+function picture(source: PictureSource, size: number): Promise<string | null> {
+  const id = `${sourceId(source)}@${size}`;
   let uri = pictures.get(id);
   if (!uri) {
-    uri = readSiteAsset(file)
+    uri = readSource(source)
       .then((data) =>
         // Never enlarged: a small picture drawn bigger looks pixelated (SVGs are rasterised at 300 dpi).
         sharp(data, { density: 300 }).resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true }).png().toBuffer(),
       )
       .then((png) => `data:image/png;base64,${png.toString('base64')}`)
       .catch((error: unknown) => {
-        console.warn(`[announcements] picture ${file} not drawn: ${(error as Error).message}`);
+        console.warn(`[announcements] picture ${sourceId(source)} not drawn: ${(error as Error).message}`);
         pictures.delete(id);
         return null;
       });
@@ -155,7 +188,7 @@ export async function announcementSvgs(data: AnnouncementData, language?: Announ
   await text.prepare(textsOf(data));
   const t = announcementTexts(language);
   const h = t.image.honours;
-  const crest = await picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 300);
+  const crest = await picture(await crestOf(data.clanTag), 300);
   const page = (header: Header, body: string) => framePage(text, crest, header, body);
 
   switch (data.kind) {
@@ -487,7 +520,7 @@ async function clanLevelBody(text: SvgText, t: AnnouncementTexts, data: ClanLeve
   const cx = W / 2;
   const cy = CONTENT_TOP + 270;
   const size = 440;
-  const badge = (await remotePicture(data.badgeUrl, 512)) ?? (await picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 512));
+  const badge = (await remotePicture(data.badgeUrl, 512)) ?? (await picture(await crestOf(data.clanTag), 512));
   const reach = 380;
   const half = ((6 / 2) * Math.PI) / 180;
   const rays = Array.from({ length: CLAN_LEVEL_RAYS }, (_, i) => {
@@ -534,24 +567,17 @@ function podium(text: SvgText, t: AnnouncementTexts, top: number, rows: { name: 
     .join('');
 }
 
-/** The mascot of each clan of the alliance (its armour gives the colour of the banner). */
-const MASCOT_OF: Readonly<Record<string, { file: string; banner: keyof typeof WAR_CALL_BANNERS }>> = {
-  '#2J8JVVCLC': { file: 'images/crusader/crusader-stand-1024.webp', banner: 'black' },
-  '#2JU8RPR2G': { file: 'images/crusader/crusader-red-stand-1024.webp', banner: 'red' },
-  '#2RRYUGQYJ': { file: 'images/crusader/crusader-gold-stand-1024.webp', banner: 'gold' },
-};
-
-/** A picture of `public/` as a PNG data URI at a height, with its size (kept in memory). */
+/** A picture as a PNG data URI at a height, with its size (kept in memory). */
 const tallPictures = new Map<string, Promise<{ uri: string; width: number; height: number } | null>>();
-function tallPicture(file: string, height: number): Promise<{ uri: string; width: number; height: number } | null> {
-  const id = `${file}@h${height}`;
+function tallPicture(source: PictureSource, height: number): Promise<{ uri: string; width: number; height: number } | null> {
+  const id = `${sourceId(source)}@h${height}`;
   let found = tallPictures.get(id);
   if (!found) {
-    found = readSiteAsset(file)
+    found = readSource(source)
       .then((data) => sharp(data).resize({ height, withoutEnlargement: true }).png().toBuffer({ resolveWithObject: true }))
       .then(({ data, info }) => ({ uri: `data:image/png;base64,${data.toString('base64')}`, width: info.width, height: info.height }))
       .catch((error: unknown) => {
-        console.warn(`[announcements] picture ${file} not drawn: ${(error as Error).message}`);
+        console.warn(`[announcements] picture ${sourceId(source)} not drawn: ${(error as Error).message}`);
         tallPictures.delete(id);
         return null;
       });
@@ -581,12 +607,14 @@ function embers(count: number, seed: number, top: number): string {
  */
 async function warCallPage(text: SvgText, t: AnnouncementTexts, data: WarCallData): Promise<string> {
   const w = t.image.warCall;
-  const mascot = MASCOT_OF[data.clanTag] ?? MASCOT_OF['#2J8JVVCLC']!;
-  const banner = WAR_CALL_BANNERS[mascot.banner];
+  // The mascot standing (none without it) and the banner in the colours of the clan.
+  const art = await clanArt(data.clanTag);
+  const stand = art?.images.stand?.key;
+  const banner = warCallBanner(art?.look ?? 'black', art?.colors ?? null);
   const look: FrameLook = { ...IRON_LOOK, vignette: banner.vignette, vignetteOpacity: 0.7, emberOpacity: 0.45 };
   const [figure, crest] = await Promise.all([
-    tallPicture(mascot.file, 1080),
-    picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 220),
+    stand ? tallPicture({ key: stand, variant: '1024' }, 1080) : Promise.resolve(null),
+    crestOf(data.clanTag).then((source) => picture(source, 220)),
   ]);
   const { weekday, day, month } = t.dayParts(data.startsAt);
 
@@ -769,7 +797,7 @@ async function lineupBodies(text: SvgText, t: AnnouncementTexts, data: LineupDat
   if (!data.starters.length && !data.reserves.length) return [emptyNote(text, l.empty)];
   const crests = new Map<string, string | null>();
   for (const p of [...data.starters, ...data.reserves]) {
-    if (p.clanTag !== data.clanTag && !crests.has(p.clanTag)) crests.set(p.clanTag, await picture(CREST_OF[p.clanTag] ?? DEFAULT_CREST, 80));
+    if (p.clanTag !== data.clanTag && !crests.has(p.clanTag)) crests.set(p.clanTag, await picture(await crestOf(p.clanTag), 80));
   }
   const cell = (p: LineupData['starters'][number], place: number, x: number, y: number, width: number) => {
     const height = LINEUP_ROW - 14;

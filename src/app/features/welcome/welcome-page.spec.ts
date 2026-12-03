@@ -1,7 +1,7 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
-import { CLAN_CRESTS } from '../../core/api/clan-badge';
+import { demoClans } from '../../core/mock/demo-clans';
 import { CocApiService } from '../../core/api/coc-api';
 import { APP_CONFIG, AppConfig } from '../../core/config/app-config';
 import { Clan, ClanRanks, ClanRecords } from '../../core/models';
@@ -87,6 +87,7 @@ describe('WelcomePage', () => {
                 })),
               ),
             getClanRecords: () => clanRecords,
+            getClans: () => of(demoClans({ tag: data.tag, name: data.name })),
           },
         },
         { provide: APP_CONFIG, useValue: { clanTag: '#2J8JVVCLC' } as AppConfig },
@@ -155,7 +156,7 @@ describe('WelcomePage', () => {
     const el = await render(clan);
 
     const red = el.querySelector('#allied-red')!;
-    expect(red.querySelector('crn-clan-hero')!.classList).toContain('clan-hero--red');
+    expect(red.querySelector('crn-clan-hero')!.classList).toContain('cn-look--red');
     expect(red.querySelector('h2.clan-name .clan-name__metal')!.textContent!.trim()).toBe(
       'Crociata Rossa',
     );
@@ -231,14 +232,11 @@ describe('WelcomePage', () => {
     await TestBed.inject(ApplicationRef).whenStable();
 
     // Each clan of the alliance has its own crowned helmet.
-    expect(heroBadges().map((badge) => badge.getAttribute('src'))).toEqual([
-      CLAN_CRESTS.black,
-      CLAN_CRESTS.red,
-      CLAN_CRESTS.gold,
-    ]);
+    const crests = ['black', 'red', 'gold'].map((look) => `images/clan-crest-${look}.webp`);
+    expect(heroBadges().map((badge) => badge.getAttribute('src'))).toEqual(crests);
     expect(
       cards().map((c) => c.querySelector('.enlist__clan-badge')?.getAttribute('src') ?? null),
-    ).toEqual([CLAN_CRESTS.black, CLAN_CRESTS.red, CLAN_CRESTS.gold]);
+    ).toEqual(crests);
   });
 
   it('shows the districts of the capital around the Capital Hall, each with its name and level', async () => {
@@ -439,7 +437,11 @@ describe('WelcomePage', () => {
       'Crociata Rossa',
       "Crociata d'Oro",
     ]);
-    expect(cards.map((c) => c.getAttribute('data-look'))).toEqual(['black', 'red', 'gold']);
+    expect(cards.map((c) => [...c.classList].find((name) => name.startsWith('cn-look--')))).toEqual([
+      'cn-look--black',
+      'cn-look--red',
+      'cn-look--gold',
+    ]);
     expect(cards.map((c) => c.querySelector<HTMLAnchorElement>('.enlist__cta')!.href)).toEqual([
       'https://link.clashofclans.com/it?action=OpenClanProfile&tag=%232J8JVVCLC',
       'https://link.clashofclans.com/it?action=OpenClanProfile&tag=%232JU8RPR2G',

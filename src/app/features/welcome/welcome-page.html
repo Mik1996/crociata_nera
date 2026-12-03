@@ -31,7 +31,7 @@
       <crn-act-code actId="code" [actLabel]="'welcome.acts.code.title' | translate" />
       @for (s of alliedClans(); track s.allied.tag) {
         <crn-act-allied
-          [actId]="'allied-' + s.allied.look"
+          [actId]="'allied-' + s.allied.slug"
           [actLabel]="s.clan.name"
           [actLength]="2.2"
           [clan]="s.clan"

@@ -89,6 +89,7 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /clan/records': { access: 'public', probe: ok },
   'GET /base-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
   'GET /clan-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
+  'GET /clans': { access: 'public', probe: ok },
   'GET /health': { access: 'public', probe: ok },
 
   // The clans' data: members of the alliance only.

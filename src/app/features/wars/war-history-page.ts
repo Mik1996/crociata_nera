@@ -3,7 +3,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { allianceClanQuery } from '../../core/config/alliance-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { WarHistoryRow } from '../../core/models';
 import { WarService } from '../../core/services/war.service';
@@ -43,15 +43,16 @@ import { ScrollFade } from '../../shared/directives/scroll-fade';
 export class WarHistoryPage {
   private readonly wars = inject(WarService);
   private readonly router = inject(Router);
+  private readonly clans = inject(AllianceClans);
 
-  /** Clan of the alliance asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=<slug>`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: nothing is read before. */
   protected readonly clan = injectShownClan(this.clanParam);
   /** Query parameters of the page of a war of the clan shown. */
   protected readonly warQuery = computed(() => {
     const clan = this.clan();
-    return clan ? allianceClanQuery(clan.tag) : {};
+    return clan ? this.clans.query(clan.tag) : {};
   });
 
   /** Ended wars of the clan, filtered, sorted and paged by the backend, with the record of every war. */

@@ -4,7 +4,7 @@ import { MessageKey as K } from '@/lib/http/message-key';
 import { CLAN_IMAGE_CONTENT_TYPE } from '@/modules/clans/clan-image';
 import { CLAN_IMAGE_SLOTS, MAX_ACTIVE_CLANS } from '@/modules/clans/clan.model';
 import { createClanSchema, lookupClanQuerySchema, reorderClansSchema, updateClanSchema } from '@/modules/clans/clans.schemas';
-import { AdminClan, ClanLookup } from '../models/clans';
+import { AdminClan, ClanLookup, PublicClan } from '../models/clans';
 import { ApiOperation, FieldDoc, requestPart } from '../operation';
 
 const TAG: FieldDoc = { description: 'Clan tag (`%23` for `#`, or without it).', example: '%232JU8RPR2G' };
@@ -30,6 +30,18 @@ const IMAGE: FieldDoc =
 const one = (description: string, messages: K[]) => ({ 200: { description, result: AdminClan, messages } });
 
 export const CLANS_OPERATIONS: ApiOperation[] = [
+  {
+    method: 'GET',
+    path: '/clans',
+    operationId: 'listPublicClans',
+    tag: 'Clans',
+    summary: 'The clans of the alliance',
+    description:
+      'Every clan of the alliance, archived ones too (their pages stay), the main one (`CLAN_TAG`) first, then in their order: their `?clan=` slug, colours, pictures (`GET /clan-images/{key}/{variant}`) and game badge. Public: the welcome page draws them too.',
+    access: 'public',
+    rateLimit: ApiName.CLANS_READ,
+    responses: { 200: { description: 'The clans.', result: z.array(PublicClan) } },
+  },
   {
     method: 'GET',
     path: '/admin/clans',

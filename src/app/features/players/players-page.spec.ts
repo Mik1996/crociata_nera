@@ -76,10 +76,11 @@ describe('PlayersPage', () => {
     expect(headers[headers.indexOf('Ruolo') + 1]).toBe('Clan');
     const tags = Array.from(el.querySelectorAll<HTMLElement>('tr.mat-mdc-row td crn-tag'));
     const byName = new Map(tags.map((t) => [t.textContent!.trim(), t.className]));
-    expect(byName.get('Crociata Rossa')).toContain('tag--clan-red');
-    expect(byName.get("Crociata d'Oro")).toContain('tag--clan-gold');
+    expect(byName.get('Crociata Rossa')).toContain('tag--clan');
+    expect(byName.get('Crociata Rossa')).toContain('cn-look--red');
+    expect(byName.get("Crociata d'Oro")).toContain('cn-look--gold');
     expect([...byName].find(([name]) => name.startsWith('Crociata Nera'))?.[1]).toContain(
-      'tag--clan-black',
+      'cn-look--black',
     );
   });
 });

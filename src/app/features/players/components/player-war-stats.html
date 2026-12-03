@@ -82,7 +82,7 @@
       [source]="wars"
       [columns]="columns"
       [caption]="'player.warsPlayed' | translate"
-      [filters]="filters"
+      [filters]="filters()"
     >
       <ng-container matColumnDef="date">
         <th mat-header-cell *matHeaderCellDef>{{ 'common.date' | translate }}</th>
@@ -91,9 +91,7 @@
       <ng-container matColumnDef="clan">
         <th mat-header-cell *matHeaderCellDef>{{ 'players.clan' | translate }}</th>
         <td mat-cell *matCellDef="let p">
-          <crn-tag [tone]="clanTone(p.clanTag)" appearance="solid">
-            {{ clanNames.get(p.clanTag) ?? p.clanTag }}
-          </crn-tag>
+          <crn-clan-tag [clanTag]="p.clanTag" />
         </td>
       </ng-container>
       <ng-container matColumnDef="opponent">

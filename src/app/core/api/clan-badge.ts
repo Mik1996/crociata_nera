@@ -1,21 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
-import { ClanLook } from '../config/alliance-clans';
 import { CocApiService } from './coc-api';
 
 /**
- * Logos of the clans of the alliance (crowned helmets; Crociata Nera's is the favicon): the default
- * badge of a clan while the official one has not arrived, is missing, or fails to load (offline).
+ * Logo of the site (a crowned helmet, also the favicon): the default badge of the main clan while
+ * the official one has not arrived, is missing, or fails to load (offline). The other clans show
+ * their own crest (`SiteClan.crest`).
  */
-export const CLAN_CRESTS: Readonly<Record<ClanLook, string>> = {
-  black: 'images/clan-crest-black.webp',
-  red: 'images/clan-crest-red.webp',
-  gold: 'images/clan-crest-gold.webp',
-};
-
-/** Logo of Crociata Nera, the clan of the site. */
-export const CLAN_CREST_URL = CLAN_CRESTS.black;
+export const CLAN_CREST_URL = 'images/clan-crest-black.webp';
 
 /**
  * Official badge of the clan (`badgeUrls.large`), from the public data of the clans: header and the

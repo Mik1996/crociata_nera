@@ -227,10 +227,10 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`) syncs wars, CWL, raids and
   commendations. Commendations are awarded once per closed period and frozen.
 - Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the alliance: `<crn-clan-switch>`
-  writes `?clan=black|red|gold` in the address; without it the user's own clan (`PreferredClan`: first of Nera, Rossa,
-  d'Oro with a verified account, from `/auth/me/memberships`; Nera for the others; the pages wait for it,
-  `injectShownClan`), so links to a given clan always carry it (`allianceClanQuery`, backend `clanPageParam`); the war
-  detail without it is Nera's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
+  writes `?clan=<slug>` in the address (the clan's slug; `black|red|gold` for the demo's clans); without it the user's own
+  clan (`PreferredClan`: first active clan, in order, with a verified account, from `/auth/me/memberships`; the main clan
+  for the others; the pages wait for it, `injectShownClan`), so links to a given clan always carry it
+  (`AllianceClans.query`, backend `clanPageParam`); the war detail without it is the main clan's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
   OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover every clan, archived ones too; the CWL selection is Nera's only.
 - Clans of the alliance: the main clan is `CLAN_TAG`; the others are in the `Clans` collection
   (`modules/clans/clan.model.ts`: tag, name, slug = `?clan=` of the pages, look, order, `active`/`archived`, roles
@@ -247,6 +247,15 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `stand|guard|heart|fist|oath`): transparent PNG/WebP, re-encoded by `sharp` (`clan-image.ts`: crest 128/256/512 longest
   side, mascot 360/640/1024 wide, 2:3) into `ClanImages` (MongoDB), public `GET /clan-images/{key}/{variant}` (random
   key, immutable cache). The name follows the game (`refreshClanName` in `syncMembers`).
+- The frontend reads the clans once from the public `GET /clans` (`AllianceClans`, `core/clans/alliance-clans.ts`:
+  `all`/`active`/`main`/`names`, `byTag`/`bySlug`/`query`, `refresh()` after a change on `/admin/clans`; until then, or
+  when unreachable, only the main clan of `APP_CONFIG` without pictures; `SiteClan` with `crest` and `mascot` pictures
+  per pose, `mascotPicture` falls back to `stand`). Mock mode and the demo: `core/mock/demo-clans.ts`. Colours of a clan:
+  `[crnClanLook]="clan"` (`shared/directives/clan-look.ts`) puts the `--cn-look-*` tokens of its look on an element
+  (`clan-looks` mixin of `_color-palette.scss`: presets `black|red|gold`, `custom` derived from `--cn-look-base`/`-accent`
+  with `color-mix`); `crn-tag tone="clan"`, segments with `look`, `.cn-clan-cta`, `<crn-clan-tag [clanTag]>`, the
+  welcome scenes and the recruitment cards read them. `<crn-mascot [clan]>` draws a clan's mascot (the main one by
+  default; nothing without pictures).
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
@@ -292,7 +301,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   pictures come in the language of the page (`?lang=`, words in `announcement-texts.ts` for it/en/es) and
   a post goes out in it; a published one keeps its `language`. Captions end with hashtags (kind and clan,
   base posts `#TH17`); `announcementLink` gives the page of the site an announcement leads to (main clan:
-  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=black|red|gold`; none without an `https` `APP_URL`):
+  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=<slug>`; none without an `https` `APP_URL`):
   the "crociatanera.it" of the caption links it, and a single picture gets an "Open on the site" button
   (albums cannot have buttons). Pictures are
   SVG drawn on the server in the PDFs' iron look (`image/`, colours copied from `--cn-pdf-*`, kept equal by

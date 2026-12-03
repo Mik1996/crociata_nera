@@ -9,12 +9,14 @@ import { Observable } from 'rxjs';
 import { AdminClan, BackendMessage } from '../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../core/backend/backend-errors';
 import { ClansAdminService } from '../../../core/backend/clans-admin.service';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
 import { LocalDatePipe } from '../../../core/i18n/locale-pipes';
 import { Alert } from '../../../shared/components/alert/alert';
 import { Icon } from '../../../shared/components/icon/icon';
 import { LoadState } from '../../../shared/components/load-state/load-state';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
-import { Tag, TagTone } from '../../../shared/components/tag/tag';
+import { Tag } from '../../../shared/components/tag/tag';
+import { ClanLook } from '../../../shared/directives/clan-look';
 import { ScrollFade } from '../../../shared/directives/scroll-fade';
 import { ArchiveClanDialog, ArchiveClanDialogData } from './archive-clan-dialog';
 import { ClanDialog, ClanDialogData } from './clan-dialog';
@@ -34,6 +36,7 @@ const DIALOG_CONFIG = {
   selector: 'crn-clans-page',
   imports: [
     Alert,
+    ClanLook,
     Icon,
     LoadState,
     LocalDatePipe,
@@ -53,6 +56,8 @@ const DIALOG_CONFIG = {
 export class ClansPage {
   private readonly service = inject(ClansAdminService);
   private readonly dialog = inject(MatDialog);
+  /** The clans as the rest of the site sees them: read again after every change. */
+  private readonly alliance = inject(AllianceClans);
 
   protected readonly list = rxResource({ stream: () => this.service.list() });
   protected readonly clans = computed(() => (this.list.hasValue() ? this.list.value() : []));
@@ -68,10 +73,6 @@ export class ClansPage {
   protected crestUrl(clan: AdminClan): string | null {
     const crest = clan.images.crest;
     return crest ? this.service.imageUrl(crest.key, '128') : clan.badgeUrl;
-  }
-
-  protected lookTone(clan: AdminClan): TagTone | null {
-    return clan.look === 'custom' ? null : `clan-${clan.look}`;
   }
 
   /** How many pictures of the mascot the clan has, out of five. */
@@ -117,6 +118,7 @@ export class ClansPage {
       .subscribe((archived) => {
         if (!archived) return;
         this.replace(archived);
+        this.alliance.refresh();
         this.feedback.set({ kind: 'success', messages: [{ key: 'SUCCESS.CLAN_ARCHIVED' }] });
       });
   }
@@ -136,6 +138,7 @@ export class ClansPage {
       .subscribe((changed) => {
         if (!changed) return;
         this.list.reload();
+        this.alliance.refresh();
         this.feedback.set({
           kind: 'success',
           messages: [
@@ -157,6 +160,7 @@ export class ClansPage {
       next: (value) => {
         this.feedback.set({ kind: 'success', messages: done(value) });
         this.busy.set(null);
+        this.alliance.refresh();
       },
       error: (error: unknown) => {
         const { fields, general } = backendErrors(error);

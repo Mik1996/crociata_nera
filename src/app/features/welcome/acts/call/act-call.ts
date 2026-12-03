@@ -8,7 +8,7 @@ import { ActHeading } from '../act-heading/act-heading';
 
 /**
  * Last act, the call: the three mascots (Gold, Black and Red) under rays of light, then the
- * recruitment banner with the in-game links to join Crociata Nera and its allied clans.
+ * recruitment banner with the in-game links to join the main clan and its allied clans.
  */
 @Component({
   selector: 'crn-act-call',
@@ -20,6 +20,6 @@ import { ActHeading } from '../act-heading/act-heading';
 })
 export class ActCall {
   readonly clan = input.required<Clan>();
-  /** Allied clans, recruiting next to Crociata Nera. */
+  /** Allied clans, recruiting next to the main clan. */
   readonly alliedClans = input<readonly LoadedAlliedClan[]>([]);
 }

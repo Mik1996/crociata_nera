@@ -64,3 +64,9 @@ export const ClanLookup = model(
     registered: z.enum(Object.values(ClanStatus) as [string, ...string[]]).nullable().describe('Its state when it is already in the registry; `null` otherwise.'),
   }),
 );
+
+export const PublicClan = model(
+  'PublicClan',
+  'A clan of the alliance as every page draws it.',
+  AdminClan.pick({ tag: true, name: true, slug: true, look: true, colors: true, status: true, main: true, badgeUrl: true, images: true }),
+);

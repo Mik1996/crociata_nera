@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, map, Observable, of } from 'rxjs';
-import { allianceClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
+import { selectionFilters } from '../../shared/components/table/clan-tables';
+import { demoClanNames } from './demo-clans';
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { CocApiService } from '../api/coc-api';
@@ -85,7 +86,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
   }
 
   getPlayersTable(query: TableQuery, season?: string): Observable<TablePage<CwlSelectionPlayer>> {
-    const names = allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    const names = demoClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const filters = selectionFilters((tag) => names.get(tag) ?? tag);
     return this.get(season).pipe(
       map((selection) => applyTableQuery(selection.players, filters, query)),

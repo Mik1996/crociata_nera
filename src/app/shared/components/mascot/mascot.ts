@@ -1,24 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { ClanLook } from '../../../core/config/alliance-clans';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
+import { mascotPicture, MascotPose, SiteClan } from '../../../core/clans/site-clan';
+
+export type { MascotPose } from '../../../core/clans/site-clan';
 
 /**
- * Poses of the main mascot, the clan's mascot (pictures in `public/images/crusader/`). The Red
- * and the Gold mascots of the allied clans only have `stand`.
- */
-export type MascotPose = 'stand' | 'guard' | 'heart' | 'fist' | 'oath';
-
-/** Widths of the pictures (1024 × 1536 originals, 2:3). */
-const WIDTHS = [360, 640, 1024] as const;
-
-/** Picture of a pose at a given width (`crusader-stand-640`, `crusader-red-stand-640`…). */
-export function mascotImage(pose: MascotPose, width: (typeof WIDTHS)[number] = 640, look: ClanLook = 'black'): string {
-  const name = look === 'black' ? pose : `${look}-${pose}`;
-  return `images/crusader/crusader-${name}-${width}.webp`;
-}
-
-/**
- * The main mascot ("Crociato Nero"), the clan's own character, in one of his poses: a glow
- * behind him (colour from `--mascot-glow`), a slow breathing and a fog veil at his feet.
+ * A clan's mascot (the main clan's by default: the site's own character) in one of its poses, from
+ * the pictures of the clan (`GET /clans`; a missing pose shows the standing one, a clan without a
+ * mascot shows nothing): a glow behind it (colour from `--mascot-glow`), a slow breathing and a fog
+ * veil at its feet.
  *
  * The parent places and sizes the host (2:3 box) and drives the entrance with `--mascot-in`
  * (0 hidden in the fog, 1 fully visible), usually from the act's progress. Decorative: no alt text.
@@ -28,19 +18,20 @@ export function mascotImage(pose: MascotPose, width: (typeof WIDTHS)[number] = 6
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mascot.html',
   styleUrl: './mascot.scss',
-  host: { 'aria-hidden': 'true', '[attr.data-pose]': 'pose()', '[attr.data-look]': 'look()' },
+  host: { 'aria-hidden': 'true', '[attr.data-pose]': 'pose()' },
 })
 export class Mascot {
+  private readonly clans = inject(AllianceClans);
+
   readonly pose = input.required<MascotPose>();
-  /** main mascot (Crociata Nera) or the mascot of an allied clan. */
-  readonly look = input<ClanLook>('black');
+  /** The clan whose mascot is drawn; the main clan without it. */
+  readonly clan = input<SiteClan | null>(null);
   /** Displayed width, for the browser's choice among the picture sizes. */
   readonly sizes = input('min(60vh, 70vw)');
   /** First picture on screen: loaded at once instead of lazily. */
   readonly priority = input(false);
 
-  protected readonly src = computed(() => mascotImage(this.pose(), 640, this.look()));
-  protected readonly srcset = computed(() =>
-    WIDTHS.map((w) => `${mascotImage(this.pose(), w, this.look())} ${w}w`).join(', '),
+  protected readonly picture = computed(() =>
+    mascotPicture(this.clan() ?? this.clans.main(), this.pose()),
   );
 }

@@ -1,5 +1,5 @@
 import { CwlSelectionPlayer, CwlSelectionStatus } from '../../../core/backend/backend-api.types';
-import { ALLIED_CLANS } from '../../../core/config/alliance-clans';
+import { DEMO_ALLIED_CLANS } from '../../../core/mock/demo-clans';
 import {
     ClanRole,
     CwlPlayerRow,
@@ -45,7 +45,7 @@ const ROLE_ORDER: Record<ClanRole, number> = { leader: 0, coLeader: 1, elder: 2,
 
 /**
  * The league filter offers the leagues of the members, highest first (sent by the backend); the
- * clan filter the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}).
+ * clan filter the clans of the alliance (`clans`: tag → name, from `AllianceClans.names()`).
  */
 export function memberStatsFilters(
   leagues: readonly { id: number; name: string }[],
@@ -93,12 +93,12 @@ export const memberStatsSortKey: SortKey<MemberStatsRow> = (m, column) =>
     : column === 'role'
       ? ROLE_ORDER[m.role] * 100 - m.townHall
       : column === 'clan'
-        ? (ALLIED_CLANS.findIndex((c) => c.tag === m.clanTag) + 1) * 10_000 +
+        ? (DEMO_ALLIED_CLANS.findIndex((c) => c.tag === m.clanTag) + 1) * 10_000 +
           ROLE_ORDER[m.role] * 100 -
           m.townHall
         : byColumn(m, column);
 
-/** The clan filter offers the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}). */
+/** The clan filter offers the clans of the alliance (`clans`: tag → name, from `AllianceClans.names()`). */
 export function playerWarsFilters(clans: ReadonlyMap<string, string>): TableFilters<WarPerformance> {
   return {
     ...PLAYER_WARS_FILTERS,
@@ -176,7 +176,7 @@ const RANKING_FILTERS: TableFilters<RankingRow> = {
   averageStarsConceded: { type: 'number' },
 };
 
-/** The clan filter offers the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}). */
+/** The clan filter offers the clans of the alliance (`clans`: tag → name, from `AllianceClans.names()`). */
 export function periodWarsFilters(clans: ReadonlyMap<string, string>): TableFilters<PeriodWarRow> {
   return { ...PERIOD_WARS_FILTERS, clan: clanFilter(clans) };
 }
@@ -210,9 +210,12 @@ export const periodWarsSortKey: SortKey<PeriodWarRow> = (w, column) =>
 export const rankingSortKey: SortKey<RankingRow> = (r, column) =>
   column === 'clan' ? allianceClanIndex(r.clanTag) : byColumn(r, column);
 
-/** Position of a clan of the alliance: 0 for the main clan, then the allied clans in their order. */
+/**
+ * Position of a clan of the demo: 0 for the main clan, then the allied clans in their order (the
+ * sort keys serve the mock data; the backend sorts by the order of the registry).
+ */
 function allianceClanIndex(clanTag: string): number {
-  return ALLIED_CLANS.findIndex((c) => c.tag === clanTag) + 1;
+  return DEMO_ALLIED_CLANS.findIndex((c) => c.tag === clanTag) + 1;
 }
 
 /** Filter of a column with the tag of a clan of the alliance (`clans`: tag → name). */
@@ -268,12 +271,4 @@ export function selectionFilters(
     war: { type: 'number', value: (p) => (p.war.wars ? p.war.averageStarsPerAttack : null) },
     heroes: { type: 'number', value: (p) => p.heroes?.levels },
   };
-}
-
-/** Names of the clans of the alliance by tag. */
-export function allianceClanNames(main: { tag: string; name: string }): Map<string, string> {
-  return new Map<string, string>([
-    [main.tag, main.name],
-    ...ALLIED_CLANS.map((c) => [c.tag, c.name] as [string, string]),
-  ]);
 }

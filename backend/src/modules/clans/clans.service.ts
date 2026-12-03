@@ -37,6 +37,27 @@ export interface ClanView {
   images: Record<ClanImageSlot, ClanImageRef | null>;
 }
 
+/** A clan of the registry as every visitor sees it (`GET /clans`): what the pages draw it with. */
+export type PublicClan = Pick<ClanView, 'tag' | 'name' | 'slug' | 'look' | 'colors' | 'status' | 'main' | 'badgeUrl' | 'images'>;
+
+/**
+ * `GET /clans`: every clan of the registry, archived ones too (their pages stay), the main one
+ * first, then in their order, with what the site draws them with: colours, pictures, badge.
+ */
+export async function listPublicClans(): Promise<PublicClan[]> {
+  return (await listClans()).map(({ tag, name, slug, look, colors, status, main, badgeUrl, images }) => ({
+    tag,
+    name,
+    slug,
+    look,
+    colors,
+    status,
+    main,
+    badgeUrl,
+    images,
+  }));
+}
+
 /** A clan of the game, before it is added. */
 export interface ClanLookup {
   tag: string;

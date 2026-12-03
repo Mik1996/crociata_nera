@@ -59,8 +59,8 @@
                 } @else {
                   <crn-tag tone="success">{{ 'clansAdmin.status.active' | translate }}</crn-tag>
                 }
-                @if (lookTone(c); as tone) {
-                  <crn-tag [tone]="tone" appearance="solid">{{
+                @if (c.look !== 'custom') {
+                  <crn-tag tone="clan" appearance="solid" [crnClanLook]="c">{{
                     'clansAdmin.look.' + c.look | translate
                   }}</crn-tag>
                 } @else if (c.colors; as colors) {
@@ -79,10 +79,6 @@
                 }
               </p>
               <dl class="clan__facts">
-                <div>
-                  <dt>{{ 'clansAdmin.facts.slug' | translate }}</dt>
-                  <dd class="cn-num">?clan={{ c.slug }}</dd>
-                </div>
                 <div>
                   <dt>{{ 'clansAdmin.facts.since' | translate }}</dt>
                   <dd>{{ c.trackedSince | localDate }}</dd>

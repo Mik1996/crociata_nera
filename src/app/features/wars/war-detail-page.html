@@ -70,7 +70,7 @@
             <crn-war-participants-table
               [caption]="'warDetail.performance' | translate"
               [warId]="w.id"
-              [clanTag]="clan().tag"
+              [clanTag]="clan()?.tag"
               [attacksPerMember]="w.attacksPerMember"
               [inProgress]="w.state !== 'ended'"
               [preparation]="w.state === 'preparation'"

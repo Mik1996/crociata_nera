@@ -1,5 +1,5 @@
-<section [attr.aria-labelledby]="'trend-' + clan().look">
-  <h2 [id]="'trend-' + clan().look" class="trend-title">
+<section [attr.aria-labelledby]="'trend-' + clan().slug">
+  <h2 [id]="'trend-' + clan().slug" class="trend-title">
     {{ 'dashboard.trend' | translate: { n: trend().length } }}
   </h2>
   <crn-load-state

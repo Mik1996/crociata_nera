@@ -1,8 +1,8 @@
 <crn-clan-hero
   [clan]="clan()"
-  [look]="allied().look"
+  [site]="allied()"
   [headingLevel]="2"
-  [titleId]="'clan-name-' + allied().look"
+  [titleId]="'clan-name-' + allied().slug"
   [kicker]="('welcome.acts.act' | translate: { n: act.numeral() }) + ' · ' + ('welcome.acts.allied.kicker' | translate)"
   [ctaLabel]="'welcome.acts.allied.cta' | translate"
   [ctaHref]="link()"

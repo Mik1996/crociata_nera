@@ -100,6 +100,44 @@ export const WAR_CALL_BANNERS: Readonly<Record<'black' | 'red' | 'gold', WarCall
   },
 };
 
+/** `#rrggbb` mixed with another colour: `amount` 0 keeps it, 1 gives the other. */
+function mix(color: string, other: string, amount: number): string {
+  const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const a = channels(color);
+  const b = channels(other);
+  return `#${a.map((v, i) => Math.round(v + (b[i]! - v) * amount).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Relative luminance of `#rrggbb` (0 black, 1 white). */
+function luminance(color: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/**
+ * The banner of a clan's war calls: a preset's, or one worked out from the two colours of a
+ * `custom` look (cloth of the clan's colour, trim of its accent, dark words on a light cloth).
+ */
+export function warCallBanner(look: string, colors: { base: string; accent: string } | null): WarCallBanner {
+  if (look === 'red' || look === 'gold' || look === 'black') return WAR_CALL_BANNERS[look];
+  if (!colors) return WAR_CALL_BANNERS.black;
+  const light = luminance(colors.base) > 0.4;
+  const ink = light ? mix(colors.base, '#000000', 0.85) : IRON_THEME.text;
+  return {
+    top: mix(colors.base, '#ffffff', 0.08),
+    bottom: mix(colors.base, '#000000', 0.7),
+    label: light ? ink : colors.accent,
+    text: ink,
+    value: light ? ink : mix(colors.accent, '#ffffff', 0.25),
+    muted: light ? mix(colors.base, '#000000', 0.65) : IRON_THEME.muted,
+    trim: colors.accent,
+    vignette: mix(colors.base, '#000000', 0.45),
+  };
+}
+
 /**
  * Token of `src/styles/_color-palette.scss` each colour is copied from (`test/announcement-theme.test.ts`
  * compares them). Colours of the pictures only (league shades, division tags) have none.

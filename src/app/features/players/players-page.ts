@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { MemberStatsRow } from '../../core/models';
@@ -18,8 +19,8 @@ import { Meter } from '../../shared/components/meter/meter';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { allianceTagTone, Tag } from '../../shared/components/tag/tag';
-import { allianceClanNames, memberStatsFilters } from '../../shared/components/table/clan-tables';
+import { ClanTag } from '../../shared/components/clan-tag/clan-tag';
+import { memberStatsFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
@@ -45,7 +46,7 @@ import { roleKey } from '../../shared/labels';
     TownHallIcon,
     Meter,
     PlayerCell,
-    Tag,
+    ClanTag,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
@@ -58,11 +59,8 @@ export class PlayersPage {
   private readonly commendationService = inject(CommendationService);
   private readonly config = inject(APP_CONFIG);
   protected readonly statsWindow = this.config.statsWindow;
-  /** Names of the clans of the alliance by tag (the clan column and its filter). */
-  protected readonly clanNames = allianceClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
+  /** The clans of the alliance (the filter of the clan column). */
+  private readonly clans = inject(AllianceClans);
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
 
@@ -107,11 +105,8 @@ export class PlayersPage {
 
   /** Filters of the table: the leagues offered are the ones of the members. */
   protected readonly filters = computed(() =>
-    memberStatsFilters(this.members.summary()?.leagues ?? [], this.clanNames),
+    memberStatsFilters(this.members.summary()?.leagues ?? [], this.clans.names()),
   );
-
-  /** The tag of a clan of the alliance is in its colours. */
-  protected readonly clanTone = allianceTagTone;
 
 
   protected open(m: MemberStatsRow): void {

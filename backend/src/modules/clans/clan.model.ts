@@ -143,6 +143,11 @@ const CLANS_BEFORE_REGISTRY = {
   alliedSince: new Date('2026-11-14T00:00:00Z'),
 } as const;
 
+/** Files of `public/` the pictures of the clans followed before the registry are imported from. */
+export function picturesBeforeRegistry(): string[] {
+  return Object.values(CLANS_BEFORE_REGISTRY.pictures).flatMap((slots) => Object.values(slots));
+}
+
 /**
  * Puts the main clan (`CLAN_TAG`) in the registry, and the clans the site followed before it:
  *
