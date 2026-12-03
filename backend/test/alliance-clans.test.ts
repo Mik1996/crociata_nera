@@ -4,7 +4,23 @@ import { GET as listDonationSeasons } from '@/app/api/v1/donations/seasons/route
 import { GET as listRaids } from '@/app/api/v1/raids/seasons/route';
 import { GET as listWarHistory } from '@/app/api/v1/wars/history/route';
 import { GET as listWars } from '@/app/api/v1/wars/route';
-import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
+import {
+  allianceClanTags,
+  clanName,
+  clanPageParam,
+  clanWithRole,
+  ensureClanRegistry,
+  knownClans,
+  knownClanTags,
+  periodSuffix,
+  reloadClanRegistry,
+  untaggedClanTag,
+} from '@/lib/coc/alliance-clans';
+import { resetEnvCache } from '@/lib/config/env';
+import { allianceMemberTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
+import { ClanRosterModel } from '@/modules/access/clan-roster.model';
+import { ClanModel, migrateAllianceClans } from '@/modules/clans/clan.model';
+import { CommendationAwardModel, CommendationPeriodModel } from '@/modules/commendations/commendation-award.model';
 import { syncCommendations, syncMembers } from '@/modules/commendations/commendation-sync.service';
 import { migrateSecondaryClanJoins, PlayerModel } from '@/modules/commendations/player.model';
 import { syncCwl } from '@/modules/cwl/cwl-sync.service';
@@ -14,6 +30,7 @@ import { RaidSeasonModel } from '@/modules/raids/raid.model';
 import { syncWars } from '@/modules/wars/war-sync.service';
 import { WarModel } from '@/modules/wars/war.model';
 import { mockCocApi } from './coc-mock';
+import { NERA, ORO, ROSSA } from './clans';
 import { call, cocWar, memberToken } from './helpers';
 
 afterEach(() => {
@@ -21,9 +38,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const NERA = '#2J8JVVCLC';
-const ROSSA = '#2JU8RPR2G';
-const ORO = '#2RRYUGQYJ';
 const path = (tag: string) => `/clans/${encodeURIComponent(tag)}`;
 const roster = (...members: { tag: string; name: string; donations?: number }[]) => ({ body: { memberList: members } });
 
@@ -238,5 +252,107 @@ describe('donations in the clans of the alliance', () => {
     await DonationTotalModel.create({ season: '2026-11', playerTag: '#GOLD1', playerName: 'Gold', clanTag: ORO, donations: 999, updatedAt: new Date() });
     const listed = (await call(listDonationSeasons, { token })).body.result[0].players.map((p: { tag: string }) => p.tag);
     expect(listed).toEqual(['#RED1', '#BLACK1']);
+  });
+});
+
+describe('registry of the clans', () => {
+  const restoreMain = () => {
+    process.env.CLAN_TAG = NERA;
+    resetEnvCache();
+  };
+  afterEach(restoreMain);
+
+  const war = (clanTag: string, prep: string) => ({
+    warKey: `${prep}-${clanTag}`,
+    clanTag,
+    state: 'warEnded',
+    preparationStartTime: new Date(prep),
+    startTime: new Date(prep),
+    endTime: new Date(prep),
+    lastSyncedAt: new Date(),
+  });
+
+  it('registers the clans followed before it, once', async () => {
+    await ClanModel.deleteMany({});
+    await WarModel.collection.insertMany([war(NERA, '2025-06-01T10:00:00Z'), war(NERA, '2025-01-01T10:00:00Z'), war(ROSSA, '2026-11-15T10:00:00Z')]);
+    await CommendationPeriodModel.collection.insertOne({ periodKey: 'month:2026-10', processedAt: new Date(), awards: 0 });
+    // d'Oro has no war saved yet, but its members are known.
+    await PlayerModel.create({ tag: '#GOLD1', name: 'Gold', clanTag: ORO, inClan: true });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    await migrateAllianceClans(new Date('2026-12-03T00:00:00Z'));
+    await migrateAllianceClans(new Date('2026-12-04T00:00:00Z'));
+    expect(info).toHaveBeenCalledTimes(1);
+    const clans = await ClanModel.find().sort({ order: 1 }).lean();
+    expect(clans.map(({ tag, slug, look, legacy, roles, trackedSince }) => ({ tag, slug, look, legacy, roles, trackedSince }))).toEqual([
+      { tag: NERA, slug: 'black', look: 'black', legacy: true, roles: [], trackedSince: new Date('2025-01-01T10:00:00Z') },
+      { tag: ROSSA, slug: 'red', look: 'red', legacy: false, roles: ['cwlOverflow'], trackedSince: new Date('2026-11-14T00:00:00Z') },
+      { tag: ORO, slug: 'gold', look: 'gold', legacy: false, roles: [], trackedSince: new Date('2026-11-14T00:00:00Z') },
+    ]);
+  });
+
+  it('registers only the main clan of a new site, without legacy data', async () => {
+    await ClanModel.deleteMany({});
+    process.env.CLAN_TAG = '#NEWCLAN1';
+    resetEnvCache();
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    await migrateAllianceClans(new Date('2026-12-03T00:00:00Z'));
+    await reloadClanRegistry();
+    expect(knownClans()).toEqual([
+      expect.objectContaining({ tag: '#NEWCLAN1', slug: 'main', main: true, legacy: false, trackedSince: new Date('2026-12-03T00:00:00Z') }),
+    ]);
+    // Its periods carry the clan, like every other clan's.
+    expect(periodSuffix('#NEWCLAN1')).toBe('@#NEWCLAN1');
+    expect(untaggedClanTag()).toBe('#NEWCLAN1');
+  });
+
+  it('keeps the periods without suffix for the legacy clan when the main clan changes', async () => {
+    process.env.CLAN_TAG = ROSSA;
+    resetEnvCache();
+    await reloadClanRegistry();
+    expect(allianceClanTags()).toEqual([ROSSA, NERA, ORO]);
+    expect(periodSuffix(NERA)).toBe('');
+    expect(periodSuffix(ROSSA)).toBe(`@${ROSSA}`);
+    expect(untaggedClanTag()).toBe(NERA);
+  });
+
+  it('stops following an archived clan, its data stay readable', async () => {
+    const token = await memberToken('archive-viewer');
+    await ClanRosterModel.updateOne({ clanTag: ORO }, { $set: { memberTags: ['#GOLD1'], leaderTags: [], chiefTags: [], syncedAt: new Date() } }, { upsert: true });
+    resetClanAccessCache();
+    expect(await allianceMemberTags()).toContain('#GOLD1');
+    mockCocApi({
+      '/currentwar': { body: cocWar({ state: 'warEnded', clan: { ...cocWar().clan, tag: ORO, name: "Crociata d'Oro" } }) },
+      '/warlog': { status: 403, body: { reason: 'accessDenied' } },
+    });
+    await syncWars(new Date('2026-11-07T12:00:00Z'), ORO);
+
+    await ClanModel.updateOne({ tag: ORO }, { $set: { status: 'archived', archivedAt: new Date() } });
+    await reloadClanRegistry();
+    resetClanAccessCache();
+    expect(allianceClanTags()).toEqual([NERA, ROSSA]);
+    expect(knownClanTags()).toEqual([NERA, ROSSA, ORO]);
+    // No access through it, no sync, but its pages and statistics still answer.
+    expect(await allianceMemberTags()).not.toContain('#GOLD1');
+    const wars = await call(listWars, { token, path: `/api/v1/wars?clan=${encodeURIComponent(ORO)}` });
+    expect(wars.status).toBe(200);
+    expect(wars.body.result.total).toBe(1);
+    expect(clanPageParam(ORO)).toBe('gold');
+
+    // The main clan cannot be archived.
+    await ClanModel.updateOne({ tag: NERA }, { $set: { status: 'archived' } });
+    await reloadClanRegistry();
+    expect(allianceClanTags()[0]).toBe(NERA);
+  });
+
+  it('is read on first use, and knows the main clan only while it cannot be read', async () => {
+    const registry = (globalThis as { __clanRegistry?: { clans: unknown } }).__clanRegistry!;
+    registry.clans = null;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(allianceClanTags()).toEqual([NERA]);
+    expect(warn).toHaveBeenCalledOnce();
+    await ensureClanRegistry();
+    expect(allianceClanTags()).toEqual([NERA, ROSSA, ORO]);
+    expect(clanName(ROSSA)).toBe('Crociata Rossa');
+    expect(clanWithRole('cwlOverflow')).toBe(ROSSA);
   });
 });

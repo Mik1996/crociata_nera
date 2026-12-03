@@ -1,4 +1,4 @@
-import { allianceClanTags } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, clanRank, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { liveClan } from '@/lib/coc/live-coc';
 import { env } from '@/lib/config/env';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
@@ -102,10 +102,9 @@ export interface PlayerWarRow {
 /** Higher leagues first, then trophies; players without a league last. */
 const leagueKey = (m: MemberStatsRow) => (m.league?.id ?? 0) * 1_000_000 + m.trophies;
 
-/** Clans in the order of the alliance (Nera, Rossa, d'Oro), then the role within each clan. */
+/** Clans in the order of the alliance (the main one first), then the role within each clan. */
 const clanKey = (m: MemberStatsRow) => {
-  const index = allianceClanTags().indexOf(m.clanTag);
-  return (index < 0 ? 99 : index) * 10_000 + ROLE_ORDER[m.role] * 100 - m.townHall;
+  return Math.min(clanRank(m.clanTag), 99) * 10_000 + ROLE_ORDER[m.role] * 100 - m.townHall;
 };
 
 export const MEMBER_STATS_TABLE = defineTable<MemberStatsRow>(
@@ -133,7 +132,7 @@ export const MEMBER_STATS_TABLE = defineTable<MemberStatsRow>(
 export const PLAYER_WARS_TABLE = defineTable<PlayerWarRow>(
   {
     date: { label: 'the end of the war', filter: 'date', sort: true },
-    clan: { label: 'the tag of the clan the war was played in', filter: 'select', value: (p) => p.clanTag, sort: (p) => allianceClanTags().indexOf(p.clanTag) },
+    clan: { label: 'the tag of the clan the war was played in', filter: 'select', value: (p) => p.clanTag, sort: (p) => clanRank(p.clanTag) },
     opponent: { label: "the opponent's name", filter: 'text', sort: true },
     result: { label: 'the result', filter: 'select', options: WAR_RESULTS, sort: true },
     mapPosition: { label: 'position in the line-up', sort: true },
@@ -185,7 +184,7 @@ async function clanMembers(clanTag: string): Promise<ClanMember[]> {
   } catch (error) {
     console.warn(`[players] member list of ${clanTag} read from the saved players: ${(error as Error).message}`);
     // Players saved before the other clans were tracked have no clan: they are of the main clan.
-    const tags = clanTag === env().CLAN_TAG ? [clanTag, null] : [clanTag];
+    const tags = clanTag === untaggedClanTag() ? [clanTag, null] : [clanTag];
     const saved = await PlayerModel.find({ inClan: true, clanTag: { $in: tags } }).lean();
     return saved.map((p) => ({
       tag: p.tag,
@@ -355,6 +354,6 @@ export async function getMemberStats(tag: string, now = new Date()): Promise<Mem
  */
 export async function listPlayerWars(tag: string, query: TableQuery, now = new Date()): Promise<TablePage<PlayerWarRow>> {
   const [member, alliance] = await Promise.all([findMember(tag), allianceWars(now)]);
-  const clanTag = member?.clanTag ?? env().CLAN_TAG ?? '';
+  const clanTag = member?.clanTag ?? untaggedClanTag() ?? '';
   return queryTable(playerWars(tag, memberWindow(clanTag, alliance).wars), PLAYER_WARS_TABLE, query);
 }

@@ -1,4 +1,5 @@
-import { ALLIANCE_CLAN_TAGS } from '@/lib/coc/alliance-clans';
+import { clanWithRole } from '@/lib/coc/alliance-clans';
+import { ClanRole } from '@/modules/clans/clan.model';
 import { escapeHtml } from '@/lib/telegram/telegram-client';
 import {
   AnnouncementData,
@@ -84,9 +85,6 @@ function clanLevelCaption(t: AnnouncementTexts, data: ClanLevelData): string {
   return [c.title(data.clanName, data.level), '', c.rise(data.level), '', c.thanks(data.clanName), '', c.footer].join('\n');
 }
 
-/** Clan where the players not picked for the line-up play the CWL (Crociata Rossa). */
-const LINEUP_OTHERS_CLAN = ALLIANCE_CLAN_TAGS[1]!;
-
 function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
   const c = t.caption.lineup;
   const clanOf = (tag: string) => (tag === data.clanTag ? null : clanName(tag));
@@ -100,8 +98,10 @@ function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
   list(c.reserves, '🪑', data.reserves, data.starters.length + 1);
   lines.push('');
   if ([...data.starters, ...data.reserves].some((p) => p.clanTag !== data.clanTag)) lines.push(c.move);
-  // Who was not picked plays the CWL in the second clan of the alliance.
-  lines.push(c.others(clanName(LINEUP_OTHERS_CLAN)), '', c.footer);
+  // Who was not picked plays the CWL in the clan with that role, when there is one.
+  const others = clanWithRole(ClanRole.CWL_OVERFLOW);
+  if (others) lines.push(c.others(clanName(others)), '');
+  lines.push(c.footer);
   return lines.join('\n');
 }
 

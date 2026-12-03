@@ -17,7 +17,9 @@ import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
 import { announcementSvgs } from '@/modules/announcements/image/announcement-image';
 import { handleRsvpUpdate, refreshRsvpButtons } from '@/modules/announcements/war-call.service';
+import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
 import { UserModel } from '@/modules/auth/user.model';
+import { ClanModel } from '@/modules/clans/clan.model';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { receiveUpdate } from '@/modules/telegram/telegram-updates';
 import { call, memberToken } from './helpers';
@@ -144,6 +146,10 @@ describe('war calls', () => {
       return res.body.messages.map((m) => m.key);
     };
     expect(await keys({ clanTag: '#NOPE' })).toContain('ERROR.INVALID_FIELD');
+    // An archived clan has no wars any more.
+    await ClanModel.updateOne({ tag: '#2RRYUGQYJ' }, { $set: { status: 'archived', archivedAt: new Date() } });
+    await reloadClanRegistry();
+    expect(await keys({ clanTag: '#2RRYUGQYJ' })).toContain('ERROR.INVALID_FIELD');
     expect(await keys({ startsAt: 'domenica' })).toContain('ERROR.INVALID_FIELD');
     expect(await keys({ message: 'x'.repeat(701) })).toContain('ERROR.CAPTION_IS_TOO_LONG');
     expect(await keys({ scheduledAt: '2020-01-01T00:00:00Z' })).toContain('ERROR.SCHEDULE_IN_THE_PAST');

@@ -231,7 +231,15 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   d'Oro with a verified account, from `/auth/me/memberships`; Nera for the others; the pages wait for it,
   `injectShownClan`), so links to a given clan always carry it (`allianceClanQuery`, backend `clanPageParam`); the war
   detail without it is Nera's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
-  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover all three clans; the CWL selection is Nera's only.
+  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover every clan, archived ones too; the CWL selection is Nera's only.
+- Clans of the alliance: the main clan is `CLAN_TAG`; the others are in the `Clans` collection
+  (`modules/clans/clan.model.ts`: tag, name, slug = `?clan=` of the pages, look, order, `active`/`archived`, roles
+  such as `cwlOverflow`, `trackedSince`, `legacy`), read by the registry of `lib/coc/alliance-clans.ts`
+  (`ensureClanRegistry` once per process, `reloadClanRegistry` after a change; synchronous readers). An archived
+  clan keeps its data (history, statistics, its pages) but is no longer read, gives no access and gets no
+  announcements; the main clan is never archived. The `legacy` clan (Crociata Nera) owns the data saved before the
+  site followed more clans: periods without `@<tag>`, documents without `clanTag`, the initial records.
+  `migrateAllianceClans` registered the main clan and Rossa/d'Oro (only where their wars are saved).
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and

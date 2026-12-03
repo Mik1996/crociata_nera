@@ -1,4 +1,4 @@
-import { ALLIANCE_CLAN_NAMES, periodSuffix, primaryClanTag } from '@/lib/coc/alliance-clans';
+import { clanName as registryClanName, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
 import {
   COMMENDATION_TYPES,
@@ -230,7 +230,7 @@ export type AnnouncementData =
   | WarCallData;
 
 export function clanName(clanTag: string): string {
-  return ALLIANCE_CLAN_NAMES[clanTag] ?? clanTag;
+  return registryClanName(clanTag);
 }
 
 /** The commendations awarded in some periods, grouped by commendation (catalogue order). */
@@ -401,7 +401,7 @@ export async function buildCwlData(clanTag: string, season: string): Promise<Cwl
  * (totals saved before the clan was tracked count for the main clan). `null` when nobody donated there.
  */
 export async function buildDonationsData(clanTag: string, season: string): Promise<DonationsData | null> {
-  const clanFilter = clanTag === primaryClanTag() ? { $in: [clanTag, null] } : clanTag;
+  const clanFilter = clanTag === untaggedClanTag() ? { $in: [clanTag, null] } : clanTag;
   const totals = await DonationTotalModel.find({ season, clanTag: clanFilter, donations: { $gt: 0 } })
     .sort({ donations: -1, playerName: 1 })
     .lean();

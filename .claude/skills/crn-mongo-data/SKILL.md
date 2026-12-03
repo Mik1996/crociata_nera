@@ -34,6 +34,7 @@ Never print connection strings. To refresh `dev` from `Prod`, use the `crn-copy-
 | `CwlExclusions` | unique `{playerTag, season}` (`season: null` = until revoked) | |
 | `Users.playerTags` | partial unique | one owner per game account |
 | `DefenseBases.layoutId` | unique | same layout once |
+| `Clans` | unique `tag` and `slug`; partial unique `legacy: true` | one registry entry per clan, one legacy clan |
 
 ## Migrations
 

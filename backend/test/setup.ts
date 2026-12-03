@@ -1,10 +1,13 @@
 import mongoose from 'mongoose';
 import { afterAll, beforeEach, inject } from 'vitest';
+import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
 import { resetLiveCache } from '@/lib/coc/live-cache';
 import { resetEnvCache } from '@/lib/config/env';
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { resetRateLimits } from '@/lib/http/rate-limit';
 import { resetClanAccessCache } from '@/modules/access/clan-access.service';
+import { TEST_CLANS } from './clans';
+import { ClanModel } from '@/modules/clans/clan.model';
 
 process.env.DATABASE_URL = inject('databaseUrl');
 process.env.JWT_SECRET = 'test-secret-that-is-at-least-32-characters-long';
@@ -21,6 +24,9 @@ beforeEach(async () => {
   await connectToDatabase();
   await Promise.all(mongoose.modelNames().map((name) => mongoose.model(name).syncIndexes()));
   await Promise.all(Object.values(mongoose.connection.collections).map((c) => c.deleteMany({})));
+  // The clans of the alliance of Crociata Nera's site: Nera (main, legacy), Rossa, d'Oro.
+  await ClanModel.create(TEST_CLANS);
+  await reloadClanRegistry();
 });
 
 afterAll(async () => {

@@ -1,4 +1,4 @@
-import { allianceClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, periodSuffix, primaryClanTag, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { CommendationPeriodModel } from '@/modules/commendations/commendation-award.model';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { LegendSeasonModel } from '@/modules/legends/legend-season.model';
@@ -311,7 +311,7 @@ async function promotionDrafts(now: Date, gate: KindGate, report: DraftSyncRepor
     // Turned off: the best league follows the player all the same, the promotion is just not news.
     if (!gate.enabled(AnnouncementKind.PROMOTION)) continue;
 
-    const clanTag = player.clanTag ?? primaryClanTag()!;
+    const clanTag = player.clanTag ?? untaggedClanTag()!;
     // Every arrival at the top is its own announcement: the key carries the time.
     const key = `promotion:${player.tag}:${league.id}${backToTop ? `:${now.getTime()}` : ''}`;
     const open = await AnnouncementModel.findOne({ kind: AnnouncementKind.PROMOTION, subject: player.tag, state: AnnouncementState.DRAFT });

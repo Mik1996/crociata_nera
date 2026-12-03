@@ -19,10 +19,15 @@ official API; the API is GET-only except `verifytoken`. API gotchas are listed i
   (`LIVE_TTL_MS`: clan 1 min, current war 30 s, war log 5 min, player 10 min, raids 1 min, rankings
   10 min) via `cachedRead` (`live-cache.ts`). Wrap route reads in `fromCocApi(...)` → 502
   `COC_API_UNAVAILABLE`. A new live read gets its own TTL entry and cache key.
-- The three clans: `backend/src/lib/coc/alliance-clans.ts` (`ALLIANCE_CLAN_TAGS`, `primaryClanTag()` from
-  `CLAN_TAG`, `allianceClanTags()` main first, `periodSuffix(clanTag)` → `''` or `@<tag>`). Pages show
-  the main clan; most data is saved for all three (wars, CWL, raids, rosters, donations, commendations,
-  records, announcements).
+- The clans: registry in `backend/src/lib/coc/alliance-clans.ts` over the `Clans` collection
+  (`modules/clans/clan.model.ts`), read once per process by `ensureClanRegistry()` (`apiHandler`, each
+  scheduler run, Telegram timers) and kept on `globalThis`; `reloadClanRegistry()` after a change.
+  Synchronous readers: `primaryClanTag()` (`CLAN_TAG`), `allianceClanTags()` (active clans, main first:
+  what the scheduler reads and what gives access), `knownClanTags()` (archived ones too: history,
+  statistics, `?clan=`), `clanName`, `clanRank`, `clanPageParam` (slug), `clanWithRole`,
+  `legacyClanTag()`/`untaggedClanTag()` (owner of documents saved without a clan), `periodSuffix(clanTag)`
+  → `''` for the legacy clan, `@<tag>` otherwise. Most data is saved for every active clan (wars, CWL,
+  raids, rosters, donations, commendations, records, announcements); an archived clan is no longer read.
 
 ## The scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`)
 

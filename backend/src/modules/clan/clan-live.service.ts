@@ -1,5 +1,5 @@
 import { CocApiError, GLOBAL_LOCATION_ID } from '@/lib/coc/coc-client';
-import { ALLIANCE_CLAN_NAMES, allianceClanTags } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, clanName } from '@/lib/coc/alliance-clans';
 import { fromCocApi, liveClan, liveClanRank, liveCurrentWar, livePlayer, liveWarLog } from '@/lib/coc/live-coc';
 import { env } from '@/lib/config/env';
 import { throwException } from '@/lib/http/api-error';
@@ -98,7 +98,7 @@ export async function getMemberships(playerTags: readonly string[]): Promise<Mem
         role: ROLES[m.role ?? ''] ?? 'member',
         townHallLevel: m.townHallLevel ?? null,
         clanTag,
-        clanName: (clan?.['name'] as string | undefined) ?? ALLIANCE_CLAN_NAMES[clanTag] ?? clanTag,
+        clanName: (clan?.['name'] as string | undefined) ?? clanName(clanTag),
       });
     }
   }

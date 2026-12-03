@@ -10,6 +10,7 @@ import { buildResult, MessageDescriptor } from './base-result';
 import { corsHeaders, isOriginAllowed } from './cors';
 import { MessageKey } from './message-key';
 import { consumeRateLimit } from './rate-limit';
+import { ensureClanRegistry } from '@/lib/coc/alliance-clans';
 
 /** Authenticated caller, from the access token. */
 export interface AuthUser {
@@ -103,6 +104,8 @@ export function apiHandler<P extends object = object, T = unknown, A extends boo
         throwException(403, MessageKey.ORIGIN_NOT_ALLOWED);
       }
 
+      // The clans of the alliance: who has access, which `?clan=` exist (read once per process).
+      await ensureClanRegistry();
       const user = await authenticate(
         request,
         !!options.auth ||

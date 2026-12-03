@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
-import { allianceClanTags, primaryClanTag } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, legacyClanTag, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { CocApiError, fetchCapitalRankings, fetchClan, fetchClanRankings } from '@/lib/coc/coc-client';
 import { WarModel } from '@/modules/wars/war.model';
 import { ClanRecordsModel } from './clan-records.model';
@@ -70,7 +70,7 @@ const rankingSchema = z.object({ items: z.array(z.object({ tag: z.string(), rank
  * already part of the seeded perfect wars count.
  */
 export async function ensureClanRecords(clanTag: string, now: Date): Promise<void> {
-  const seed = clanTag === primaryClanTag() ? INITIAL_CLAN_RECORDS : EMPTY_CLAN_RECORDS;
+  const seed = clanTag === legacyClanTag() ? INITIAL_CLAN_RECORDS : EMPTY_CLAN_RECORDS;
   const record = (value: number) => ({ value, achievedAt: null });
   await ClanRecordsModel.updateOne(
     { clanTag },

@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import { allianceClanTags, primaryClanTag } from '../coc/alliance-clans';
+import { allianceClanTags, ensureClanRegistry, primaryClanTag } from '../coc/alliance-clans';
 import { connectToDatabase } from '../db/mongoose';
 import { syncCommendations, syncMembers } from '@/modules/commendations/commendation-sync.service';
 import { syncPlayerProfiles } from '@/modules/commendations/player-profile-sync.service';
@@ -106,6 +106,7 @@ export async function runWarSync(): Promise<WarSyncReport | null> {
   state.runStartedAt = startedAt;
   try {
     await connectToDatabase();
+    await ensureClanRegistry();
     // Last read of the donations before the season ends: first, the steps below may take a while.
     const seasonEnding = state.seasonCheckAt !== null && state.seasonCheckAt.getTime() <= startedAt.getTime() + MIN_DELAY_MS;
     if (seasonEnding) await runDonationRead();

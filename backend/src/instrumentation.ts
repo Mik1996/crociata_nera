@@ -19,6 +19,11 @@ export async function register(): Promise<void> {
     console.error('[telegram] not started:', (error as Error).message);
   }
 
+  // The clans of the alliance, registered from the clans followed before the registry (no-op once
+  // done). Route handlers and the scheduler read it on their first use too.
+  const { ensureClanRegistry } = await import('./lib/coc/alliance-clans');
+  void ensureClanRegistry();
+
   // Data migrations of the saved documents (no-op once done).
   const { connectToDatabase } = await import('./lib/db/mongoose');
   const { migrateLinkedPlayers } = await import('./modules/auth/user.model');

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
 import { CocApiError, fetchClan } from '@/lib/coc/coc-client';
-import { allianceClanTags, periodSuffix } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { LegendSeasonModel } from '@/modules/legends/legend-season.model';
 import { DonationSeasonRecord, endedSeasons, ongoingSeason, recordDonations } from '@/modules/donations/donation.service';
@@ -201,7 +201,7 @@ export async function syncMembers(now = new Date()): Promise<MembersSyncResult> 
   // time (just tracked): its members were already in it, since an unknown date.
   const current = await PlayerModel.find({ inClan: true }).select('tag clanTag').lean();
   const known = new Set(current.map((p) => p.tag));
-  const tracked = new Set(current.map((p) => p.clanTag ?? primary));
+  const tracked = new Set(current.map((p) => p.clanTag ?? untaggedClanTag() ?? primary));
   for (const { clanTag, members } of rosters) {
     const joining = tracked.has(clanTag);
     for (const m of members) {

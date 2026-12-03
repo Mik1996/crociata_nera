@@ -1,4 +1,4 @@
-import { allianceClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/alliance-clans';
+import { allianceClanTags, periodSuffix, primaryClanTag, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { ApiError, throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
 import { UserModel } from '@/modules/auth/user.model';
@@ -63,7 +63,7 @@ export interface CwlSelection extends CwlRanking {
 const DAY_MS = 86_400_000;
 const NO_WAR: WarTotals = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0 };
 
-/** Current members of the clans of the alliance; those saved before the clan was tracked (`clanTag: null`) are the main clan's. */
+/** Current members of the clans of the alliance; those saved before the clan was tracked (`clanTag: null`) are the legacy clan's (`untaggedClanTag`). */
 function allianceMemberFilter() {
   return { inClan: true, clanTag: { $in: [...allianceClanTags(), null] } };
 }
@@ -98,7 +98,7 @@ export async function computeRanking(season: string, now = new Date()): Promise<
     return {
       tag: m.tag,
       name: m.name,
-      clanTag: m.clanTag ?? primary,
+      clanTag: m.clanTag ?? untaggedClanTag() ?? primary,
       role: m.role ?? null,
       league: m.league?.id && m.league.name ? { id: m.league.id, name: m.league.name, iconUrl: m.league.iconUrl ?? null } : null,
       townHallLevel: m.townHallLevel ?? null,

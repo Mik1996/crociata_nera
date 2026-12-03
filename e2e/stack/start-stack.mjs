@@ -74,6 +74,18 @@ async function main() {
   const client = await MongoClient.connect(databaseUrl);
   const database = client.db();
   log(`MongoDB in memory on ${new URL(databaseUrl.replace('mongodb', 'http')).host}`);
+  // The clans of the alliance of the demo, registered as an administrator would (the backend
+  // registers by itself only the main clan of an empty database).
+  const trackedSince = new Date(Date.now() - 365 * 86_400_000);
+  const clan = (tag, name, slug, order, roles = []) => ({
+    tag, name, slug, look: slug, order, status: 'active', roles, trackedSince, archivedAt: null, legacy: order === 0,
+    createdAt: trackedSince, updatedAt: trackedSince,
+  });
+  await database.collection('Clans').insertMany([
+    clan(CLANS.nera, 'Crociata Nera', 'black', 0),
+    clan(CLANS.rossa, 'Crociata Rossa', 'red', 1, ['cwlOverflow']),
+    clan(CLANS.oro, "Crociata d'Oro", 'gold', 2),
+  ]);
 
   // 2. Fake external services.
   const data = buildGameData(new Date());

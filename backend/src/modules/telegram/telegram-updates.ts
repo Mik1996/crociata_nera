@@ -1,4 +1,5 @@
 import { env } from '@/lib/config/env';
+import { ensureClanRegistry } from '@/lib/coc/alliance-clans';
 import { connectToDatabase } from '@/lib/db/mongoose';
 import { isTelegramConfigured, TelegramApiError, telegramApi } from '@/lib/telegram/telegram-client';
 import { publishDueAnnouncements, SCHEDULE_CHECK_EVERY_MS } from '@/modules/announcements/announcement-schedule.service';
@@ -53,6 +54,7 @@ export function startTelegram(): void {
 
   const sync = () =>
     connectToDatabase()
+      .then(ensureClanRegistry)
       .then(requestBasePostSync)
       .catch((error: unknown) => console.error('[telegram] base posts not synced:', (error as Error).message));
   void sync();
@@ -65,6 +67,7 @@ export function startTelegram(): void {
     if (publishing) return;
     publishing = true;
     connectToDatabase()
+      .then(ensureClanRegistry)
       .then(() => publishDueAnnouncements())
       .catch((error: unknown) => console.error('[telegram] scheduled announcements not published:', (error as Error).message))
       .finally(() => (publishing = false));
@@ -105,7 +108,7 @@ async function poll(): Promise<void> {
         { offset, timeout: POLL_TIMEOUT_S, allowed_updates: TELEGRAM_UPDATE_TYPES },
         { timeoutMs: (POLL_TIMEOUT_S + 10) * 1000 },
       );
-      if (updates.length) await connectToDatabase();
+      if (updates.length) await connectToDatabase().then(ensureClanRegistry);
       for (const update of updates) {
         offset = Math.max(offset, update.update_id + 1);
         await receiveUpdate(update);

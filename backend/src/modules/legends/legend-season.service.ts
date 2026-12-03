@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { primaryClanTag } from '@/lib/coc/alliance-clans';
+import { primaryClanTag, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import {
   CocApiError,
   fetchClan,
@@ -268,7 +268,7 @@ async function seasonResults(seasonId: string, apiSeasonId: string): Promise<Leg
     results.push({
       tag: member.tag,
       name: member.name,
-      clanTag: member.clanTag ?? primaryClanTag()!,
+      clanTag: member.clanTag ?? untaggedClanTag()!,
       rank: placed.rank,
       trophies: placed.trophies,
       countryRank: countryRank(member.tag, placed.rank, season?.countryRanking ?? null, finalByTag),

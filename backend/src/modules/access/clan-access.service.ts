@@ -9,7 +9,7 @@ import { ClanRosterModel } from './clan-roster.model';
  * Members of the clans of the alliance (with a verified linked account) see the whole site;
  * everybody else only the public pages.
  */
-export { ALLIANCE_CLAN_TAGS, allianceClanTags } from '@/lib/coc/alliance-clans';
+export { allianceClanTags } from '@/lib/coc/alliance-clans';
 
 /** How long a member list read from the Clash of Clans API is trusted. */
 export const ROSTER_TTL_MS = 5 * 60_000;

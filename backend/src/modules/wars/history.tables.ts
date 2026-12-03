@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
-import { allianceClanTags, allianceMemberTags } from '@/modules/access/clan-access.service';
+import { clanRank, knownClanTags } from '@/lib/coc/alliance-clans';
+import { allianceMemberTags } from '@/modules/access/clan-access.service';
 import { getPeriod, HistoryPlayerStats, HistoryWar } from './history.service';
 import { WAR_RESULTS } from './war-history.table';
 
@@ -29,7 +30,7 @@ export const RANKING_TABLE = defineTable<RankingRow>(
       label: "the tag of the clan of the player's most recent war of the period",
       filter: 'select',
       value: (r) => r.clanTag,
-      sort: (r) => allianceClanTags().indexOf(r.clanTag),
+      sort: (r) => clanRank(r.clanTag),
     },
     wars: { label: 'wars played', filter: 'number', sort: true },
     attacksUsed: { label: 'attacks used', filter: 'number', sort: true },
@@ -64,7 +65,7 @@ export const PERIOD_WARS_TABLE = defineTable<PeriodWarRow>(
       label: 'the tag of the clan of the alliance that played the war',
       filter: 'select',
       value: (w) => w.clanTag,
-      sort: (w) => allianceClanTags().indexOf(w.clanTag),
+      sort: (w) => clanRank(w.clanTag),
     },
     opponent: { label: "the opponent's name or tag", filter: 'text', value: (w) => [w.opponent, w.opponentTag], sort: (w) => w.opponent },
     size: { label: 'players per side', filter: 'number', value: (w) => w.teamSize, sort: (w) => w.teamSize },
@@ -93,7 +94,7 @@ export async function listRanking(
   options: { minWars: number; currentMembersOnly: boolean },
   query: TableQuery,
 ): Promise<TablePage<RankingRow>> {
-  const [{ players }, members] = await Promise.all([getPeriod(period, allianceClanTags()), memberTags()]);
+  const [{ players }, members] = await Promise.all([getPeriod(period, knownClanTags()), memberTags()]);
   const isMember = (tag: string) => !members || members.has(tag.toUpperCase());
   const rows = players
     .filter((p) => p.wars >= options.minWars)
@@ -104,7 +105,7 @@ export async function listRanking(
 
 /** `GET /history/{period}/wars`: a page of the wars of a period. */
 export async function listPeriodWars(period: string, query: TableQuery): Promise<TablePage<PeriodWarRow>> {
-  const { wars } = await getPeriod(period, allianceClanTags());
+  const { wars } = await getPeriod(period, knownClanTags());
   const rows = wars.map(({ players: _players, ...war }) => war);
   return queryTable(rows, PERIOD_WARS_TABLE, query);
 }

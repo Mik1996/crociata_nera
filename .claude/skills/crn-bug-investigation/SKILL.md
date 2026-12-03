@@ -59,7 +59,8 @@ Known traps worth checking early (all documented in `CLAUDE.md` "Backend notes")
   donation counters reset at season end and when a player leaves.
 - Idempotence: wars are keyed by preparation start + opponent; awards and closed selections are frozen;
   migrations re-run at every start.
-- Allied clans: data stored for all three clans; periods of non-main clans carry `@<tag>` (`periodSuffix`).
+- Clans of the alliance: registry `Clans` (`lib/coc/alliance-clans.ts`); data stored for every active clan;
+  periods carry `@<tag>` except those of the legacy clan (`periodSuffix`); archived clans are not read.
 - Auth: refresh rotation and grace window (`modules/auth/auth.service.ts`); roles read from the DB only on
   routes with `roles`.
 

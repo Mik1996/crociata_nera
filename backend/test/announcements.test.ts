@@ -30,6 +30,8 @@ import { ClanRecordsModel } from '@/modules/records/clan-records.model';
 import { EMPTY_CLAN_RECORDS, INITIAL_CLAN_RECORDS, syncOtherClanRecords } from '@/modules/records/clan-records.service';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { mockCocApi } from './coc-mock';
+import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
+import { ClanModel } from '@/modules/clans/clan.model';
 import { call, memberToken } from './helpers';
 import { mockTelegramApi, TELEGRAM_TEST_BASE_URL } from './telegram-mock';
 
@@ -568,6 +570,18 @@ describe('CWL line-ups', () => {
     const home = generatedCaption(buildLineupData(MAIN, '2026-12', rows.slice(1)));
     expect(home).not.toContain('tra i titolari e le riserve');
     expect(home).toContain('si spostino in Crociata Rossa');
+  });
+
+  it('send the others to the clan with the `cwlOverflow` role, and nowhere without one', async () => {
+    await ClanModel.updateOne({ tag: RED }, { $set: { roles: [] } });
+    await ClanModel.updateOne({ tag: GOLD }, { $set: { roles: ['cwlOverflow'] } });
+    await reloadClanRegistry();
+    expect(generatedCaption(buildLineupData(MAIN, '2026-12', rows))).toContain("si spostino in Crociata d'Oro");
+    await ClanModel.updateOne({ tag: GOLD }, { $set: { roles: [] } });
+    await reloadClanRegistry();
+    const caption = generatedCaption(buildLineupData(MAIN, '2026-12', rows));
+    expect(caption).not.toContain('Gli altri che vogliono partecipare');
+    expect(caption).toContain('Seguite la CWL su crociatanera.it');
   });
 
   it('draw one page with every starter and reserve', async () => {
