@@ -8,18 +8,20 @@
   <!-- Before the app starts (and for link previews): Crociata Nera's seo.home (demo-texts.json); an
        installation sets its own (SITE_TITLE, SITE_DESCRIPTION of deploy/.env, scripts/apply-install.mjs). -->
   <meta name="description" content="Crociata Nera è un clan italiano di Clash of Clans: guerre, Guerra della Lega tra clan (CWL) e Assalti alla Capitale ogni settimana. Scopri le regole e unisciti a noi.">
-  <!-- Initial browser UI colour (= --cn-bg of the default theme, before the styles load; ThemeService
-       then reads it from the palette). Keep in sync with APP_BACKGROUND of backend/src/modules/site/site-image.ts. -->
+  <!-- Browser UI colour (= --cn-bg of the theme). Keep in sync with APP_BACKGROUND of
+       backend/src/modules/site/site-image.ts. -->
   <meta name="theme-color" content="#0a0709">
   <script>
-    // Apply the saved theme (or the default one) before the app boots, to avoid a flash of the wrong theme.
-    // Keep in sync with THEMES / DEFAULT_THEME (src/app/core/theme/themes.ts).
+    // Wear the clan colours of the last visit before the app boots, to avoid a flash of the wrong
+    // colours (ClanTheme, src/app/core/theme/clan-theme.ts, keeps them and the key in step).
     (function () {
-      var themes = ['iron', 'steel'];
-      var theme = null;
-      try { theme = localStorage.getItem('crociata-nera.theme'); } catch (e) {}
-      if (themes.indexOf(theme) < 0) theme = 'iron';
-      document.documentElement.setAttribute('data-theme', theme);
+      var html = document.documentElement, worn = null;
+      try { worn = JSON.parse(localStorage.getItem('crociata-nera.look')); } catch (e) {}
+      var classes = worn && /^cn-look--(black|red|gold|custom)( cn-look--light)?$/.test(worn.classes) ? worn.classes : 'cn-look--black';
+      html.className = classes;
+      ['base', 'accent'].forEach(function (k) {
+        if (worn && /^#[0-9a-fA-F]{6}$/.test(worn[k])) html.style.setProperty('--cn-look-' + k, worn[k]);
+      });
     })();
   </script>
   <!-- Icons of the build (public/icons/): the app puts those of the site's logo in their place

@@ -42,12 +42,6 @@
     "change": "Cambia lingua (attuale: {{name}})",
     "menu": "Lingue disponibili"
   },
-  "theme": {
-    "change": "Cambia tema (attuale: {{name}})",
-    "menu": "Temi disponibili",
-    "iron": "Ferro",
-    "steel": "Acciaio"
-  },
   "kicker": {
     "dashboard": "Il quartier generale",
     "war": "Cronache del fronte",
@@ -1345,7 +1339,6 @@
   "settings": {
     "title": "Impostazioni",
     "subtitle": "Lingua dell'app",
-    "theme": "Tema",
     "language": "Lingua"
   },
   "cwl": {

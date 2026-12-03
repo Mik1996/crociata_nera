@@ -67,15 +67,6 @@
   color: var(--cn-on-gold);
 }
 
-/* Colored dot of the theme (its color comes from `ThemeOption.swatch`). */
-.swatch {
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  border: 1px solid var(--cn-outline);
-}
-
 .flag {
   flex: none;
   width: 2rem;

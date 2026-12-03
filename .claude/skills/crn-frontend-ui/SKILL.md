@@ -1,6 +1,6 @@
 ---
 name: crn-frontend-ui
-description: How to build or change Angular UI in Crociata Nera (pages, components, dialogs, styles, texts) with the project's design system — iron/gold themes, colour palette tokens, rem and spacing tokens, container queries, shared `crn-*` components and directives, icons, i18n in three languages, mock mode and the browser check. Use for any change under `src/app/**` templates or styles, `src/styles/`, `public/i18n/`, icons, or when the user asks for a new page, dialog, card, layout or visual fix.
+description: How to build or change Angular UI in Crociata Nera (pages, components, dialogs, styles, texts) with the project's design system — iron theme with the accents of the clan shown, colour palette tokens, rem and spacing tokens, container queries, shared `crn-*` components and directives, icons, i18n in three languages, mock mode and the browser check. Use for any change under `src/app/**` templates or styles, `src/styles/`, `public/i18n/`, icons, or when the user asks for a new page, dialog, card, layout or visual fix.
 ---
 
 # Frontend UI
@@ -47,7 +47,8 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 
 - `@use 'variables' as *;` for `$space-*`, `$radius-*`; `@use 'color-palette' as palette;` for
   `palette.alpha(var(--cn-x), 30%)`. Colours only via `var(--cn-*)`; a new colour means a new token in
-  `src/styles/_color-palette.scss` for **every theme** (look at how existing tokens are grouped).
+  `src/styles/_color-palette.scss` (look at how existing tokens are grouped); an accent that follows the clan
+  shown goes in `theme-tokens-iron` (black) **and** in every `theme-accents-<look>` (red, gold, custom).
 - Responsive: container queries on a parent (`container-type: inline-size`), base rules before the
   `@container` block; text fitting a box with `min(<size>, Ncqi)`.
 - No `::ng-deep`, no `!important`: use tokens, inherited CSS variables or global modifier classes in
@@ -80,6 +81,6 @@ administrators rewrite it on `/admin/site`. In specs, `useSiteTexts(texts, names
 2. Browser: `npm run start:mock` (public and mock-able pages; no signed-in user) — or ask the user to run
    `npm start` + `npm run backend` for pages needing a session. Browser tools (e.g. Safari MCP:
    navigate, screenshot, set viewport) can drive it.
-3. Look at: both themes (settings page), phone width (~360–400 px) and desktop, long names (emoji, other
+3. Look at: the clan colours (`?clan=red`, `?clan=gold` on a clan page), phone width (~360–400 px) and desktop, long names (emoji, other
    scripts), empty/loading/error states, Italian and one other language.
 4. Service-worker behaviour only with `npm run start:prod` (port 4400).

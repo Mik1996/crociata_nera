@@ -42,12 +42,6 @@
     "change": "Change language (current: {{name}})",
     "menu": "Available languages"
   },
-  "theme": {
-    "change": "Change theme (current: {{name}})",
-    "menu": "Available themes",
-    "iron": "Iron",
-    "steel": "Steel"
-  },
   "kicker": {
     "dashboard": "Headquarters",
     "war": "Chronicles from the front",
@@ -1345,7 +1339,6 @@
   "settings": {
     "title": "Settings",
     "subtitle": "App language",
-    "theme": "Theme",
     "language": "Language"
   },
   "cwl": {

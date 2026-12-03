@@ -23,13 +23,12 @@
 }
 
 // ---------------------------------------------------------------------------
-// Themes: each theme is a mixin of `--cn-*` colour tokens (see `color-palette`) applied to
-// `html[data-theme='<name>']`, set by ThemeService (and by an inline script in index.html before the
-// app boots, to avoid a flash of the wrong theme). The default theme also applies on `:root`.
-// To add a theme, see `src/app/core/theme/themes.ts`.
+// Theme: the iron tokens (see `color-palette`) on `:root`, with the accents of the clan the page
+// shows (`:root.cn-look--<look>`, set by ClanTheme and, before the app boots, by an inline script
+// in index.html, to avoid a flash of the wrong colours).
 // ---------------------------------------------------------------------------
 
-// Shapes and fonts of each theme (its colours are in `color-palette`).
+// Shapes and fonts of the theme (its colours are in `color-palette`).
 @mixin theme-shapes-iron {
   // Section titles, navigation, buttons, tabs, table headers: Roman capitals.
   --cn-font-heading: 'Cinzel', 'Times New Roman', serif;
@@ -46,22 +45,6 @@
   --cn-nav-item-inset-end: 0rem; // the banner reaches the edge of the navigation
   --cn-kpi-clip: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.875rem), 0 100%);
   --cn-kpi-foot: 0.875rem; // room for the tail
-}
-
-@mixin theme-shapes-steel {
-  --cn-font-heading: var(--cn-font-display);
-  --cn-heading-weight: 400;
-  --cn-heading-tracking: 0.02em;
-  --cn-card-border-width: 0.1875rem;
-  --cn-card-radius: #{$radius-xl};
-  --cn-control-radius: #{$radius-l};
-  --cn-button-border-width: 2px;
-  --cn-button-depth-size: 2px;
-  --cn-nav-active-clip: none;
-  --cn-nav-item-radius: #{$radius-l};
-  --cn-nav-item-inset-end: #{$space-s};
-  --cn-kpi-clip: none;
-  --cn-kpi-foot: 0rem;
 }
 
 :root {
@@ -88,21 +71,24 @@
   --cn-fs-brand: clamp(1rem, 0.7667rem + 1.037vw, 1.7rem);
 
   @include palette.identity-tokens;
-  @include palette.theme-tokens-iron; // default theme
+  @include palette.theme-tokens-iron;
   @include theme-shapes-iron;
 }
 
 // Colours of the clans of the alliance (`[crnClanLook]`).
 @include palette.clan-looks;
 
-:root[data-theme='iron'] {
-  @include palette.theme-tokens-iron;
-  @include theme-shapes-iron;
+// Accents of the clan the page shows (black: those of the iron tokens).
+:root.cn-look--red {
+  @include palette.theme-accents-red;
 }
 
-:root[data-theme='steel'] {
-  @include palette.theme-tokens-steel;
-  @include theme-shapes-steel;
+:root.cn-look--gold {
+  @include palette.theme-accents-gold;
+}
+
+:root.cn-look--custom {
+  @include palette.theme-accents-custom;
 }
 
 html {
@@ -165,8 +151,8 @@ body {
   height: 100%;
 }
 
-// Theme switch: 300 ms ease-out cross-fade between the old and the new theme
-// (ThemeService wraps the change in a View Transition).
+// Change of the clan's colours: 300 ms ease-out cross-fade between the old and the new accents
+// (ClanTheme wraps the change in a View Transition).
 ::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -1137,8 +1123,7 @@ img.cn-img-missing {
   }
 }
 
-.language-menu,
-.theme-menu {
+.language-menu {
   .mat-mdc-menu-item {
     min-width: 11.25rem;
   }
@@ -1161,14 +1146,6 @@ img.cn-img-missing {
   .active {
     color: var(--cn-gold-light);
     font-weight: 600;
-  }
-
-  .swatch {
-    display: inline-block;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    border: 1px solid var(--cn-outline);
   }
 
   .check {

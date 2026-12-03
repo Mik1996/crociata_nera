@@ -170,6 +170,13 @@ describe('Shell', () => {
     // The badge in the header comes from the public data of the clans: not under test.
     httpMock.match('/api/v1/welcome');
     httpMock.match('/api/v1/site');
+    httpMock.match('/api/v1/clans');
+    // The clans of the accounts, for the colours of the site (ClanTheme): not under test.
+    httpMock.expectOne('/api/v1/auth/me/memberships').flush({
+      result: [],
+      messages: [],
+      status: { code: 200, name: 'HTTP_STATUS.OK' },
+    });
 
     el.querySelector<HTMLButtonElement>('button.account')!.click();
     fixture.detectChanges();
@@ -240,6 +247,7 @@ describe('Shell', () => {
     fixture.detectChanges();
     httpMock.match('/api/v1/welcome');
     httpMock.match('/api/v1/site');
+    httpMock.match('/api/v1/clans');
     const ok = (bases: number, announcements = 0) => ({
       result: { bases, announcements },
       messages: [],

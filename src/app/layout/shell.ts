@@ -29,7 +29,7 @@ import { SiteIdentity } from '../core/site/site-identity';
 import { LanguageService } from '../core/i18n/language.service';
 import { LanguageCode } from '../core/i18n/languages';
 import { Connectivity } from '../core/pwa/connectivity';
-import { ThemeService } from '../core/theme/theme.service';
+import { ClanTheme } from '../core/theme/clan-theme';
 import { Alert } from '../shared/components/alert/alert';
 import { Avatar } from '../shared/components/avatar/avatar';
 import { Icon } from '../shared/components/icon/icon';
@@ -57,7 +57,7 @@ interface MenuGroup {
 /**
  * Main layout: header with the clan name, side navigation and content.
  * The side navigation is always there: signed out it only offers the public pages and the
- * settings (theme and language).
+ * settings (language).
  */
 @Component({
   selector: 'crn-shell',
@@ -98,7 +98,8 @@ export class Shell {
   protected readonly crestUrl = inject(SiteIdentity).logoUrl;
 
   protected readonly language = inject(LanguageService);
-  protected readonly theme = inject(ThemeService);
+  /** The accents of the site follow the clan the page shows (created with the shell). */
+  private readonly clanTheme = inject(ClanTheme);
   protected readonly auth = inject(AuthService);
   /** What waits on the Publications page: the badge next to "Publications" (administrators). */
   protected readonly pendingPublications = inject(PendingPublications);

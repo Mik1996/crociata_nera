@@ -10,7 +10,6 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { PlayerStats } from '../../../core/models';
 import { PlayerService } from '../../../core/services/player.service';
-import { ThemeService } from '../../../core/theme/theme.service';
 import { efficiency } from '../../../core/utils/war-stats';
 import {
     barSeries,
@@ -51,7 +50,6 @@ export class PlayerWarStats {
   protected readonly GAME_ICONS = GAME_ICONS;
 
   private readonly language = inject(LanguageService);
-  private readonly theme = inject(ThemeService);
 
   /** War stats of the player over the analysed window. */
   readonly stats = input.required<PlayerStats>();
@@ -89,8 +87,8 @@ export class PlayerWarStats {
     ),
   );
 
-  /** Chart colours of the current theme. */
-  private readonly chrome = computed(() => chartChrome(this.theme.current()));
+  /** Chart colours of the theme. */
+  private readonly chrome = computed(() => chartChrome());
 
   protected readonly starsOptions = computed(() =>
     baseChartOptions<'bar'>(this.chrome(), { min: 0, max: 6, legend: false }),

@@ -5,6 +5,7 @@ import { CocApiService } from '../../../core/api/coc-api';
 import { AuthService } from '../../../core/backend/auth.service';
 import { AllianceClans } from '../../../core/clans/alliance-clans';
 import { SiteClan } from '../../../core/clans/site-clan';
+import { wearShownClan } from '../../../core/theme/clan-theme';
 
 /**
  * The clan of the alliance the clan pages show when the address does not ask for one: the first
@@ -41,15 +42,17 @@ export class PreferredClan {
 /**
  * The clan a clan page shows: the one asked by the address (`?clan=<slug>`, archived clans too),
  * otherwise the user's {@link PreferredClan} — `undefined` while it is being worked out, so the page
- * waits instead of loading another clan first. Call in an injection context with the page's `clan`
- * input.
+ * waits instead of loading another clan first. The site wears its colours while the page lives
+ * ({@link wearShownClan}). Call in an injection context with the page's `clan` input.
  */
 export function injectShownClan(asked: () => string | undefined): Signal<SiteClan | undefined> {
   const clans = inject(AllianceClans);
   const preferred = inject(PreferredClan);
-  return computed(() => {
+  const shown = computed(() => {
     const slug = asked();
     if (slug && !clans.loaded()) return undefined;
     return clans.bySlug(slug) ?? preferred.clan();
   });
+  wearShownClan(shown);
+  return shown;
 }

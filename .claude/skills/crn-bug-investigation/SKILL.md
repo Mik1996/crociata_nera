@@ -80,7 +80,7 @@ Distinguish cause from symptom: "the table shows 0" is a symptom; "the war was s
 1. The regression test fails without the fix and passes with it (run it both ways when practical).
 2. Run the suites of the area touched, then the full checks listed in `CLAUDE.md` "Commands" if the fix
    is shared code.
-3. Visual bug: check in the browser again, both themes and phone width.
+3. Visual bug: check in the browser again, the clan colours (`?clan=red|gold`) and phone width.
 
 ## Output
 

@@ -5,7 +5,6 @@ import { firstValueFrom, of } from 'rxjs';
 import { App } from './app';
 import { CLAN_CREST_URL } from './core/api/clan-badge';
 import { CocApiService } from './core/api/coc-api';
-import { AVAILABLE_THEMES, DEFAULT_THEME, ThemeName, THEMES } from './core/theme/themes';
 import { provideCocApiTest } from './testing/fixtures';
 
 describe('App', () => {
@@ -142,46 +141,10 @@ describe('App', () => {
     localStorage.clear();
   });
 
-  it('hides the theme picker when there is a single theme', async () => {
-    TestBed.overrideProvider(AVAILABLE_THEMES, { useValue: THEMES.slice(0, 1) });
+  it('offers no theme picker: the colours follow the clan shown', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('button.theme-picker')).toBeNull();
-    expect(document.documentElement.dataset['theme']).toBe(DEFAULT_THEME);
-  });
-
-  it('switches theme from the header menu when more themes are available', async () => {
-    const other = 'other' as ThemeName;
-    TestBed.overrideProvider(AVAILABLE_THEMES, {
-      useValue: [...THEMES, { name: other, labelKey: 'theme.other', swatch: 'rgb(255, 255, 255)' }],
-    });
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const el = fixture.nativeElement as HTMLElement;
-
-    el.querySelector<HTMLButtonElement>('button.theme-picker')!.click();
-    await fixture.whenStable();
-    const options = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('.theme-menu [mat-menu-item]'),
-    );
-    expect(options.map((o) => o.querySelector('.theme-name')?.textContent?.trim())).toEqual([
-      'Ferro',
-      'Acciaio',
-      'theme.other',
-    ]);
-    expect(options[2].querySelector<HTMLElement>('.swatch')?.style.background).toBe(
-      'rgb(255, 255, 255)',
-    );
-
-    options[2].click();
-    await fixture.whenStable();
-    expect(document.documentElement.dataset['theme']).toBe(other);
-    expect(el.querySelector('button.theme-picker .theme-picker__label')?.textContent?.trim()).toBe(
-      'theme.other',
-    );
-    localStorage.clear();
-    document.documentElement.dataset['theme'] = DEFAULT_THEME;
+    expect((fixture.nativeElement as HTMLElement).querySelector('button.theme-picker')).toBeNull();
   });
 
   it('offers a link to skip to the main content', async () => {

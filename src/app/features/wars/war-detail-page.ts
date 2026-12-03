@@ -9,6 +9,7 @@ import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate } from '../../core/i18n/locale-pipes';
 import { WarService } from '../../core/services/war.service';
+import { wearShownClan } from '../../core/theme/clan-theme';
 import { computeWarKpi } from '../../core/utils/war-stats';
 import { Icon } from '../../shared/components/icon/icon';
 import { KpiCard } from '../../shared/components/kpi-card/kpi-card';
@@ -89,4 +90,8 @@ export class WarDetailPage {
     const w = this.war();
     return w?.hasDetails ? computeWarKpi(w) : null;
   });
+
+  constructor() {
+    wearShownClan(this.clan); // the site wears the colours of the clan that played the war
+  }
 }

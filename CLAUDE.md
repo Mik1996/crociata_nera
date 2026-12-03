@@ -94,8 +94,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Selector prefix `crn` (Crociata Nera): components `crn-xxx`, directives `[crnXxx]` (set in `angular.json`).
 - Prettier: `printWidth` 100, single quotes, Angular parser for HTML. The user's editor formats on
   save, so diffs often contain formatting changes.
-- Colours: the **only** place with colour literals is `src/styles/_color-palette.scss` (theme tokens
-  per theme + identity tokens, grouped by meaning). Elsewhere use `var(--cn-*)`, and
+- Colours: the **only** place with colour literals is `src/styles/_color-palette.scss` (the iron theme's
+  tokens, the clan accents `theme-accents-*`, identity tokens, grouped by meaning). Elsewhere use `var(--cn-*)`, and
   `@use 'color-palette' as palette;` + `palette.alpha(var(--cn-x), 30%)` for transparency; TS reads
   tokens with `cssColor()` (`src/app/shared/styles/css-color.ts`). `npm run lint:colors` (in CI) fails
   on any other literal.
@@ -169,6 +169,12 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   (`paintIronPlate`, PDF fonts, 3D medal from `MedalSnapshots.still`), square 1080 or story 1080×1920. Used by
   "Share" in the commendation dialog, only for the signed-in user's own earned medals
   (`CommendationShareDialog`: Web Share API with caption, download, copy caption).
+- One theme (iron); its accents follow the clan of the data shown (`ClanTheme`, `core/theme/clan-theme.ts`):
+  the clan registered by the page (`injectShownClan` does it; elsewhere `wearShownClan(clan)`), else the user's
+  `PreferredClan`, else black. `<html class="cn-look--…">` lays `theme-accents-<look>` over the iron tokens (header,
+  buttons, frames, active menu item, stat tiles) and gives the page scenes the `--cn-look-*` tokens; an inline
+  script of `index.html` puts the last look back before the app starts (CSP hash). Surfaces, text and charts do not
+  change: check new accents with `?clan=red|gold` too.
 - Pages filling the viewport use `host: { class: 'page--fill' }` and a `.page__scroll` area with
   `crnScrollFade` (scrollbars are hidden site-wide; the fade bands hint at more content).
 - Empty/loading/error states: `<crn-load-state>` (shows the clan badge in empty states, `ClanBadge`).

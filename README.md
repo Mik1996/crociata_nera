@@ -34,7 +34,7 @@ Inoltre:
 - accessibilità di base: link "Vai al contenuto", focus visibile, etichette ARIA, stato non affidato al solo colore, palette dei grafici verificata per contrasto e daltonismo;
 - layout responsive: menu laterale fisso su desktop, a scomparsa su mobile; tabelle con scorrimento orizzontale;
 - interfaccia in **italiano, inglese e spagnolo**, con selettore della lingua nell'header (vedi [Lingue](#lingue));
-- **tema chiaro e scuro**: di default segue il sistema, si cambia dal menu accanto alle lingue (vedi [Temi](#temi)).
+- **colori del clan**: gli accenti del sito seguono il clan di cui si guardano i dati (vedi [Temi](#temi)).
 
 ## Requisiti
 
@@ -123,7 +123,7 @@ src/
     │   ├── mock/                 Generatore di dati mock deterministico
     │   ├── services/             WarService (guerre), PlayerService (membri e statistiche), HistoryService (storico mensile)
     │   ├── utils/                Calcolo statistiche (war-stats), ordinamento e ricerca
-    │   ├── theme/                ThemeService e definizione dei temi
+    │   ├── theme/                ClanTheme: i colori del clan mostrato
     │   └── i18n/                 Lingue, LanguageService, pipe localNumber/localDate, titolo pagina e paginatore tradotti
     ├── shared/
     │   ├── components/           LoadState, KpiCard, ResultBadge, Stars, PageHeader
@@ -284,22 +284,27 @@ segnaposto.
 
 ## Temi
 
-Lo stile riprende l'interfaccia di Clash of Clans: pannelli con contorno scuro spesso e smusso in rilievo, titoli nel
-font Clash, pulsanti verdi "da gioco", voce di menu attiva come pulsante dorato. Sono disponibili un tema **chiaro**
-(pannelli pergamena con contorno marrone, come le finestre informative del gioco) e uno **scuro** (pannelli blu
-ardesia, come i menu notturni), entrambi con oro per titoli e valori. Al primo accesso si usa il tema del sistema operativo e lo si segue se cambia; scegliendo un tema dal
-menu nell'header (pallino bianco = Chiaro, pallino nero = Scuro) la scelta viene ricordata nel browser.
+Il sito ha un solo tema, **Ferro** (lo stile della pagina di benvenuto): piastre di ferro nero con filo e borchie
+d'oro, bagliore di brace in fondo alla pagina, oro per titoli e valori. I suoi **accenti seguono il clan** di cui la
+pagina mostra i dati: intestazione (bordo, nome del sito e suo bagliore), pulsanti, cornici e borchie delle card con
+una leggera tinta, voce attiva del menu, riquadri delle statistiche e scene delle testate (braci, bagliori, cielo e
+mascotte del clan).
 
-- I colori sono variabili CSS (`--cn-*`) definite per i due temi in `src/styles.scss`; il tema attivo è
-  `<html data-theme="light|dark">`, impostato da `ThemeService` (`core/theme/`) e, prima dell'avvio dell'app, da
-  un piccolo script in `index.html` per evitare il lampeggio del tema sbagliato.
-- Angular Material segue il tema tramite `color-scheme`; i grafici ricevono i colori di assi, griglia e tooltip dal
-  tema corrente (`CHART_CHROME` in `shared/charts/chart-theme.ts`) e si ridisegnano al cambio.
-- Il passaggio da un tema all'altro è una dissolvenza ease-out di 300 ms su tutta la pagina (View Transitions API).
-  Non c'è animazione se il browser non la supporta o se l'utente ha attivato "riduci movimento".
-- Contrasti verificati: i testi sono almeno 4,5:1 su tutti i fondi del proprio tema, icone e bordi almeno 3:1;
-  i colori delle serie dei grafici superano i controlli di contrasto e daltonismo su entrambi i fondi. Un audit
-  axe-core (`color-contrast`) su tutte le pagine non segnala problemi in nessuno dei due temi.
+- Quale clan: quello della pagina (`?clan=`, il selettore del clan: plancia, guerra corrente, storico e dettaglio
+  delle guerre, CWL, Raid Weekend); nelle pagine senza clan il clan dell'utente (il primo clan attivo con un suo
+  account verificato); per tutti gli altri il clan principale, cioè il nero.
+- I look: **nero** (ferro e oro, quello del tema), **rosso** (lacca rossa con bordi d'oro), **oro** (foglia d'oro con
+  scritte scure) e **personalizzato** (i due colori scelti in `/admin/clans`, scuriti verso il nero perché le
+  scritte chiare restino leggibili su qualunque colore).
+- I colori sono variabili CSS (`--cn-*`) in `src/styles/_color-palette.scss`: `theme-tokens-iron` (il tema, con gli
+  accenti del nero) e `theme-accents-red|gold|custom`, applicati da `src/styles.scss` a `<html class="cn-look--…">`.
+  La classe la mette `ClanTheme` (`core/theme/clan-theme.ts`) e, prima dell'avvio dell'app, un piccolo script in
+  `index.html` con i colori dell'ultima visita (localStorage `crociata-nera.look`), per evitare il lampeggio.
+- Il cambio di clan è una dissolvenza ease-out di 300 ms su tutta la pagina (View Transitions API); niente animazione
+  se il browser non la supporta o se l'utente ha attivato "riduci movimento". Mentre il clan si sta ancora leggendo
+  restano i colori di prima.
+- Cambiano solo gli accenti: fondi, testi, titoli in oro, colori dei risultati e grafici restano quelli del tema.
+  Contrasti verificati per ogni look: testi sui pulsanti e sulla voce attiva almeno 4,5:1, bordi e cornici almeno 3:1.
 
 ## Configurazione
 
@@ -349,7 +354,7 @@ Le variabili del backend (chiave dell'API, MongoDB, JWT, email) sono in `backend
     si torna lì. Vale anche per il 404 e per i link diretti.
   - La guardia aspetta che all'avvio venga ripristinata la sessione dal cookie, così chi ha già fatto login non viene
     rimandato indietro.
-  - Senza login l'header mostra solo tema, lingua e "Accedi"; la navigazione laterale è nascosta e l'avviso della Fan
+  - Senza login l'header mostra solo lingua e "Accedi"; la navigazione laterale è nascosta e l'avviso della Fan
     Content Policy appare in fondo alla pagina.
   - Se la sessione finisce (logout, scadenza o revoca), si torna alla pagina di benvenuto.
   - Con i dati mock (`start:mock`) non c'è backend: tutte le pagine restano aperte e quelle di accesso non si
@@ -793,8 +798,8 @@ bloccherebbe Google Fonts e le immagini di Clash of Clans), `X-Permitted-Cross-D
 `Report-Only`**: i browser segnalano nella console (DevTools) quello che bloccherebbero, ma non bloccano niente. Le
 politiche sono due: una per il sito e una per Swagger UI (`/api/v1/docs`, che carica i suoi file da `cdn.jsdelivr.net`).
 
-Quella del sito ammette: i file del sito; i due script inline dell'`index.html` costruito, per hash (lo script del tema
-di `src/index.html` e quello che la build di Angular aggiunge per caricare gli stili); gli stili inline (li inseriscono
+Quella del sito ammette: i file del sito; i due script inline dell'`index.html` costruito, per hash (lo script dei colori
+del clan di `src/index.html` e quello che la build di Angular aggiunge per caricare gli stili); gli stili inline (li inseriscono
 Angular e la build, che incorpora anche il CSS di Google Fonts) e `fonts.googleapis.com`; i font di `fonts.gstatic.com`;
 le immagini del sito, `data:`, `blob:` (anteprime degli screenshot delle basi, medaglie 3D) e
 `api-assets.clashofclans.com` (stemmi, leghe, etichette); le chiamate a `/api/v1` e ai font (il service worker li

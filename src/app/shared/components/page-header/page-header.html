@@ -9,7 +9,7 @@
   <div class="scene__fade"></div>
 </div>
 @if (!compact() && mascot(); as pose) {
-  <crn-mascot class="figure mascot--soft" [pose]="pose" sizes="14rem" />
+  <crn-mascot class="figure mascot--soft" [pose]="pose" [clan]="mascotClan()" sizes="14rem" />
 }
 
 <div class="top">

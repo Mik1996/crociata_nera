@@ -98,7 +98,7 @@ npm run lint:colors && npm run lint:units           # styles
 
 Tests to add are chosen with the `crn-testing-strategy` skill. Visual changes: check them in a real browser
 (`npm run start:mock` for public/mock-able pages, otherwise ask the user to look with the backend running),
-in both themes and at phone width.
+in the clan colours (`?clan=red|gold`) and at phone width.
 
 ## 6. Hand over
 

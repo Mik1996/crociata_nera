@@ -5,7 +5,6 @@ import type { ChartData } from 'chart.js';
 import { SiteClan } from '../../../core/clans/site-clan';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WarService } from '../../../core/services/war.service';
-import { ThemeService } from '../../../core/theme/theme.service';
 import { clanTrend } from '../../../core/utils/war-stats';
 import { ChartCanvas } from '../../../shared/charts/chart-canvas';
 import {
@@ -34,7 +33,6 @@ const CHART_WARS = 15;
 export class ClanWarTrend {
   private readonly wars = inject(WarService);
   private readonly language = inject(LanguageService);
-  private readonly theme = inject(ThemeService);
 
   readonly clan = input.required<SiteClan>();
 
@@ -50,8 +48,8 @@ export class ClanWarTrend {
     this.trend().map((p) => `${shortDateLabel(p.date, this.language.current())} · ${p.opponent}`),
   );
 
-  /** Chart colours of the current theme. */
-  private readonly chrome = computed(() => chartChrome(this.theme.current()));
+  /** Chart colours of the theme. */
+  private readonly chrome = computed(() => chartChrome());
 
   protected readonly starsOptions = computed(() => baseChartOptions(this.chrome(), { min: 0 }));
   protected readonly starsData = computed<ChartData<'line', number[]>>(() => ({
