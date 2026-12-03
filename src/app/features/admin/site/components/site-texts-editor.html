@@ -20,7 +20,8 @@
       @for (key of group.keys; track key) {
         @let value = text(key);
         <div class="text">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <!-- Label always up: the default text shows as placeholder in every empty field. -->
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
             <mat-label>{{ 'siteAdmin.texts.key.' + key | translate }}</mat-label>
             <textarea
               matInput
@@ -32,7 +33,7 @@
               (input)="write(key, $any($event.target).value)"
             ></textarea>
             @if (value.length > max * 0.8) {
-              <mat-hint align="end">{{ value.length }} / {{ max }}</mat-hint>
+              <mat-hint align="end" class="counter">{{ value.length }} / {{ max }}</mat-hint>
             }
           </mat-form-field>
           <button

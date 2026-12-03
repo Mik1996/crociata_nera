@@ -947,7 +947,7 @@
       "intro": "Shown in the header, in the page titles, in emails, PDFs, share cards and in the installed app.",
       "name": "Site name",
       "shortName": "Short name",
-      "shortNameHint": "Under the icon of the installed app",
+      "shortNameHint": "Under the app icon",
       "domain": "Address printed on documents and announcements: {{domain}}",
       "save": "Save"
     },

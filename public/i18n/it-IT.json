@@ -947,7 +947,7 @@
       "intro": "Compare nell'intestazione, nel titolo delle pagine, nelle email, nei PDF, nelle card da condividere e nell'app installata.",
       "name": "Nome del sito",
       "shortName": "Nome breve",
-      "shortNameHint": "Sotto l'icona dell'app installata",
+      "shortNameHint": "Sotto l'icona dell'app",
       "domain": "Indirizzo stampato su documenti e annunci: {{domain}}",
       "save": "Salva"
     },

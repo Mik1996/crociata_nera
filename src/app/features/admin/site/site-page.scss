@@ -34,6 +34,15 @@
   margin: 0;
 }
 
+// The hints grow with their text (subscriptSizing="dynamic"); the counters never break.
+.counter {
+  white-space: nowrap;
+}
+
+.domain {
+  margin-top: $space-xs;
+}
+
 .names__actions {
   display: flex;
   justify-content: flex-end;

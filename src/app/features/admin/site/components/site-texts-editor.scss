@@ -11,6 +11,11 @@
   gap: $space-s $space-m;
 }
 
+// The control measures itself against its own width (container query): it needs one.
+crn-segmented-control {
+  width: min(100%, 24rem);
+}
+
 .count {
   font-size: var(--cn-fs-sm);
 }
@@ -44,6 +49,10 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: $space-xs;
   align-items: start;
+}
+
+.counter {
+  white-space: nowrap;
 }
 
 .text__reset {

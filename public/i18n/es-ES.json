@@ -947,7 +947,7 @@
       "intro": "Aparece en la cabecera, en el título de las páginas, en los correos, en los PDF, en las tarjetas para compartir y en la app instalada.",
       "name": "Nombre del sitio",
       "shortName": "Nombre corto",
-      "shortNameHint": "Bajo el icono de la app instalada",
+      "shortNameHint": "Bajo el icono de la app",
       "domain": "Dirección impresa en documentos y anuncios: {{domain}}",
       "save": "Guardar"
     },
