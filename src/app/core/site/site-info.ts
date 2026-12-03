@@ -1,10 +1,38 @@
 import { ClanImageKey, ClanPicture } from '../clans/site-clan';
 import { SiteTexts } from './site-texts';
 
-/** The logo of the build (`public/images/`): until the identity arrives, or when the site has none. */
-export const BUILD_LOGO_URL = 'images/clan-crest-black.webp';
+/** A crest of the build (`public/images/`), with its size. */
+export interface BuildCrest {
+  src: string;
+  width: number;
+  height: number;
+}
 
-/** The mascots together of the build (`public/images/crusader/`): when the site has no picture of its own. */
+/** The demo's crowned helmet (Crociata Nera). */
+export const DEMO_CREST: BuildCrest = {
+  src: 'images/clan-crest-black.webp',
+  width: 351,
+  height: 512,
+};
+
+/** A plain shield, on the other installations (`npm run neutral-identity`). */
+export const NEUTRAL_CREST: BuildCrest = {
+  src: 'images/neutral-crest.webp',
+  width: 352,
+  height: 512,
+};
+
+/**
+ * The crest of the build: logo of the site until the identity arrives or when it has none, badge of a
+ * clan without a crest of its own. The demo's helmet only on the demo's build (`demoIdentity`).
+ */
+export const buildCrest = (demoIdentity: boolean): BuildCrest =>
+  demoIdentity ? DEMO_CREST : NEUTRAL_CREST;
+
+/**
+ * The mascots together of the build (`public/images/crusader/`, the demo's Crusaders): when the site
+ * has no picture of its own, on the demo's build only.
+ */
 export const BUILD_GROUP: ClanPicture = {
   src: 'images/crusader/crusader-trio-800.webp',
   srcset: [480, 800, 1200].map((w) => `images/crusader/crusader-trio-${w}.webp ${w}w`).join(', '),
@@ -48,7 +76,10 @@ const LOGO_SIDES = [128, 256, 512];
 const GROUP_WIDTHS = [480, 800, 1200];
 
 /** The identity of the site from `GET /site`; `url(key, variant)` gives the address of a picture. */
-export function siteInfo(site: BackendSite, url: (key: string, variant: string) => string): SiteInfo {
+export function siteInfo(
+  site: BackendSite,
+  url: (key: string, variant: string) => string,
+): SiteInfo {
   const { logo, group } = site.images;
   return {
     name: site.name,

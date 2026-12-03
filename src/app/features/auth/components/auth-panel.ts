@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { BUILD_LOGO_URL } from '../../../core/site/site-info';
 import { SiteIdentity } from '../../../core/site/site-identity';
 import { Mascot, MascotPose } from '../../../shared/components/mascot/mascot';
 
@@ -26,12 +25,12 @@ export class AuthPanel {
 
   protected readonly rightPose = computed(() => this.sidePose() ?? this.pose());
 
-  /** The logo of the site on the banner (the build's crowned helmet without one). */
+  /** The logo of the site on the banner (the build's crest without one). */
   protected readonly crest = computed(() => {
     const logo = this.site.logo();
     return logo
       ? { src: logo.src, srcset: logo.srcset, width: logo.width, height: logo.height }
-      : { src: BUILD_LOGO_URL, srcset: null, width: 351, height: 512 };
+      : { ...this.site.crest, srcset: null };
   });
   private readonly site = inject(SiteIdentity);
 }

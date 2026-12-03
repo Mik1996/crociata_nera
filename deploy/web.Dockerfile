@@ -10,15 +10,20 @@ RUN npm ci --no-audit --no-fund
 COPY angular.json ngsw-config.json tsconfig.json tsconfig.app.json ./
 COPY public ./public
 COPY src ./src
-# The settings of this installation (deploy/.env): main clan, name before the identity arrives,
-# title and description of index.html. Left empty, the repository's (Crociata Nera's) stay.
+# The settings of this installation (deploy/.env): main clan (another than the demo's gets neutral
+# pictures), name before the identity arrives, title and description of index.html, address and
+# security contact of robots.txt, sitemap.xml and security.txt. Left empty, the repository's
+# (Crociata Nera's) stay.
 COPY scripts/apply-install.mjs ./scripts/
+COPY scripts/neutral-identity ./scripts/neutral-identity
 ARG CLAN_TAG=""
 ARG SITE_NAME=""
 ARG SITE_TITLE=""
 ARG SITE_DESCRIPTION=""
+ARG DOMAIN=""
+ARG SECURITY_CONTACT=""
 RUN CLAN_TAG="$CLAN_TAG" SITE_NAME="$SITE_NAME" SITE_TITLE="$SITE_TITLE" SITE_DESCRIPTION="$SITE_DESCRIPTION" \
-      node scripts/apply-install.mjs
+      DOMAIN="$DOMAIN" SECURITY_CONTACT="$SECURITY_CONTACT" node scripts/apply-install.mjs
 RUN npx ng build --configuration production
 # Emergency switch (SW_DISABLED=1 in deploy/.env, see README "Service worker"): the service worker
 # is replaced by Angular's safety worker, which unregisters itself and deletes its caches in the

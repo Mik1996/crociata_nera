@@ -571,13 +571,17 @@ pagine di amministrazione. Nel repository restano solo i dati della **demo** (`n
    | `CLAN_TAG` | il tag del clan principale (gli altri si aggiungono dal sito) |
    | `COC_API_TOKEN`, `DATABASE_URL`, `JWT_SECRET` | chiave dell'API, stringa di connessione **con il nome del database**, segreto generato con `openssl rand -base64 48` |
    | `ADMIN_EMAILS` | le email che diventano amministratori alla registrazione |
+   | `SECURITY_CONTACT` | email (o indirizzo https) per le segnalazioni di sicurezza, scritto in `/.well-known/security.txt`; senza, il file non viene pubblicato |
    | `SITE_NAME`, `SITE_TITLE`, `SITE_DESCRIPTION` | ciò che il browser mostra prima che risponda il backend: titolo della scheda, anteprime dei link, motori di ricerca senza JavaScript (applicati alla build da `scripts/apply-install.mjs`) |
    | `MAIL_FROM`, `SMTP_*`, `TELEGRAM_*` | facoltativi |
 
    `STACK_NAME` dà il nome a container, immagini e volumi: su una VPS nuova si può scegliere, su una già avviata non
    va più cambiato.
 4. **Avvio:** `deploy/deploy.sh`. Al primo avvio il backend registra il clan principale e dà al sito il suo nome, con
-   i testi neutri dei file di traduzione e le immagini incluse nella build.
+   i testi neutri dei file di traduzione. La build (`scripts/apply-install.mjs`) mette il dominio in `robots.txt`,
+   `sitemap.xml` e `security.txt` e, con un `CLAN_TAG` diverso da quello della demo, sostituisce l'elmo e i Crociati
+   con uno scudo neutro (logo, favicon, icone dell'app, clan senza stemma, annunci) e toglie la foto di gruppo della
+   pagina di benvenuto, finché gli amministratori non caricano le loro.
 5. **Sul sito**, registrati con una delle email di `ADMIN_EMAILS`, poi dal menu dell'account:
    - **Clan** (`/admin/clans`): aggiungi gli altri clan dell'alleanza (tag, slug, colori, stemma e pose della
      mascotte, ruoli come "qui gioca la CWL chi resta fuori");
@@ -585,10 +589,9 @@ pagine di amministrazione. Nel repository restano solo i dati della **demo** (`n
      **Testi**: come si chiama l'alleanza ("dell'alleanza" → "della Crociata"), titoli e descrizioni per i motori di
      ricerca, la pagina di benvenuto e le regole, in ogni lingua;
    - **Pubblicazioni** (`/admin/publishing`): canali Telegram, se il bot è attivo.
-6. **Nel fork**, i file che parlano dell'installazione:
-   - `public/.well-known/security.txt`: contatto e indirizzo;
+6. **Nel fork**:
    - in GitHub, la variabile `SITE_URL` (Settings → Secrets and variables → Actions → Variables) per i controlli di
-     deploy e uptime, e i secret `VPS_*` del deploy automatico;
+     deploy e uptime (obbligatoria: senza, falliscono), e i secret `VPS_*` del deploy automatico;
    - questo README, se serve.
 
 Resta obbligatoria la nota della Fan Content Policy di Supercell a piè di pagina, ed è vietato monetizzare il sito.
@@ -653,7 +656,7 @@ GitHub Actions, raggruppate. Su `master`, se entrambi i job passano:
 - si collega alla VPS ed esegue `deploy.sh`, passandogli lo sha del commit appena testato: viene pubblicato
   esattamente quel commit, anche se nel frattempo `master` è andato avanti;
 - poi controlla `/api/v1/health` all'indirizzo della variabile `SITE_URL` del repository (`https://crociatanera.it` se
-  manca).
+  manca in questo repository; in un fork è obbligatoria).
 
 La chiave SSH usata da GitHub Actions è dedicata e, sul server, può lanciare solo `deploy.sh` (`command="…"` in
 `authorized_keys`): lo sha passato come comando ssh arriva a `deploy.sh` in `SSH_ORIGINAL_COMMAND`, che accetta solo
@@ -765,7 +768,8 @@ qualcosa non risponde, GitHub manda un'email di "workflow fallito".
   una pagina vuota ("soft 404"). Una nuova pagina pubblica che legge un'altra rotta la aggiunge qui;
 - `sitemap.xml`: le pagine pubbliche (benvenuto e "Unisciti"); una nuova pagina pubblica va aggiunta qui. Per
   seguirne l'indicizzazione, il sito va registrato in [Google Search Console](https://search.google.com/search-console);
-- `.well-known/security.txt` (RFC 9116): contatto per segnalare vulnerabilità e lingue. **`Expires` va spostato
+- `.well-known/security.txt` (RFC 9116): contatto per segnalare vulnerabilità e lingue (su un'altra installazione
+  dominio e contatto vengono da `DOMAIN` e `SECURITY_CONTACT`, vedi [Nuova installazione](#nuova-installazione-unaltra-alleanza)). **`Expires` va spostato
   avanti ogni anno** (al massimo di un anno): scaduto, il file non vale più. Il workflow di uptime fallisce da 30
   giorni prima della scadenza.
 

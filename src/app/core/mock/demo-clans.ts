@@ -1,5 +1,5 @@
 import { ClanPicture, MascotPose, SiteClan } from '../clans/site-clan';
-import { BUILD_GROUP, BUILD_LOGO_URL, SiteInfo } from '../site/site-info';
+import { BUILD_GROUP, DEMO_CREST, SiteInfo } from '../site/site-info';
 import DEMO_TEXTS from './demo-texts.json';
 
 /** A picture of the demo in `public/images/` (crests: one size; mascots: 360, 640, 1024 wide). */
@@ -84,7 +84,7 @@ export function demoSite(name: string): SiteInfo {
     shortName: name,
     domain: 'crociatanera.it',
     logo: {
-      ...demoCrest(BUILD_LOGO_URL),
+      ...demoCrest(DEMO_CREST.src),
       favicon: 'icons/favicon-32.png',
       appleTouch: 'icons/apple-touch-icon.png',
     },

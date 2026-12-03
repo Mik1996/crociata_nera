@@ -1,16 +1,15 @@
 import {
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    input,
-    signal,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, timer } from 'rxjs';
-import { CLAN_CREST_URL } from '../../../core/api/clan-badge';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { War } from '../../../core/models';
@@ -20,6 +19,7 @@ import { Meter } from '../../../shared/components/meter/meter';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
 import { Mascot } from '../../../shared/components/mascot/mascot';
 import { warStateKey } from '../../../shared/labels';
+import { SiteIdentity } from '../../../core/site/site-identity';
 
 /**
  * Battle scoreboard: our clan versus the opponent. Each side has a bar of the stars earned out of
@@ -65,7 +65,7 @@ export class WarSummary {
   }
 
   /** Our badge while the official one is missing or fails to load. */
-  protected readonly crestUrl = CLAN_CREST_URL;
+  protected readonly crestUrl = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the opponent's is left out. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());

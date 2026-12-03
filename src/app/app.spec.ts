@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { firstValueFrom, of } from 'rxjs';
 import { App } from './app';
-import { CLAN_CREST_URL } from './core/api/clan-badge';
+import { DEMO_CREST } from './core/site/site-info';
 import { CocApiService } from './core/api/coc-api';
 import { provideCocApiTest } from './testing/fixtures';
 
@@ -41,7 +41,7 @@ describe('App', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector<HTMLImageElement>('.brand__badge')?.getAttribute('src')).toBe(
-      CLAN_CREST_URL,
+      DEMO_CREST.src,
     );
   });
 
@@ -57,7 +57,7 @@ describe('App', () => {
     el.querySelector('.brand__badge')?.dispatchEvent(new Event('error'));
     await fixture.whenStable();
     expect(el.querySelector<HTMLImageElement>('.brand__badge')?.getAttribute('src')).toBe(
-      CLAN_CREST_URL,
+      DEMO_CREST.src,
     );
   });
 

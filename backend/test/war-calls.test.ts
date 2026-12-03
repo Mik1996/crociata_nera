@@ -16,7 +16,7 @@ import { resetEnvCache } from '@/lib/config/env';
 import { resetTelegramBot } from '@/lib/telegram/telegram-client';
 import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
-import { announcementSvgs } from '@/modules/announcements/image/announcement-image';
+import { announcementSvgs, DEFAULT_CRESTS } from '@/modules/announcements/image/announcement-image';
 import { handleRsvpUpdate, refreshRsvpButtons } from '@/modules/announcements/war-call.service';
 import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
 import { UserModel } from '@/modules/auth/user.model';
@@ -248,6 +248,7 @@ describe('war calls', () => {
     const inImage = (file: string) =>
       copied.some((source) => new RegExp(`^${source.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`).test(file));
     for (const file of picturesBeforeRegistry()) expect(inImage(`public/${file}`), file).toBe(true);
+    for (const file of Object.values(DEFAULT_CRESTS)) expect(inImage(`public/${file}`), file).toBe(true);
   });
 
   it('are not among the kinds switched on and off', async () => {

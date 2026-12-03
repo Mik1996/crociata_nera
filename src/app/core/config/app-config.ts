@@ -19,6 +19,13 @@ export interface AppConfig {
   clanTag: string;
   /** Displayed clan name. */
   clanName: string;
+  /**
+   * Whether the build carries the pictures of the demo (Crociata Nera's crowned helmet and Crusaders)
+   * as the fallback of the site's logo and group picture; `false` on another installation
+   * (`scripts/apply-install.mjs`): a neutral crest and no group picture until the administrators
+   * upload them.
+   */
+  demoIdentity: boolean;
   /** Simulated latency of mock responses, in milliseconds. */
   mockLatencyMs: number;
   /** Number of past wars considered in player statistics. */

@@ -11,6 +11,7 @@ export const environment: AppConfig = {
   backendBaseUrl: '/api/v1',
   clanTag: '#2J8JVVCLC',
   clanName: 'Crociata Nera',
+  demoIdentity: true,
   mockLatencyMs: 500,
   statsWindow: 20,
 };

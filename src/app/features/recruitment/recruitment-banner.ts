@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL } from '../../core/api/clan-badge';
 import { LoadedAlliedClan } from '../../core/api/allied-clans';
 import { AllianceClans } from '../../core/clans/alliance-clans';
 import { SiteClan } from '../../core/clans/site-clan';
@@ -10,6 +9,7 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { Clan } from '../../core/models';
 import { Icon } from '../../shared/components/icon/icon';
 import { ClanLook } from '../../shared/directives/clan-look';
+import { SiteIdentity } from '../../core/site/site-identity';
 
 /** Clan size limit in Clash of Clans. */
 const MAX_MEMBERS = 50;
@@ -53,6 +53,8 @@ export class RecruitmentBanner {
 
   private readonly language = inject(LanguageService);
   private readonly clans = inject(AllianceClans);
+  /** Crest of a clan without one of its own. */
+  private readonly buildCrest = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: a clan falls back to its logo, left out if that fails too. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());
@@ -70,7 +72,7 @@ export class RecruitmentBanner {
     const card = (clan: Clan, site: SiteClan, index: number): Enlistment => ({
       clan,
       site,
-      crest: site.crest?.src ?? CLAN_CREST_URL,
+      crest: site.crest?.src ?? this.buildCrest,
       order: index === 0 ? 0 : index % 2 === 1 ? index : -index,
       openSlots: Math.max(0, MAX_MEMBERS - clan.members.length),
       townHallImage: clan.requiredTownHall ? townHallImage(clan.requiredTownHall) : undefined,

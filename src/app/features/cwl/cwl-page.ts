@@ -10,7 +10,6 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTableModule } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL } from '../../core/api/clan-badge';
 import { CocApiService } from '../../core/api/coc-api';
 import { AuthService } from '../../core/backend/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -32,6 +31,7 @@ import { Table } from '../../shared/components/table/table';
 import { Tag } from '../../shared/components/tag/tag';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
 import { TownHallIcon } from '../../shared/game/town-hall-icon';
+import { SiteIdentity } from '../../core/site/site-identity';
 
 /**
  * Clan War League: group standings, the clan's 7 rounds and the players' statistics of a
@@ -72,7 +72,7 @@ export class CwlPage {
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
   /** The main clan's badge when the season record has none or it fails to load. */
-  protected readonly crestUrl = CLAN_CREST_URL;
+  protected readonly crestUrl = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the others are left out. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());

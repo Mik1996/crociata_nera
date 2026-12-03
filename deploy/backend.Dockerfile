@@ -21,7 +21,7 @@ COPY --from=build --chown=node:node /app/.next/static ./.next/static
 # Files of the site the announcement pictures are drawn with (src/lib/assets/site-assets.ts).
 COPY --chown=node:node public/assets/fonts/pdf ./site-assets/assets/fonts/pdf
 COPY --chown=node:node public/commendations ./site-assets/commendations
-COPY --chown=node:node public/images/clan-crest-black.webp public/images/clan-crest-red.webp public/images/clan-crest-gold.webp ./site-assets/images/
+COPY --chown=node:node public/images/clan-crest-black.webp public/images/clan-crest-red.webp public/images/clan-crest-gold.webp public/images/neutral-crest.webp ./site-assets/images/
 # Every 1024 px Crusader: the announcements draw the stand ones, the registry of the clans imports
 # them all once (migrateAllianceClans).
 COPY --chown=node:node public/images/crusader/*-1024.webp ./site-assets/images/crusader/

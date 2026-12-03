@@ -370,9 +370,13 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Production VPS: `ssh -i ~/.ssh/crociata_vps root@217.61.63.44`, app in `~/crociata_nera/deploy`.
 - Reusable installation (README "Nuova installazione"): the repository's own data are the demo (Crociata Nera); an
   installation is `deploy/.env` (`DOMAIN`, required `CLAN_TAG`, `STACK_NAME` = compose project, images and volumes,
-  never changed once running; `SITE_NAME|TITLE|DESCRIPTION` written into `environment.ts` and `index.html` by
-  `scripts/apply-install.mjs` in `web.Dockerfile`) plus the GitHub variable `SITE_URL` (deploy and uptime checks)
-  and what administrators set on the site. Code and translations never name a clan.
+  never changed once running; `SITE_NAME|TITLE|DESCRIPTION` written into `environment.ts` and `index.html`, `DOMAIN` and
+  `SECURITY_CONTACT` into `robots.txt`, `sitemap.xml`, `security.txt` (left out without a contact on another domain) by
+  `scripts/apply-install.mjs` in `web.Dockerfile`) plus the GitHub variable `SITE_URL` (deploy and uptime checks,
+  required in a fork) and what administrators set on the site. Code and translations never name a clan. Another
+  `CLAN_TAG` than the demo's builds with `demoIdentity: false`: the build's crest (`SiteIdentity.crest`: logo
+  fallback, clans without a crest; backend `DEFAULT_CRESTS` for announcements) is a neutral shield, no group picture,
+  and the icons of `public/` are swapped for `scripts/neutral-identity/` (`npm run neutral-identity` redraws them).
   Claude cannot SSH into it: give the user the commands to run there.
 
 ## Rules

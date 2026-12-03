@@ -4,13 +4,6 @@ import { catchError, map, of } from 'rxjs';
 import { CocApiService } from './coc-api';
 
 /**
- * The crowned helmet of the build: the badge of a clan without a crest of its own while the official
- * one has not arrived, is missing, or fails to load (offline). The logo of the site is
- * `SiteIdentity.logoUrl`.
- */
-export const CLAN_CREST_URL = 'images/clan-crest-black.webp';
-
-/**
  * Official badge of the clan (`badgeUrls.large`), from the public data of the clans: header and the
  * empty states. `null` until loaded, when missing or when it cannot be read (callers show the logo of
  * the site).

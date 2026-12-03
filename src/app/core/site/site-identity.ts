@@ -3,7 +3,7 @@ import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { catchError, of } from 'rxjs';
 import { CocApiService } from '../api/coc-api';
 import { APP_CONFIG } from '../config/app-config';
-import { BUILD_GROUP, BUILD_LOGO_URL, SiteInfo } from './site-info';
+import { BUILD_GROUP, buildCrest, SiteInfo } from './site-info';
 
 /**
  * The identity of the site (`GET /site`), read once and shared: its name (header, browser tab,
@@ -29,8 +29,13 @@ export class SiteIdentity {
   /** The logo in its sizes; `null` without one (the pages show {@link logoUrl}). */
   readonly logo = computed(() => this.info()?.logo ?? null);
   /** Address of the logo, the build's one without a logo of the site. */
-  readonly logoUrl = computed(() => this.logo()?.src ?? BUILD_LOGO_URL);
-  readonly group = computed(() => this.info()?.group ?? BUILD_GROUP);
+  readonly logoUrl = computed(() => this.logo()?.src ?? this.crest.src);
+  /** The crest of the build: the demo's helmet on its build, a neutral shield on the others. */
+  readonly crest = buildCrest(this.config?.demoIdentity ?? true);
+  /** The mascots together; `null` without a picture of the site outside the demo's build. */
+  readonly group = computed(
+    () => this.info()?.group ?? ((this.config?.demoIdentity ?? true) ? BUILD_GROUP : null),
+  );
   /** Texts rewritten by the administrators, by language (`SiteTextsLoader` lays them over the files). */
   readonly texts = computed(() => this.info()?.texts ?? {}, { equal: sameJson });
   /** `true` once the identity was read, or could not be: the translations wait for it a little. */

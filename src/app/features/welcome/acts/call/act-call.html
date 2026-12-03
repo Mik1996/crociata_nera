@@ -7,23 +7,26 @@
       [heading]="false"
       [title]="'welcome.acts.call.title' | translate"
     />
-    <!-- The mascots of the alliance together (the picture of the site, SiteIdentity). -->
-    <div class="call__trio" aria-hidden="true">
-      <div class="call__glow"></div>
-      @let group = site.group();
-      <img
-        class="call__figures"
-        [src]="group.src"
-        [srcset]="group.srcset"
-        sizes="min(72vh, 96vw)"
-        alt=""
-        [width]="group.width"
-        [height]="group.height"
-        loading="lazy"
-        decoding="async"
-      />
-      <div class="call__fog"></div>
-    </div>
+    <!-- The mascots of the alliance together (the picture of the site, SiteIdentity): none outside
+         the demo's build until the administrators upload one. -->
+    @let group = site.group();
+    @if (group) {
+      <div class="call__trio" aria-hidden="true">
+        <div class="call__glow"></div>
+        <img
+          class="call__figures"
+          [src]="group.src"
+          [srcset]="group.srcset"
+          sizes="min(72vh, 96vw)"
+          alt=""
+          [width]="group.width"
+          [height]="group.height"
+          loading="lazy"
+          decoding="async"
+        />
+        <div class="call__fog"></div>
+      </div>
+    }
   </div>
 
   <crn-recruitment-banner class="call__banner" [clan]="clan()" [alliedClans]="alliedClans()" />

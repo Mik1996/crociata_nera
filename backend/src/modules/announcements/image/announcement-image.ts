@@ -2,7 +2,8 @@ import sharp from 'sharp';
 import { readSiteAsset } from '@/lib/assets/site-assets';
 import { readClanImage } from '@/modules/clans/clan-image';
 import { ClanModel, type ClanImageSlot } from '@/modules/clans/clan.model';
-import { siteDomain } from '@/modules/site/site.service';
+import { primaryClanTag } from '@/lib/coc/alliance-clans';
+import { SITE_BEFORE_IDENTITY, siteDomain } from '@/modules/site/site.service';
 import { AnnouncementData, ClanLevelData, CwlData, DonationsData, Honour, LegendSeasonData, LineupData, MonthData, PromotionData, RaidData, raidMedals, RecordData, WarCallData, WarData } from '../announcement-data';
 import { commendationName } from '@/modules/commendations/commendation-rules';
 import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel } from '../announcement-texts';
@@ -32,8 +33,14 @@ const RIGHT = W - 96;
 const CONTENT_TOP = 450;
 const CONTENT_BOTTOM = 1210;
 
-/** Crest drawn for a clan without one of its own (the demo's crowned helmet). */
-const DEFAULT_CREST = 'images/clan-crest-black.webp';
+/**
+ * Crest drawn for a clan without one of its own: the demo's crowned helmet on the demo's installation,
+ * a plain shield on the others (`npm run neutral-identity`). Files of `public/`.
+ */
+export const DEFAULT_CRESTS = { demo: 'images/clan-crest-black.webp', neutral: 'images/neutral-crest.webp' };
+
+const defaultCrest = () =>
+  primaryClanTag() === SITE_BEFORE_IDENTITY.clanTag ? DEFAULT_CRESTS.demo : DEFAULT_CRESTS.neutral;
 
 /**
  * A picture to draw: a file of `public/` (`readSiteAsset`), or a variant of a picture of a clan
@@ -68,7 +75,7 @@ async function clanArt(clanTag: string): Promise<ClanArt | null> {
 /** The crest of a clan (its largest size), or the default one. */
 async function crestOf(clanTag: string): Promise<PictureSource> {
   const key = (await clanArt(clanTag))?.images.crest?.key;
-  return key ? { key, variant: '512' } : DEFAULT_CREST;
+  return key ? { key, variant: '512' } : defaultCrest();
 }
 
 /** A picture as a PNG data URI, at most `size` pixels wide (kept in memory). */

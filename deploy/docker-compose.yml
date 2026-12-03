@@ -27,6 +27,8 @@ services:
         SITE_NAME: ${SITE_NAME:-}
         SITE_TITLE: ${SITE_TITLE:-}
         SITE_DESCRIPTION: ${SITE_DESCRIPTION:-}
+        DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+        SECURITY_CONTACT: ${SECURITY_CONTACT:-}
     restart: unless-stopped
     ports:
       - '80:80'

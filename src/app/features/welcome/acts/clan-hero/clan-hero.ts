@@ -1,16 +1,15 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    DestroyRef,
-    inject,
-    input,
-    output,
-    signal,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL } from '../../../../core/api/clan-badge';
 import { AllianceClans } from '../../../../core/clans/alliance-clans';
 import { SiteClan } from '../../../../core/clans/site-clan';
 import { Clan } from '../../../../core/models';
@@ -18,6 +17,7 @@ import { Icon } from '../../../../shared/components/icon/icon';
 import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { clanLookClasses, clanLookColors } from '../../../../shared/directives/clan-look';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
+import { SiteIdentity } from '../../../../core/site/site-identity';
 
 /** Progress from which the motto and the call to action are visible (see `--finale` in the styles). */
 const FINALE_AT = 0.6;
@@ -70,7 +70,8 @@ export class ClanHero {
   /** Official badge failed to load: the heraldic placeholder is shown instead. */
   protected readonly badgeFailed = signal(false);
   /** Logo of the clan, shown when its official badge is missing or fails to load. */
-  protected readonly crestUrl = computed(() => this.shown().crest?.src ?? CLAN_CREST_URL);
+  private readonly buildCrest = inject(SiteIdentity).crest.src;
+  protected readonly crestUrl = computed(() => this.shown().crest?.src ?? this.buildCrest);
   protected readonly crestFailed = signal(false);
 
   protected readonly embers = Array.from({ length: 14 }, (_, i) => i + 1);
