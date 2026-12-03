@@ -42,7 +42,7 @@ const announcementPath = requestPart(z.object({ id: z.string() }), {
 
 /** Fields of a war call, as the body describes them. */
 const warCallFields = {
-  clanTag: { description: 'Clan of the alliance the war is for: `#2J8JVVCLC` (Nera), `#2JU8RPR2G` (Rossa), `#2RRYUGQYJ` (d\'Oro).', example: '#2J8JVVCLC' },
+  clanTag: { description: 'Clan of the alliance the war is for (its tag).', example: '#2J8JVVCLC' },
   startsAt: { description: 'Start of the war search, ISO 8601 with offset (shown in the time of Italy).', example: '2026-12-06T20:00:00.000Z' },
   warType: { description: '`regular` (default) or `friendly`.', example: 'regular' },
   opponent: { description: `Opponent, at most ${WAR_CALL_OPPONENT_LIMIT} characters. Optional.`, example: 'Les Invincibles' },

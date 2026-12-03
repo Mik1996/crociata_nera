@@ -5,19 +5,21 @@ import { APP_CONFIG } from '../config/app-config';
 import { noCache } from '../http/http-cache';
 import { SiteIdentity } from '../site/site-identity';
 import { BackendSite, SiteInfo, siteInfo } from '../site/site-info';
+import { SiteTexts } from '../site/site-texts';
 import { BaseResult } from './backend-api.types';
 
 /** Pictures of the site: its logo (icons drawn from it) and the mascots together. */
 export type SiteImageSlot = 'logo' | 'group';
 
-/** The names of the site. */
+/** The names of the site, and the texts it rewrote (`SITE_TEXT_KEYS`: the saved ones are replaced). */
 export interface SiteSettings {
   name: string;
   shortName: string;
+  texts: SiteTexts;
 }
 
 /**
- * The identity of the site (ADMIN role): names and pictures. Every change is shown at once by the
+ * The identity of the site (ADMIN role): names, pictures and texts. Every change is shown at once by the
  * whole site ({@link SiteIdentity}).
  */
 @Injectable({ providedIn: 'root' })

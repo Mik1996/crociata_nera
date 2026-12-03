@@ -73,7 +73,7 @@ const timeRange = (description: string) =>
 
 export const CurrentCommendations = model(
   'CurrentCommendations',
-  "The commendations held now by the players of the clans of the alliance (Crociata Nera, Rossa and d'Oro), read from the awards saved when each period closed, with the period of each kind (the main clan's).",
+  "The commendations held now by the players of the clans of the alliance, read from the awards saved when each period closed, with the period of each kind (the main clan's).",
   z.strictObject({
     month: month('Last completed month (Italian time zone): the month commendations and, with the month in progress, the one-off war medals.'),
     raidWeekend: timeRange('Last ended Raid Weekend with its members (`capitalRaider`); `null` before the first.'),

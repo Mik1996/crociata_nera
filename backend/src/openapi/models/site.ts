@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SITE_LANGUAGES, SITE_TEXT_KEYS } from '@/modules/site/site-texts';
 import { SITE_IMAGE_SLOTS, type SiteImageSlot } from '@/modules/site/site.model';
 import { model } from './common';
 
@@ -19,7 +20,7 @@ const SLOT_DOCS: Record<SiteImageSlot, string> = {
 
 export const Site = model(
   'Site',
-  'The identity of the site: its names, the address it is reached at and its pictures.',
+  'The identity of the site: its names, the address it is reached at, its pictures and its own texts.',
   z.strictObject({
     name: z.string().describe('Name of the site (title, emails, documents).'),
     shortName: z.string().describe('Short name (installed app, narrow headers).'),
@@ -30,5 +31,8 @@ export const Site = model(
         z.ZodNullable<typeof SiteImage>
       >,
     ).describe('Pictures by slot.'),
+    texts: z
+      .partialRecord(z.enum(SITE_LANGUAGES), z.partialRecord(z.enum(SITE_TEXT_KEYS), z.string()))
+      .describe('Texts rewritten by the administrators, by language then key: they replace the neutral ones of the translation files.'),
   }),
 );

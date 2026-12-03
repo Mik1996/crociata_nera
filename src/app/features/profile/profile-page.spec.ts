@@ -7,6 +7,7 @@ import { CocApiService } from '../../core/api/coc-api';
 import { authInterceptor } from '../../core/backend/auth.interceptor';
 import { AuthService } from '../../core/backend/auth.service';
 import { provideCocApiTest } from '../../testing/fixtures';
+import { useSiteTexts } from '../../testing/i18n';
 import { ProfilePage } from './profile-page';
 
 const user = {
@@ -149,6 +150,8 @@ describe('ProfilePage', () => {
       { tag: '#NONE99', verified: true },
     ];
     const { el } = await render({ players }, () => {
+      // The clans of the alliance, as the site names them (`{{clansOr}}`).
+      useSiteTexts({}, { clans: ['Crociata Nera', 'Crociata Rossa', "Crociata d'Oro"] });
       // The backend finds the accounts in the member lists of the three clans.
       vi.spyOn(TestBed.inject(CocApiService), 'getMemberships').mockReturnValue(
         of([

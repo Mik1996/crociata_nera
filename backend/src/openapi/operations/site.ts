@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ApiName } from '@/lib/http/api-name';
 import { MessageKey as K } from '@/lib/http/message-key';
 import { MAX_SITE_NAME, MAX_SITE_SHORT_NAME, SITE_IMAGE_SLOTS } from '@/modules/site/site.model';
+import { MAX_SITE_TEXT, SITE_TEXT_KEYS } from '@/modules/site/site-texts';
 import { updateSiteSchema } from '@/modules/site/site.schemas';
 import { Site } from '../models/site';
 import { ApiOperation, FieldDoc, requestPart } from '../operation';
@@ -19,7 +20,7 @@ export const SITE_OPERATIONS: ApiOperation[] = [
     operationId: 'getSite',
     tag: 'Site',
     summary: 'The identity of the site',
-    description: 'Name, short name, address and pictures of the site. Public: every page shows them.',
+    description: 'Name, short name, address, pictures and rewritten texts of the site. Public: every page shows them.',
     access: 'public',
     rateLimit: ApiName.SITE_READ,
     responses: { 200: { description: 'The identity of the site.', result: Site } },
@@ -41,13 +42,17 @@ export const SITE_OPERATIONS: ApiOperation[] = [
     path: '/admin/site',
     operationId: 'updateSite',
     tag: 'Site',
-    summary: 'Rename the site',
-    description: 'Changes the fields sent. Emails, documents, announcements and the installed app take the new names.',
+    summary: 'Rename the site, rewrite its texts',
+    description: 'Changes the fields sent. Emails, documents, announcements and the installed app take the new names; the pages take the texts.',
     access: 'admin',
     rateLimit: ApiName.SITE_ADMIN,
     body: requestPart(updateSiteSchema, {
       name: { description: `Name of the site, 2–${MAX_SITE_NAME} characters.`, example: 'Crociata Nera' },
       shortName: { description: `Short name, 2–${MAX_SITE_SHORT_NAME} characters.`, example: 'Crociata' },
+      texts: {
+        description: `Every rewritten text, by language (\`it-IT\`, \`en-US\`, \`es-ES\`) then key (${SITE_TEXT_KEYS.length} keys: search results, the welcome page, the rules of the clan; \`site.allianceOf\` is \`{{allianceOf}}\` of the other texts), at most ${MAX_SITE_TEXT} characters each: replaces the saved ones. A text left out or empty goes back to the neutral one of the translation files. Texts may use \`{{site}}\`, \`{{clans}}\`, \`{{clansOr}}\`, \`{{mainClan}}\` and \`{{allianceOf}}\`.`,
+        example: { 'it-IT': { 'site.allianceOf': 'della Crociata', 'welcome.acts.prologueTitle': 'La Crociata' } },
+      },
     }),
     responses: { 200: { description: 'The identity of the site.', result: Site, messages: [K.SITE_UPDATED] } },
     errors: { 400: [K.INVALID_FIELD] },

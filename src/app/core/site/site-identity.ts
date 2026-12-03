@@ -19,6 +19,7 @@ export class SiteIdentity {
   private readonly document = inject(DOCUMENT);
 
   private readonly info = signal<SiteInfo | null>(null);
+  private readonly settled = signal(false);
   /** Counts the changes: an answer older than the last change is dropped. */
   private version = 0;
 
@@ -30,6 +31,10 @@ export class SiteIdentity {
   /** Address of the logo, the build's one without a logo of the site. */
   readonly logoUrl = computed(() => this.logo()?.src ?? BUILD_LOGO_URL);
   readonly group = computed(() => this.info()?.group ?? BUILD_GROUP);
+  /** Texts rewritten by the administrators, by language (`SiteTextsLoader` lays them over the files). */
+  readonly texts = computed(() => this.info()?.texts ?? {}, { equal: sameJson });
+  /** `true` once the identity was read, or could not be: the translations wait for it a little. */
+  readonly loaded = this.settled.asReadonly();
 
   constructor() {
     this.refresh();
@@ -55,12 +60,19 @@ export class SiteIdentity {
       .pipe(catchError(() => of(null)))
       .subscribe((site) => {
         if (site && version === this.version) this.info.set(site);
+        this.settled.set(true);
       });
+    if (!this.api) this.settled.set(true);
   }
 
   /** Shows a new identity at once (the answer of a change on the administration page). */
   set(site: SiteInfo): void {
     this.version++;
     this.info.set(site);
+    this.settled.set(true);
   }
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }

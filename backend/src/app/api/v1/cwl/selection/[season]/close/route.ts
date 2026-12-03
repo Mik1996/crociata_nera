@@ -7,7 +7,7 @@ import { closeSelectionSchema, selectionPathSchema } from '@/modules/cwl/cwl-sel
 import { closeSelection } from '@/modules/cwl/cwl-selection.service';
 
 /**
- * `POST /api/v1/cwl/selection/{season}/close` (administrators and the leader of Crociata Nera): closes the open selection, freezing its
+ * `POST /api/v1/cwl/selection/{season}/close` (administrators and the leader of the main clan): closes the open selection, freezing its
  * ranking; prepares the draft of the line-up announcement and opens the next season. Optional body
  * `{ lineup: { starters, reserves } }`: the line-up picked by hand (no body: the ranking's).
  */

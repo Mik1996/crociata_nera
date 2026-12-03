@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { SiteIdentity } from '../../../core/site/site-identity';
 import { BackendSite } from '../../../core/site/site-info';
 import { provideCocApiTest } from '../../../testing/fixtures';
+import { TRANSLATIONS } from '../../../testing/i18n';
 import { SitePage } from './site-page';
 
 const API = ['', 'api', 'v1'].join('/');
@@ -36,6 +37,12 @@ describe('SitePage', () => {
     const fixture = TestBed.createComponent(SitePage);
     fixture.detectChanges();
     httpMock.expectOne(`${API}/site`).flush(ok(site));
+    fixture.detectChanges();
+    // The resources of the editor start after the render.
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    // The texts of the translation file: the placeholders of the texts.
+    httpMock.expectOne('i18n/it-IT.json').flush(TRANSLATIONS['it-IT']);
     await fixture.whenStable();
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
@@ -104,5 +111,54 @@ describe('SitePage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelector('.slot--group')!.textContent).toContain('trasparente');
+  });
+
+  describe('texts', () => {
+    const field = (el: HTMLElement, key: string) =>
+      el.querySelector<HTMLTextAreaElement>(`textarea[name="${key}"]`)!;
+    const saveTexts = (el: HTMLElement) =>
+      [...el.querySelectorAll<HTMLButtonElement>('crn-site-texts-editor button[type="submit"]')][0]!;
+    const write = (area: HTMLTextAreaElement, value: string) => {
+      area.value = value;
+      area.dispatchEvent(new Event('input'));
+    };
+
+    it('shows the saved texts, and the file ones as placeholders', async () => {
+      const { el } = await render({ ...SITE, texts: { 'it-IT': { 'kicker.players': 'I crociati' } } });
+      expect(field(el, 'kicker.players').value).toBe('I crociati');
+      expect(field(el, 'seo.home.title').value).toBe('');
+      expect(field(el, 'seo.home.title').placeholder).toBe('{{site}} · Clan di Clash of Clans');
+      expect(el.textContent).toContain('{{site}}');
+      expect(el.textContent).toContain('1 testi riscritti');
+      expect(saveTexts(el).disabled).toBe(true);
+    });
+
+    it('saves every language at once, without the emptied texts, and the site follows', async () => {
+      const { fixture, el } = await render({ ...SITE, texts: { 'it-IT': { 'kicker.players': 'I crociati' }, 'en-US': { 'kicker.players': 'Crusaders' } } });
+      write(field(el, 'kicker.players'), '');
+      write(field(el, 'site.allianceOf'), '  della Lega ');
+      await fixture.whenStable();
+      saveTexts(el).click();
+      const req = httpMock.expectOne(`${API}/admin/site`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({
+        texts: { 'it-IT': { 'site.allianceOf': 'della Lega' }, 'en-US': { 'kicker.players': 'Crusaders' } },
+      });
+      const texts = { 'it-IT': { 'site.allianceOf': 'della Lega' }, 'en-US': { 'kicker.players': 'Crusaders' } };
+      req.flush(ok({ ...SITE, texts }));
+      await fixture.whenStable();
+      expect(TestBed.inject(SiteIdentity).texts()).toEqual(texts);
+      expect(el.textContent).toContain('Identità del sito aggiornata');
+      expect(saveTexts(el).disabled).toBe(true);
+    });
+
+    it('clears a text back to the file with its button, per language', async () => {
+      const { fixture, el } = await render({ ...SITE, texts: { 'it-IT': { 'kicker.players': 'I crociati' } } });
+      const clear = field(el, 'kicker.players').closest('.text')!.querySelector<HTMLButtonElement>('.text__reset')!;
+      clear.click();
+      await fixture.whenStable();
+      expect(field(el, 'kicker.players').value).toBe('');
+      expect(saveTexts(el).disabled).toBe(false);
+    });
   });
 });

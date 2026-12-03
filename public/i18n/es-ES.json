@@ -1,12 +1,12 @@
 {
   "seo": {
     "home": {
-      "title": "Crociata Nera · Clan italiano de Clash of Clans",
-      "description": "Crociata Nera es un clan italiano de Clash of Clans: guerras, Liga de Guerra de Clanes (CWL) y Capital cada semana. Descubre las reglas y únete a nosotros."
+      "title": "{{site}} · Clan de Clash of Clans",
+      "description": "{{site}} es una alianza de clanes de Clash of Clans: guerras, Liga de Guerra de Clanes (CWL) y Capital cada semana. Descubre las reglas y únete a nosotros."
     },
     "join": {
-      "title": "Únete a Crociata Nera · Clan italiano de Clash of Clans",
-      "description": "Buscamos jugadores leales para guerras, CWL y Fines de semana de asalto. Requisitos, reglas y cómo entrar en el clan Crociata Nera (#2J8JVVCLC)."
+      "title": "Únete a {{site}} · Clan de Clash of Clans",
+      "description": "Buscamos jugadores leales para guerras, CWL y Fines de semana de asalto. Requisitos, reglas y cómo entrar en {{clansOr}}."
     }
   },
   "formats": {
@@ -35,6 +35,9 @@
       "bannerSignedIn": "Estás sin conexión: ves los datos guardados en tu última visita. Tu acceso se verificará cuando vuelva la conexión."
     }
   },
+  "site": {
+    "allianceOf": "de la alianza"
+  },
   "language": {
     "change": "Cambiar idioma (actual: {{name}})",
     "menu": "Idiomas disponibles"
@@ -52,7 +55,7 @@
     "raids": "La Capital del clan",
     "history": "Los anales",
     "statistics": "El cuadro de honor",
-    "players": "Los caballeros de la Cruzada",
+    "players": "Los guerreros de la alianza",
     "bases": "El arsenal",
     "join": "La llamada",
     "profile": "Tu juramento",
@@ -65,7 +68,7 @@
       "battle": "Batalla",
       "clan": "El Clan",
       "arsenal": "Arsenal",
-      "alliance": "La Cruzada"
+      "alliance": "La alianza"
     },
     "dashboard": "Panel",
     "currentWar": "Guerra actual",
@@ -121,7 +124,7 @@
     "opensInNewTab": "se abre en una pestaña nueva",
     "close": "Cerrar",
     "cancel": "Cancelar",
-    "clanOfTheAlliance": "Clan de la Cruzada"
+    "clanOfTheAlliance": "Clan {{allianceOf}}"
   },
   "sort": {
     "position": "Ordenar por posición",
@@ -292,7 +295,7 @@
     "summaryOnlyTitle": "Detalle de los participantes no disponible"
   },
   "players": {
-    "subtitle": "Miembros de Crociata Nera, Rossa y d'Oro y estadísticas de las últimas {{n}} guerras terminadas de su clan",
+    "subtitle": "Miembros de {{clans}} y estadísticas de las últimas {{n}} guerras terminadas de su clan",
     "empty": "No se ha encontrado ningún miembro en el clan.",
     "noticeTitle": "Estadísticas individuales todavía no disponibles.",
     "noticeText": "Las estadísticas de cada jugador se acumulan guerra tras guerra: estarán disponibles cuando termine la próxima guerra.",
@@ -365,7 +368,7 @@
     "achievementStars": "{{n}} estrellas de 3"
   },
   "statistics": {
-    "subtitle": "Clasificación de los miembros de Crociata Nera, Rossa y d'Oro por media de estrellas por guerra (máximo 6: dos ataques de 3 estrellas)",
+    "subtitle": "Clasificación de los miembros de {{clans}} por media de estrellas por guerra (máximo 6: dos ataques de 3 estrellas)",
     "period": "Periodo",
     "allMonths": "Todos los meses",
     "warsOne": "{{n}} guerra",
@@ -393,7 +396,7 @@
     "defenseTooltip": "Media de estrellas concedidas al rival en defensa, por guerra (cuanto más bajo, mejor)",
     "legend": "<strong>Media ★ / guerra</strong> = estrellas totales ÷ guerras jugadas: los ataques no usados cuentan como 0. En caso de empate deciden la destrucción media, la participación y el número de guerras. <strong>Defensa ★</strong> = estrellas concedidas de media al rival (cuanto más bajo, mejor).",
     "periodWars": "Guerras del periodo ({{n}})",
-    "clanTooltip": "El clan de la Cruzada de la última guerra jugada en el periodo"
+    "clanTooltip": "El clan {{allianceOf}} de la última guerra jugada en el periodo"
   },
   "auth": {
     "fields": {
@@ -422,7 +425,7 @@
     },
     "signUp": {
       "title": "Registrarse",
-      "subtitle": "Crea tu cuenta para Crociata Nera",
+      "subtitle": "Crea tu cuenta para {{site}}",
       "submit": "Crear cuenta",
       "submitting": "Creando cuenta…",
       "haveAccount": "¿Ya tienes cuenta?",
@@ -523,9 +526,9 @@
   "ERROR": {
     "UNAUTHORIZED": "Debes iniciar sesión para continuar.",
     "FORBIDDEN": "No tienes permiso para esta operación.",
-    "CLAN_ACCESS_REQUIRED": "Esta sección está reservada a los miembros de Crociata Nera, Crociata Rossa y Crociata d'Oro: vincula una de tus cuentas de juego desde tu perfil.",
-    "LEADER_ACCESS_REQUIRED": "Esta sección está reservada a los administradores y a los líderes y colíderes de los clanes de la Cruzada.",
-    "CHIEF_ACCESS_REQUIRED": "Esta acción está reservada a los administradores y al líder de Crociata Nera.",
+    "CLAN_ACCESS_REQUIRED": "Esta sección está reservada a los miembros de {{clans}}: vincula una de tus cuentas de juego desde tu perfil.",
+    "LEADER_ACCESS_REQUIRED": "Esta sección está reservada a los administradores y a los líderes y colíderes de los clanes {{allianceOf}}.",
+    "CHIEF_ACCESS_REQUIRED": "Esta acción está reservada a los administradores y al líder de {{mainClan}}.",
     "EXCLUSION_REASON_IS_TOO_LONG": "El motivo puede tener como máximo 200 caracteres.",
     "INVALID_TOKEN": "Sesión no válida: inicia sesión de nuevo.",
     "INVALID_CREDENTIALS": "Email, nombre de usuario o contraseña incorrectos.",
@@ -676,7 +679,7 @@
       "kicker": "Reclutamiento abierto",
       "kickerClosed": "Reclutamiento cerrado",
       "title": "Únete a nosotros",
-      "text": "Buscamos guerreros leales, listos para luchar codo con codo. Aquí cada ataque cuenta, cada estrella pesa y nadie lucha solo: trae tu aldea a Crociata Nera.",
+      "text": "Buscamos guerreros leales, listos para luchar codo con codo. Aquí cada ataque cuenta, cada estrella pesa y nadie lucha solo: trae tu aldea a {{site}}.",
       "openSlots": "plazas libres en nuestras filas",
       "openSlot": "plaza libre en nuestras filas",
       "full": "Nuestras filas están completas: ¡vuelve pronto!",
@@ -723,7 +726,7 @@
       "index": "Actos de la historia",
       "act": "Acto {{n}}",
       "prologue": "Prólogo",
-      "prologueTitle": "La Cruzada",
+      "prologueTitle": "{{site}}",
       "scrollHint": "Desliza",
       "enlist": "Alístate",
       "army": {
@@ -751,15 +754,15 @@
         "cta": "Abrir el clan en el juego"
       },
       "legion": {
-        "title": "Los Cruzados",
-        "tagline": "Tres estandartes, un solo juramento."
+        "title": "Las legiones",
+        "tagline": "Muchos estandartes, un solo juramento."
       },
       "call": {
         "title": "La Llamada"
       }
     },
     "legion": {
-      "unit": "cruzados en marcha"
+      "unit": "guerreros en marcha"
     }
   },
   "profile": {
@@ -783,7 +786,7 @@
       "title": "Cuentas de Clash of Clans",
       "hint": "Vincula tus cuentas del juego, incluso más de una: sus filas se resaltarán en las tablas. Cada cuenta necesita el token de API del juego, que solo ve su propietario, así nadie puede vincular el jugador de otro.",
       "linkedTo": "Vinculado a {{name}} ({{role}} en {{clan}})",
-      "notInClan": "Este tag no está entre los miembros actuales de Crociata Nera, Crociata Rossa o Crociata d'Oro.",
+      "notInClan": "Este tag no está entre los miembros actuales de {{clansOr}}.",
       "linkedTag": "Vinculado a la etiqueta {{tag}}",
       "verified": "Verificado con el token del juego",
       "unverified": "No verificado: introduce el token abajo para confirmar que es tuyo",
@@ -807,9 +810,9 @@
       "submit": "Cambiar contraseña"
     },
     "access": {
-      "title": "Acceso reservado a los clanes de la Cruzada",
-      "text": "Guerras, CWL, Incursiones, jugadores y estadísticas solo son visibles para los miembros de Crociata Nera, Crociata Rossa y Crociata d'Oro. Vincula abajo tu cuenta de juego (verificada con el token API): el acceso se abre en cuanto esté en uno de los tres clanes.",
-      "notMember": "¿Aún no eres de los nuestros? Descubre cómo unirte a la Cruzada."
+      "title": "Acceso reservado a los clanes {{allianceOf}}",
+      "text": "Guerras, CWL, Incursiones, jugadores y estadísticas solo son visibles para los miembros de {{clans}}. Vincula abajo tu cuenta de juego (verificada con el token API): el acceso se abre en cuanto esté en uno de los clanes.",
+      "notMember": "¿Aún no eres de los nuestros? Descubre cómo unirte a nosotros."
     }
   },
   "admin": {
@@ -938,7 +941,7 @@
   },
   "siteAdmin": {
     "title": "Identidad",
-    "subtitle": "El nombre y las imágenes del sitio: cabecera, pestaña del navegador, correos, documentos y app instalada",
+    "subtitle": "El nombre, las imágenes y los textos del sitio: cabecera, pestaña del navegador, correos, documentos, app instalada y página de bienvenida",
     "names": {
       "title": "Nombre",
       "intro": "Aparece en la cabecera, en el título de las páginas, en los correos, en los PDF, en las tarjetas para compartir y en la app instalada.",
@@ -960,6 +963,107 @@
         "group": "PNG o WebP transparente, de al menos 800 px de ancho: página de bienvenida"
       },
       "remove": "Quitar"
+    },
+    "texts": {
+      "title": "Textos",
+      "intro": "Las palabras que cuentan la alianza: resultados de búsqueda, página de bienvenida, reglas. Un campo vacío usa el texto predeterminado, mostrado en gris. Los textos entre dobles llaves los rellena el sitio.",
+      "language": "Idioma de los textos",
+      "rewritten": "{{n}} textos reescritos en este idioma",
+      "params": "Parámetros disponibles:",
+      "reset": "Volver al texto predeterminado",
+      "save": "Guardar los textos",
+      "group": {
+        "alliance": "La alianza",
+        "seo": "Buscadores",
+        "welcome": "Página de bienvenida",
+        "rules": "Reglas"
+      },
+      "key": {
+        "site": {
+          "allianceOf": "Tras «de» (p. ej. «Clanes de la alianza»)"
+        },
+        "nav": {
+          "group": {
+            "alliance": "Grupo del menú"
+          }
+        },
+        "kicker": {
+          "players": "Antetítulo de la página Jugadores"
+        },
+        "join": {
+          "subtitle": "Subtítulo de «Únete»"
+        },
+        "profile": {
+          "access": {
+            "notMember": "Perfil: cuenta no miembro"
+          }
+        },
+        "seo": {
+          "home": {
+            "title": "Título de la portada",
+            "description": "Descripción de la portada"
+          },
+          "join": {
+            "title": "Título de «Únete»",
+            "description": "Descripción de «Únete»"
+          }
+        },
+        "welcome": {
+          "recruit": {
+            "text": "Llamada final"
+          },
+          "acts": {
+            "prologueTitle": "Título del prólogo",
+            "army": {
+              "tagline": "Lema del Ejército"
+            },
+            "capital": {
+              "tagline": "Lema de la Capital"
+            },
+            "war": {
+              "tagline": "Lema de la Guerra"
+            },
+            "annals": {
+              "tagline": "Lema de los Anales"
+            },
+            "code": {
+              "tagline": "Lema del Código"
+            },
+            "legion": {
+              "title": "Título de las legiones",
+              "tagline": "Lema de las legiones"
+            }
+          },
+          "legion": {
+            "unit": "Tras el número de miembros"
+          },
+          "rules": {
+            "values": {
+              "1": "Valores 1",
+              "2": "Valores 2",
+              "3": "Valores 3"
+            },
+            "war": {
+              "1": "Guerra 1",
+              "2": "Guerra 2",
+              "3": "Guerra 3"
+            },
+            "capital": {
+              "1": "Capital 1",
+              "2": "Capital 2",
+              "3": "Capital 3"
+            },
+            "forbidden": {
+              "1": "Prohibido 1",
+              "2": "Prohibido 2",
+              "3": "Prohibido 3"
+            },
+            "requirements": {
+              "note": "Nota sobre requisitos"
+            }
+          }
+        }
+      }
     }
   },
   "bases": {
@@ -1236,7 +1340,7 @@
   },
   "join": {
     "title": "Únete",
-    "subtitle": "Entra en Crociata Nera: por qué unirte, cómo hacerlo y las reglas del clan"
+    "subtitle": "Entra en {{site}}: por qué unirte, cómo hacerlo y las reglas del clan"
   },
   "settings": {
     "title": "Ajustes",
@@ -1346,7 +1450,7 @@
     "loading": "Cargando…"
   },
   "cwlSelection": {
-    "subtitle": "Clasificación de los jugadores de los tres clanes de la Cruzada para elegir los {{starters}} que alinear en la Liga y las {{reserves}} reservas.",
+    "subtitle": "Clasificación de los jugadores de los clanes {{allianceOf}} para elegir los {{starters}} que alinear en la Liga y las {{reserves}} reservas.",
     "empty": "Aún no hay jugadores del clan guardados: la clasificación aparecerá tras la próxima sincronización.",
     "summary": "Resumen",
     "legend": {
@@ -1364,15 +1468,15 @@
     },
     "rules": {
       "title": "Cómo se calcula la clasificación",
-      "eligibility": "Elegibles: los jugadores de Crociata Nera, Crociata Rossa y Crociata d'Oro con el ayuntamiento más alto de los tres clanes y los de un nivel por debajo, no excluidos. Los demás quedan al final de la clasificación.",
-      "cwl": "Última CWL, jugada en Crociata Nera, Rossa o d'Oro (hasta 25 puntos): encomios hasta 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) y estrellas por ataque y destrucción hasta 13; con menos de 3 ataques el rendimiento se reduce en proporción.",
-      "war": "Guerras normales de los últimos 90 días, en todos los clanes de la Cruzada (hasta 40 puntos): estrellas por ataque y destrucción (75%) y ataques usados (25%); con menos de 8 ataques la puntuación se reduce en proporción.",
+      "eligibility": "Elegibles: los jugadores de {{clans}} con el ayuntamiento más alto de los clanes y los de un nivel por debajo, no excluidos. Los demás quedan al final de la clasificación.",
+      "cwl": "Última CWL, jugada en {{clansOr}} (hasta 25 puntos): encomios hasta 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) y estrellas por ataque y destrucción hasta 13; con menos de 3 ataques el rendimiento se reduce en proporción.",
+      "war": "Guerras normales de los últimos 90 días, en todos los clanes {{allianceOf}} (hasta 40 puntos): estrellas por ataque y destrucción (75%) y ataques usados (25%); con menos de 8 ataques la puntuación se reduce en proporción.",
       "order": "A igual puntuación pasa delante el ayuntamiento más alto, luego quien está en una liga más alta, luego el rango más alto (líder, colíder, veterano, miembro). Los primeros {{starters}} elegibles son los titulares (azul), las {{reserves}} siguientes son las reservas (verde).",
       "heroes": "Héroes (hasta 20 puntos): niveles de los héroes (dos tercios) y del equipamiento que llevan (un tercio) respecto a los niveles máximos del juego; un héroe aún no desbloqueado cuenta cero. El perfil de cada jugador se vuelve a leer cada 6 horas aproximadamente.",
-      "townHall": "Ayuntamiento: 10 puntos a quien tiene el ayuntamiento más alto de los tres clanes.",
+      "townHall": "Ayuntamiento: 10 puntos a quien tiene el ayuntamiento más alto de los clanes.",
       "league": "Liga (hasta 5 puntos): 1 punto en Liga Electro 31, 2 en Electro 32, 3 en Electro 33, 4 en Leyenda III, 5 en Leyenda II y I; ningún punto en las ligas más bajas.",
-      "penalties": "Penalizaciones: 3 puntos por cada ataque perdido en la última CWL (como máximo 15); 5 puntos a los reclutas (rol miembro) que entraron en los clanes de la Cruzada hace menos de 14 días: veteranos, colíderes y líderes que vuelven no se penalizan.",
-      "exclusions": "Los administradores y el líder de Crociata Nera pueden excluir a un jugador (por ejemplo por una ausencia anunciada): mantiene su puesto en la clasificación, marcado como excluido, y su plaza en el equipo pasa al siguiente. La exclusión vale solo para la temporada en curso, salvo que sea «hasta revocación».",
+      "penalties": "Penalizaciones: 3 puntos por cada ataque perdido en la última CWL (como máximo 15); 5 puntos a los reclutas (rol miembro) que entraron en los clanes {{allianceOf}} hace menos de 14 días: veteranos, colíderes y líderes que vuelven no se penalizan.",
+      "exclusions": "Los administradores y el líder de {{mainClan}} pueden excluir a un jugador (por ejemplo por una ausencia anunciada): mantiene su puesto en la clasificación, marcado como excluido, y su plaza en el equipo pasa al siguiente. La exclusión vale solo para la temporada en curso, salvo que sea «hasta revocación».",
       "noCwl": "Quien no estaba en la alineación de la última CWL no pierde sus 25 puntos: pasan a las guerras normales, que valen hasta 65. Así también sin CWL se puede llegar a 100."
     },
     "generatedAt": "Calculada el {{date}}",
@@ -1437,13 +1541,13 @@
       "startersTitle": "Alineación de la CWL - Titulares",
       "reservesTitle": "Alineación de la CWL - Reservas",
       "rankingTitle": "Alineación de la CWL - Clasificación",
-      "subtitle": "Los {{starters}} jugadores para la Liga y los {{reserves}} reservas, según la clasificación de los tres clanes de la Cruzada.",
+      "subtitle": "Los {{starters}} jugadores para la Liga y los {{reserves}} reservas, según la clasificación de los clanes {{allianceOf}}.",
       "lineup": "Alineación",
       "lineupValue": "{{starters}} titulares + {{reserves}} reservas",
       "cwl": "Media CWL",
       "cwlAttacks": "{{attacks}} ataques en {{wars}} guerras",
       "war": "Media de guerras",
-      "subtitleNoReserves": "Los {{starters}} jugadores para alinear en la Liga, de la clasificación de los tres clanes de la Cruzada."
+      "subtitleNoReserves": "Los {{starters}} jugadores para alinear en la Liga, de la clasificación de los clanes {{allianceOf}}."
     },
     "season": "Temporada",
     "state": {
@@ -1610,13 +1714,13 @@
         "month": "Se cierra un mes: guerras, Raid Weekends y distinciones del mes.",
         "cwl": "Termina una temporada de la CWL.",
         "donations": "Se cierra una temporada de donaciones.",
-        "record": "Un clan de la Cruzada bate un récord.",
+        "record": "Un clan {{allianceOf}} bate un récord.",
         "promotion": "Un jugador sube a una liga nunca alcanzada (de Electro 31 a Leyenda I).",
         "legendSeason": "Un jugador termina la temporada Leyenda entre los 10.000 primeros del mundo.",
-        "war": "Termina una guerra de un clan de la Cruzada.",
+        "war": "Termina una guerra de un clan {{allianceOf}}.",
         "raid": "Se cierra un Raid Weekend (tras las distinciones).",
         "lineup": "Se cierra la selección de la CWL: la alineación del mes.",
-        "clanLevel": "Un clan de la Cruzada sube de nivel."
+        "clanLevel": "Un clan {{allianceOf}} sube de nivel."
       },
       "note": "Un tipo desactivado no recibe nuevos borradores (los ya preparados se quedan) y, al volver a activarlo, lo ocurrido mientras tanto no se recupera: un récord batido mientras estaba desactivado pasa a ser el nuevo punto de partida.",
       "save": "Guardar",

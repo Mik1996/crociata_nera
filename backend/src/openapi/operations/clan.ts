@@ -26,7 +26,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get the selection of the Clan War League line-up',
     description:
-      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of Crociata Nera exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance (Crociata Nera, Rossa and d\'Oro) ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): 15 starters and 3 reserves among the eligible players (town hall at most one level below the highest of the clans, not excluded). Score out of 100: last CWL, fought in any clan of the alliance (commendations up to 12, stars and destruction up to 13); regular wars of the last 90 days in any clan of the alliance (up to 40, or 65 for who was not in the last CWL); hero levels and equipment (up to 20); highest town hall (10); home village league (up to 5: Electro League 31 = 1 … Legend II and I = 5). Penalties for league attacks missed in the last CWL (up to -15) and new arrivals with the `member` role (-5). Excluded players keep their place and take no slot.',
+      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of the main clan exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance (the clans of the alliance) ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): 15 starters and 3 reserves among the eligible players (town hall at most one level below the highest of the clans, not excluded). Score out of 100: last CWL, fought in any clan of the alliance (commendations up to 12, stars and destruction up to 13); regular wars of the last 90 days in any clan of the alliance (up to 40, or 65 for who was not in the last CWL); hero levels and equipment (up to 20); highest town hall (10); home village league (up to 5: Electro League 31 = 1 … Legend II and I = 5). Penalties for league attacks missed in the last CWL (up to -15) and new arrivals with the `member` role (-5). Excluded players keep their place and take no slot.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: requestPart(selectionQuerySchema, { season: { description: 'Season of the selection, `YYYY-MM` (default: the open one).', example: '2026-12' } }),
@@ -126,7 +126,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     operationId: 'listCwlSeasons',
     tag: 'CWL',
     summary: 'List Clan War League seasons',
-    description: 'Saved Clan War League seasons of a clan of the alliance (Crociata Nera by default), most recent first.',
+    description: 'Saved Clan War League seasons of a clan of the alliance (the main clan by default), most recent first.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: withClanQuery(requestPart(listCwlSeasonsQuerySchema, { limit: 'Most seasons returned, 1–36 (default 12).' })),
@@ -139,7 +139,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get a Clan War League season',
     description:
-      'The group (8 clans, 7 rounds) and every war of a season of a clan of the alliance (Crociata Nera by default), in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
+      'The group (8 clans, 7 rounds) and every war of a season of a clan of the alliance (the main clan by default), in the formats of the Clash of Clans API: standings and player statistics stay available after the API forgets the season.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: withClanQuery(),
@@ -156,7 +156,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'Raids',
     summary: 'List Raid Weekends',
     description:
-      'Saved Raid Weekends of a clan of the alliance (Crociata Nera by default), most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
+      'Saved Raid Weekends of a clan of the alliance (the main clan by default), most recent first, in the format of `GET /clans/{tag}/capitalraidseasons`, with the members also for past weekends.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: withClanQuery(requestPart(listRaidSeasonsQuerySchema, { limit: 'Most weekends returned, 1–52 (default 10).' })),
@@ -194,7 +194,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'Players',
     summary: 'Get the commendations held now',
     description:
-      "The commendations held now by the players of the clans of the alliance (Crociata Nera, Rossa and d'Oro): the last completed month, the one-off war medals of the wars ended in it and in the month in progress, the last ended Raid Weekend and Clan War League season of each clan, the game season in progress and the last Legend League season. Read from the awards saved when each period closed.",
+      "The commendations held now by the players of the clans of the alliance: the last completed month, the one-off war medals of the wars ended in it and in the month in progress, the last ended Raid Weekend and Clan War League season of each clan, the game season in progress and the last Legend League season. Read from the awards saved when each period closed.",
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     responses: { 200: { description: 'The commendations held now.', result: CurrentCommendations } },

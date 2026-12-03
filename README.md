@@ -498,11 +498,18 @@ il sito:
   quelle dell'app installata (192 e 512 px, anche "maskable" con il margine richiesto da Android). Compare nei PDF,
   nelle card da condividere, nel pannello di accesso e dove manca lo stemma del gioco.
 - **Mascotte insieme:** PNG o WebP trasparente largo almeno 800 px, nella scena del richiamo della pagina di benvenuto.
+- **Testi:** le parole che raccontano l'alleanza (titoli e descrizioni per i motori di ricerca, gruppo del menu,
+  pagina di benvenuto, regole del clan, come si chiama l'alleanza dopo "di"), in ogni lingua. Un campo vuoto usa il
+  testo neutro dei file di traduzione, mostrato in grigio; **Salva i testi** salva tutte le lingue insieme.
 
 L'**indirizzo** stampato su PDF, card e annunci Telegram è quello di `APP_URL`. Il manifest dell'app viene dal backend
 (`/api/v1/site/manifest`, con nome e icone del logo). Senza immagini il sito usa quelle incluse nella build; al primo
 avvio dopo l'aggiornamento il backend ha importato nome, elmo coronato con le sue icone e i tre Crusader di Crociata
-Nera.
+Nera, e poi i suoi testi (`backend/src/modules/site/texts-before-identity.json`, gli stessi della demo).
+
+I file di traduzione sono neutri e usano parametri compilati dal sito in ogni testo: `{{site}}` (nome del sito),
+`{{clans}}` e `{{clansOr}}` (i clan attivi, "A, B e C" / "A, B o C"), `{{mainClan}}` (il clan principale) e
+`{{allianceOf}}` (il testo "Dopo «di»", "dell'alleanza" se non riscritto).
 
 ## Telegram
 

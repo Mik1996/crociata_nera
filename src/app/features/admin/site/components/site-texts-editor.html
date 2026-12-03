@@ -1,0 +1,65 @@
+<div class="languages">
+  <crn-segmented-control
+    [label]="'siteAdmin.texts.language' | translate"
+    [options]="languages"
+    [value]="language()"
+    (valueChange)="language.set($event!)"
+  />
+  <span class="cn-muted count">{{
+    'siteAdmin.texts.rewritten' | translate: { n: rewritten()(language()) }
+  }}</span>
+</div>
+<p class="cn-muted params">
+  {{ 'siteAdmin.texts.params' | translate }} <code>{{ params }}</code>
+</p>
+
+<form [lang]="language()" (submit)="$event.preventDefault(); save()">
+  @for (group of groups; track group.id) {
+    <fieldset class="group">
+      <legend>{{ 'siteAdmin.texts.group.' + group.id | translate }}</legend>
+      @for (key of group.keys; track key) {
+        @let value = text(key);
+        <div class="text">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ 'siteAdmin.texts.key.' + key | translate }}</mat-label>
+            <textarea
+              matInput
+              rows="2"
+              [name]="key"
+              [attr.maxlength]="max"
+              [placeholder]="fileText(key)"
+              [value]="value"
+              (input)="write(key, $any($event.target).value)"
+            ></textarea>
+            @if (value.length > max * 0.8) {
+              <mat-hint align="end">{{ value.length }} / {{ max }}</mat-hint>
+            }
+          </mat-form-field>
+          <button
+            mat-icon-button
+            type="button"
+            class="text__reset"
+            [disabled]="!value"
+            [attr.aria-label]="'siteAdmin.texts.reset' | translate"
+            [title]="'siteAdmin.texts.reset' | translate"
+            (click)="write(key, '')"
+          >
+            <crn-icon name="clear" />
+          </button>
+        </div>
+      }
+    </fieldset>
+  }
+  <div class="actions">
+    <button mat-flat-button type="submit" crnButton="primary" [disabled]="!dirty() || !valid() || saving()">
+      {{ 'siteAdmin.texts.save' | translate }}
+    </button>
+  </div>
+</form>
+@if (feedback(); as f) {
+  <crn-alert class="feedback" [tone]="f.kind">
+    @for (m of f.messages; track $index) {
+      <p>{{ m.key | translate: m.params }}</p>
+    }
+  </crn-alert>
+}

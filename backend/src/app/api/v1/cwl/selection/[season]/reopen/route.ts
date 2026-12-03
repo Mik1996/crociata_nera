@@ -7,7 +7,7 @@ import { selectionPathSchema } from '@/modules/cwl/cwl-selection.schemas';
 import { reopenSelection } from '@/modules/cwl/cwl-selection.service';
 
 /**
- * `POST /api/v1/cwl/selection/{season}/reopen` (administrators and the leader of Crociata Nera): opens a closed selection again, while its
+ * `POST /api/v1/cwl/selection/{season}/reopen` (administrators and the leader of the main clan): opens a closed selection again, while its
  * CWL has not started and no later season was closed.
  */
 export const POST = apiHandler<{ season: string }, unknown, true>(

@@ -36,6 +36,11 @@ const siteIdentitySchema = new Schema(
     name: { type: String, required: true, maxlength: MAX_SITE_NAME },
     /** Under the app icon of an installed site. */
     shortName: { type: String, required: true, maxlength: MAX_SITE_SHORT_NAME },
+    /**
+     * Texts rewritten by the administrators, by language then key (`SITE_TEXT_KEYS`): they replace
+     * the neutral ones of the translation files. Missing on identities saved before (migration).
+     */
+    texts: { type: Schema.Types.Mixed },
     /** Pictures by slot (`ClanImages` store, key random and new with every picture). */
     images: {
       type: new Schema(

@@ -19,6 +19,7 @@ import { LoadState } from '../../../shared/components/load-state/load-state';
 import { PageHeader } from '../../../shared/components/page-header/page-header';
 import { GameButton } from '../../../shared/directives/button';
 import { ScrollFade } from '../../../shared/directives/scroll-fade';
+import { SiteTextsEditor } from './components/site-texts-editor';
 
 /** Lengths the backend accepts (`backend/src/modules/site/site.model.ts`). */
 export const MAX_SITE_NAME = 40;
@@ -32,8 +33,9 @@ const MAX_SIDE: Record<SiteImageSlot, number> = { logo: 1024, group: 2400 };
 
 /**
  * The identity of the site (administrators): its name and short name (header, browser tab, emails,
- * documents, installed app) and its pictures, each uploaded as soon as it is chosen: the logo (the
- * favicon and the app icons are drawn from it) and the mascots together (welcome page).
+ * documents, installed app), its pictures, each uploaded as soon as it is chosen: the logo (the
+ * favicon and the app icons are drawn from it) and the mascots together (welcome page), and the
+ * texts that tell the story of the alliance (`SiteTextsEditor`).
  */
 @Component({
   selector: 'crn-site-page',
@@ -51,6 +53,7 @@ const MAX_SIDE: Record<SiteImageSlot, number> = { logo: 1024, group: 2400 };
     PageHeader,
     RouterLink,
     ScrollFade,
+    SiteTextsEditor,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -172,6 +175,11 @@ export class SitePage {
       next: (saved) => this.pictureSaved(saved),
       error: (error: unknown) => this.pictureFailed(slot, error),
     });
+  }
+
+  /** Texts saved: the page shows the identity as it is now. */
+  protected textsSaved(site: SiteInfo): void {
+    this.site.set(site);
   }
 
   private pictureSaved(site: SiteInfo): void {

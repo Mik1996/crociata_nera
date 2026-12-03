@@ -123,6 +123,12 @@
             }
           </ul>
         </section>
+
+        <section class="cn-card card" aria-labelledby="texts-title">
+          <h2 id="texts-title">{{ 'siteAdmin.texts.title' | translate }}</h2>
+          <p class="cn-muted hint">{{ 'siteAdmin.texts.intro' | translate }}</p>
+          <crn-site-texts-editor [site]="s" (saved)="textsSaved($event)" />
+        </section>
       }
     </crn-load-state>
   </div>

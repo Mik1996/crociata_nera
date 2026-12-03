@@ -1,0 +1,64 @@
+@use 'variables' as *;
+
+:host {
+  display: block;
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-s $space-m;
+}
+
+.count {
+  font-size: var(--cn-fs-sm);
+}
+
+.params {
+  margin: $space-s 0 $space-m;
+  font-size: var(--cn-fs-sm);
+
+  code {
+    white-space: normal;
+  }
+}
+
+.group {
+  display: grid;
+  gap: $space-s;
+  margin: 0 0 $space-m;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: $space-s;
+    padding: 0;
+    font-weight: 600;
+  }
+}
+
+// The field, then "Restore" beside it.
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: $space-xs;
+  align-items: start;
+}
+
+.text__reset {
+  margin-top: $space-xs;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.feedback {
+  margin-top: $space-m;
+
+  p {
+    margin: 0.1rem 0;
+  }
+}

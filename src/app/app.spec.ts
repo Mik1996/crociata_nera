@@ -88,7 +88,7 @@ describe('App', () => {
     // public pages of the alliance.
     expect(
       Array.from(nav!.querySelectorAll('.nav-group')).map((h) => h.textContent?.trim()),
-    ).toEqual(['Battaglia', 'Il Clan', 'Arsenale', 'La Crociata']);
+    ).toEqual(['Battaglia', 'Il Clan', 'Arsenale', "L'alleanza"]);
   });
 
   it('offers Settings at the bottom of the side navigation', async () => {

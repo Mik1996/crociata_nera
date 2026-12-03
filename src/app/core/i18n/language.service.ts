@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { InterpolationParameters, TranslateService } from '@ngx-translate/core';
 import { Observable, tap } from 'rxjs';
 import {
@@ -22,6 +23,14 @@ export class LanguageService {
   private readonly document = inject(DOCUMENT);
 
   readonly languages = LANGUAGES;
+  /** Counts the changes of the translations (texts rewritten, names of the site and its clans). */
+  private readonly revision = signal(0);
+
+  constructor() {
+    this.translate.onTranslationChange
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.revision.update((n) => n + 1));
+  }
 
   /** Code of the active language (e.g. `it-IT`), also used as locale for numbers and dates. */
   readonly current = computed<LanguageCode>(() => {
@@ -47,9 +56,10 @@ export class LanguageService {
     );
   }
 
-  /** Instant translation that, when read inside a `computed`, updates on language change. */
+  /** Instant translation that, when read inside a `computed`, updates when language or texts change. */
   t(key: string, params?: InterpolationParameters): string {
     this.current();
+    this.revision();
     return this.translate.instant(key, params) as string;
   }
 }

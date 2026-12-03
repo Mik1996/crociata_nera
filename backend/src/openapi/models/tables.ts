@@ -102,11 +102,11 @@ export const ParticipantsPage = model(
 
 const MemberStatsRow = model(
   'MemberStatsRow',
-  "A member of a clan of the alliance with their war statistics over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now.",
+  "A member of a clan of the alliance with their war statistics over the wars they played in the clans of the alliance since the oldest of the last 20 wars with players of the clan they are in now.",
   z.strictObject({
     tag: tag('Player.'),
     name: z.string().describe('In-game name.'),
-    clanTag: tag("Clan of the alliance the player is in (Crociata Nera, Rossa or d'Oro)."),
+    clanTag: tag("Clan of the alliance the player is in."),
     role: z.enum(['leader', 'coLeader', 'elder', 'member']).describe('Clan role.'),
     townHall: z.number().int().describe('Town hall level.'),
     league,
@@ -164,13 +164,13 @@ const PlayerWarRow = model(
 
 export const PlayerWarsPage = model(
   'PlayerWarsPage',
-  "A page of the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now.",
+  "A page of the wars they played in the clans of the alliance since the oldest of the last 20 wars with players of the clan they are in now.",
   z.strictObject(tablePageShape(PlayerWarRow, 'Wars of the page.')),
 );
 
 export const MemberStatsDetail = model(
   'MemberStatsDetail',
-  "A member of a clan of the alliance with their war statistics over the wars they played in Crociata Nera, Rossa or d'Oro since the oldest of the last 20 wars with players of the clan they are in now, and those wars.",
+  "A member of a clan of the alliance with their war statistics over the wars they played in the clans of the alliance since the oldest of the last 20 wars with players of the clan they are in now, and those wars.",
   MemberStatsRow.extend({
     history: z.array(PlayerWarRow).describe('Wars of the player among those looked at, most recent first.'),
   }),

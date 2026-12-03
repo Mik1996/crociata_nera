@@ -12,7 +12,7 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
  * - `user`: a signed-in user (`auth: true`);
  * - `clan`: administrators and members of the clans of the alliance (`clanAccess: true`);
  * - `leader`: administrators, leaders and co-leaders of the clans of the alliance (`leaderAccess: true`);
- * - `chief`: administrators and the leader of the main clan, Crociata Nera (`chiefAccess: true`);
+ * - `chief`: administrators and the leader of the main clan (`chiefAccess: true`);
  * - `admin`: administrators (`roles: [ADMIN]`);
  * - `cron`: the external scheduler, with `CRON_SECRET` as Bearer token (checked by the route);
  * - `telegram`: Telegram's servers, with `TELEGRAM_WEBHOOK_SECRET` in a header (checked by the route);

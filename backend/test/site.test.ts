@@ -15,7 +15,9 @@ import { UserModel } from '@/modules/auth/user.model';
 import { ClanImageModel } from '@/modules/clans/clan-image';
 import { ClanModel } from '@/modules/clans/clan.model';
 import { LOGO_ICONS } from '@/modules/site/site-image';
+import { MAX_SITE_TEXT, SITE_LANGUAGES, SITE_TEXT_KEYS } from '@/modules/site/site-texts';
 import { SiteIdentityModel } from '@/modules/site/site.model';
+import TEXTS_BEFORE_IDENTITY from '@/modules/site/texts-before-identity.json';
 import { filesBeforeIdentity, forgetSiteIdentity, getSiteIdentity, migrateSiteIdentity } from '@/modules/site/site.service';
 import { NERA } from './clans';
 import { call, memberToken } from './helpers';
@@ -61,6 +63,7 @@ describe('GET /site', () => {
       shortName: 'Crociata Nera',
       domain: 'localhost:4200',
       images: { logo: null, group: null },
+      texts: {},
     });
   });
 
@@ -85,6 +88,37 @@ describe('PATCH /admin/site', () => {
     expect(res.body.result).toMatchObject({ name: 'Lega del Nord', shortName: 'Crociata Nera' });
     await call(updateSite, { token, method: 'PATCH', body: { shortName: 'Lega' } });
     expect((await call(getSite)).body.result).toMatchObject({ name: 'Lega del Nord', shortName: 'Lega' });
+  });
+
+  it('replaces the rewritten texts, dropping the empty ones', async () => {
+    const token = await adminToken();
+    const texts = {
+      'it-IT': { 'site.allianceOf': 'della Lega', 'welcome.acts.prologueTitle': '  La Lega  ', 'seo.home.title': '' },
+      'en-US': { 'seo.home.title': '' },
+    };
+    const res = await call(updateSite, { token, method: 'PATCH', body: { texts } });
+    expect(res.status).toBe(200);
+    expect(res.body.result.texts).toEqual({ 'it-IT': { 'site.allianceOf': 'della Lega', 'welcome.acts.prologueTitle': 'La Lega' } });
+    // The names stay; texts sent again replace the saved ones.
+    await call(updateSite, { token, method: 'PATCH', body: { texts: { 'es-ES': { 'welcome.legion.unit': 'leales' } } } });
+    expect((await call(getSite)).body.result).toMatchObject({
+      name: 'Crociata Nera',
+      texts: { 'es-ES': { 'welcome.legion.unit': 'leales' } },
+    });
+    expect((await call(getSite)).body.result.texts['it-IT']).toBeUndefined();
+  });
+
+  it('refuses texts of unknown keys or languages, or too long', async () => {
+    const token = await adminToken();
+    for (const texts of [
+      { 'it-IT': { 'nav.dashboard': 'Plancia' } },
+      { 'fr-FR': { 'seo.home.title': 'Accueil' } },
+      { 'it-IT': { 'seo.home.title': 'x'.repeat(MAX_SITE_TEXT + 1) } },
+      { 'it-IT': { 'seo.home.title': 3 } },
+    ]) {
+      const res = await call(updateSite, { token, method: 'PATCH', body: { texts } });
+      expect(res.status, JSON.stringify(texts)).toBe(400);
+    }
   });
 
   it('refuses names too short or too long and unknown fields', async () => {
@@ -174,6 +208,9 @@ describe('migrateSiteIdentity', () => {
     expect(await SiteIdentityModel.countDocuments()).toBe(1);
     const site = await getSiteIdentity();
     expect(site).toMatchObject({ name: 'Crociata Nera', shortName: 'Crociata Nera' });
+    // Its own words, the translation files being neutral.
+    expect(site.texts).toEqual(TEXTS_BEFORE_IDENTITY);
+    expect(site.texts['it-IT']?.['site.allianceOf']).toBe('della Crociata');
     // The icons drawn by hand once are kept as they are.
     const favicon = await served(site.images.logo!.key, LOGO_ICONS.favicon);
     expect(favicon.data.equals(readFileSync(path.join(process.cwd(), '..', 'public', 'icons', 'favicon-32.png')))).toBe(true);
@@ -184,11 +221,16 @@ describe('migrateSiteIdentity', () => {
     expect(await ClanImageModel.countDocuments({ key: site.images.group!.key })).toBe(3);
   });
 
-  it('keeps an identity already saved', async () => {
+  it('keeps an identity already saved, and gives its texts once', async () => {
     await SiteIdentityModel.create({ name: 'Altro', shortName: 'Altro' });
     await migrateSiteIdentity();
     forgetSiteIdentity();
-    expect(await getSiteIdentity()).toMatchObject({ name: 'Altro', images: { logo: null, group: null } });
+    expect(await getSiteIdentity()).toMatchObject({ name: 'Altro', images: { logo: null, group: null }, texts: TEXTS_BEFORE_IDENTITY });
+    // Texts changed afterwards stay.
+    await SiteIdentityModel.updateOne({}, { $set: { texts: { 'en-US': { 'kicker.players': 'Ours' } } } });
+    await migrateSiteIdentity();
+    forgetSiteIdentity();
+    expect((await getSiteIdentity()).texts).toEqual({ 'en-US': { 'kicker.players': 'Ours' } });
   });
 
   it('names the site after another main clan, without pictures', async () => {
@@ -198,13 +240,23 @@ describe('migrateSiteIdentity', () => {
       await ClanModel.create({ tag: '#2QQQQQQQQ', name: 'Lupi Grigi', slug: 'wolves', look: 'black', order: 0, trackedSince: new Date() });
       await reloadClanRegistry();
       await migrateSiteIdentity();
-      expect(await getSiteIdentity()).toMatchObject({ name: 'Lupi Grigi', images: { logo: null, group: null } });
+      expect(await getSiteIdentity()).toMatchObject({ name: 'Lupi Grigi', images: { logo: null, group: null }, texts: {} });
       expect(await ClanImageModel.countDocuments()).toBe(0);
     } finally {
       vi.unstubAllEnvs();
       resetEnvCache();
       await reloadClanRegistry();
     }
+  });
+
+  it('rewrites the same texts as the site, and the demo speaks as Crociata Nera', () => {
+    const frontend = readFileSync(path.join(process.cwd(), '..', 'src', 'app', 'core', 'site', 'site-texts.ts'), 'utf8');
+    const list = frontend.slice(frontend.indexOf('SITE_TEXT_KEYS'), frontend.indexOf('] as const'));
+    expect([...list.matchAll(/'([\w.]+)'/g)].map((m) => m[1])).toEqual([...SITE_TEXT_KEYS]);
+    const demo = JSON.parse(readFileSync(path.join(process.cwd(), '..', 'src', 'app', 'core', 'mock', 'demo-texts.json'), 'utf8'));
+    expect(demo).toEqual(TEXTS_BEFORE_IDENTITY);
+    // Every key of Crociata Nera's texts is one of the site's, in every language.
+    for (const language of SITE_LANGUAGES) expect(Object.keys(TEXTS_BEFORE_IDENTITY[language]).sort()).toEqual([...SITE_TEXT_KEYS].sort());
   });
 
   it('reads files the backend image holds', () => {

@@ -1,4 +1,5 @@
 import { ClanImageKey, ClanPicture } from '../clans/site-clan';
+import { SiteTexts } from './site-texts';
 
 /** The logo of the build (`public/images/`): until the identity arrives, or when the site has none. */
 export const BUILD_LOGO_URL = 'images/clan-crest-black.webp';
@@ -29,6 +30,8 @@ export interface SiteInfo {
   logo: SiteLogo | null;
   /** The mascots together (welcome page). */
   group: ClanPicture | null;
+  /** Texts rewritten by the administrators, laid over the translation files. */
+  texts: SiteTexts;
 }
 
 /** `GET /site` as the backend gives it. */
@@ -37,6 +40,7 @@ export interface BackendSite {
   shortName: string;
   domain: string;
   images: Record<'logo' | 'group', ClanImageKey | null>;
+  texts?: SiteTexts;
 }
 
 /** Sizes of the variants, as the backend writes them: longest side of the logo, width of the group. */
@@ -58,6 +62,7 @@ export function siteInfo(site: BackendSite, url: (key: string, variant: string) 
         }
       : null,
     group: group ? sizes(group, GROUP_WIDTHS, false, (v) => url(group.key, v)) : null,
+    texts: site.texts ?? {},
   };
 }
 

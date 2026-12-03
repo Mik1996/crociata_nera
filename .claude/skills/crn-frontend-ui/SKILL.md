@@ -60,6 +60,11 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 Every new string: key in `public/i18n/it-IT.json`, `en-US.json`, `es-ES.json` (same keys and
 placeholders — `core/i18n/i18n.spec.ts` fails otherwise). Italian is the reference wording; game terms
 follow the in-game Italian/Spanish names already used in the files (search before inventing).
+Texts are neutral, for any alliance: never write a clan's or the site's name, use the automatic parameters
+`{{site}}`, `{{clans}}`, `{{clansOr}}`, `{{mainClan}}`, `{{allianceOf}}` (`core/i18n/site-text-parser.ts`, no need to
+pass them). A text that tells the alliance's own story (SEO, welcome page, rules) can join `SITE_TEXT_KEYS` (frontend
+and backend lists, `demo-texts.json` and `texts-before-identity.json`, labels `siteAdmin.texts.key.*`) so
+administrators rewrite it on `/admin/site`. In specs, `useSiteTexts(texts, names)` (`testing/i18n.ts`) speaks as a site.
 
 ## Data and modes
 

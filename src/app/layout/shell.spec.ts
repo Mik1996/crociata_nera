@@ -51,7 +51,7 @@ describe('Shell', () => {
     const groups = Array.from(el.querySelectorAll('nav .nav-group')).map((h) =>
       h.textContent?.trim(),
     );
-    expect(groups).toEqual(['Battaglia', 'Il Clan', 'Arsenale', 'La Crociata']);
+    expect(groups).toEqual(['Battaglia', 'Il Clan', 'Arsenale', "L'alleanza"]);
     const items = Array.from(el.querySelectorAll('nav a [matListItemTitle]')).map((s) =>
       s.textContent?.trim(),
     );

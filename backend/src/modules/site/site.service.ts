@@ -4,6 +4,8 @@ import { clanName, ensureClanRegistry, primaryClanTag } from '@/lib/coc/alliance
 import { appUrl } from '@/lib/config/app-url';
 import { CLAN_IMAGE_CONTENT_TYPE, newClanImageKey, removeClanImage } from '@/modules/clans/clan-image';
 import { APP_BACKGROUND, LOGO_ICONS, processSiteImage, ProcessedSiteImage, saveSiteImage } from './site-image';
+import TEXTS_BEFORE_IDENTITY from './texts-before-identity.json';
+import { SITE_LANGUAGES, type SiteTexts } from './site-texts';
 import {
   SITE_IDENTITY_ID,
   SITE_IMAGE_SLOTS,
@@ -20,11 +22,15 @@ export interface SiteView {
   domain: string;
   /** Pictures by slot (`GET /clan-images/{key}/{variant}`); `null` when missing. */
   images: Record<SiteImageSlot, SiteImageRef | null>;
+  /** Texts rewritten by the administrators, by language then key (`SITE_TEXT_KEYS`). */
+  texts: SiteTexts;
 }
 
 export interface SiteSettings {
   name?: string;
   shortName?: string;
+  /** Every rewritten text (the ones left out go back to the translation files). */
+  texts?: SiteTexts;
 }
 
 /** Read once, then kept: every page, email and document asks for it. */
@@ -57,6 +63,7 @@ async function readIdentity(): Promise<SiteView> {
     shortName: doc?.shortName ?? name.slice(0, 20),
     domain: siteDomain(),
     images: Object.fromEntries(SITE_IMAGE_SLOTS.map((slot) => [slot, doc?.images?.[slot] ?? null])) as SiteView['images'],
+    texts: (doc?.texts as SiteTexts | undefined) ?? {},
   };
 }
 
@@ -72,11 +79,27 @@ export async function updateSiteIdentity(input: SiteSettings): Promise<SiteView>
   const current = await getSiteIdentity();
   await SiteIdentityModel.updateOne(
     { _id: SITE_IDENTITY_ID },
-    { $set: { name: input.name ?? current.name, shortName: input.shortName ?? current.shortName } },
+    {
+      $set: {
+        name: input.name ?? current.name,
+        shortName: input.shortName ?? current.shortName,
+        texts: input.texts ? compactTexts(input.texts) : current.texts,
+      },
+    },
     { upsert: true },
   );
   forgetSiteIdentity();
   return getSiteIdentity();
+}
+
+/** The texts without the languages left empty (an empty language is the translation file's). */
+function compactTexts(texts: SiteTexts): SiteTexts {
+  return Object.fromEntries(
+    SITE_LANGUAGES.flatMap((language) => {
+      const own = Object.entries(texts[language] ?? {}).filter(([, text]) => text);
+      return own.length ? [[language, Object.fromEntries(own)]] : [];
+    }),
+  );
 }
 
 /** `PUT /admin/site/images/{slot}`: a new picture of the site, checked and re-encoded. */
@@ -186,11 +209,31 @@ export function filesBeforeIdentity(): string[] {
 }
 
 /**
- * Gives the site its identity at the first start: Crociata Nera's name and pictures on its own
+ * Gives the site its identity at the first start (then its texts, {@link migrateSiteTexts}): Crociata Nera's name and pictures on its own
  * installation (the main clan is still `#2J8JVVCLC`), the name of the main clan elsewhere.
  * Idempotent: an identity already saved is left as it is.
  */
 export async function migrateSiteIdentity(): Promise<void> {
+  await createSiteIdentity();
+  await migrateSiteTexts();
+}
+
+/**
+ * Gives the identity its texts once: Crociata Nera's own words on its installation (the
+ * translation files became neutral), none elsewhere. Idempotent: only an identity without texts.
+ */
+async function migrateSiteTexts(): Promise<void> {
+  const texts = primaryClanTag() === SITE_BEFORE_IDENTITY.clanTag ? TEXTS_BEFORE_IDENTITY : {};
+  const write = await SiteIdentityModel.updateOne(
+    { _id: SITE_IDENTITY_ID, texts: { $exists: false } },
+    { $set: { texts } },
+  );
+  if (!write.modifiedCount) return;
+  forgetSiteIdentity();
+  if (Object.keys(texts).length) console.info('[migrations] site texts of Crociata Nera imported');
+}
+
+async function createSiteIdentity(): Promise<void> {
   if (await SiteIdentityModel.exists({ _id: SITE_IDENTITY_ID })) return;
   const before = SITE_BEFORE_IDENTITY;
   if (primaryClanTag() !== before.clanTag) {

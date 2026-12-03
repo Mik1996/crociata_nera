@@ -5,6 +5,8 @@ import { demoClans, demoSite } from '../../core/mock/demo-clans';
 import { CocApiService } from '../../core/api/coc-api';
 import { APP_CONFIG, AppConfig } from '../../core/config/app-config';
 import { Clan, ClanRanks, ClanRecords } from '../../core/models';
+import DEMO_TEXTS from '../../core/mock/demo-texts.json';
+import { useSiteTexts } from '../../testing/i18n';
 import { WelcomePage } from './welcome-page';
 
 const clan: Clan = {
@@ -94,6 +96,8 @@ describe('WelcomePage', () => {
         { provide: APP_CONFIG, useValue: { clanTag: '#2J8JVVCLC' } as AppConfig },
       ],
     });
+    // Crociata Nera's own words, as the demo and the production site have them.
+    useSiteTexts(DEMO_TEXTS, { site: data.name, mainClan: data.name });
     const fixture = TestBed.createComponent(WelcomePage);
     await fixture.whenStable();
     // The engine numbers the acts after the first render.

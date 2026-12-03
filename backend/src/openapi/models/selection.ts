@@ -103,7 +103,7 @@ export const SelectionPlayer = model(
         newcomer: z.boolean().describe('A `member` (not an elder or above) in the clans of the alliance for less than 14 days.'),
       })
       .describe('Activity.'),
-    exclusion: CwlExclusion.nullable().describe('Exclusion by an administrator or the leader of Crociata Nera; `null` when not excluded.'),
+    exclusion: CwlExclusion.nullable().describe('Exclusion by an administrator or the leader of the main clan; `null` when not excluded.'),
     automaticStatus: z
       .enum(['starter', 'reserve', 'bench'])
       .nullable()
@@ -119,7 +119,7 @@ export const CwlSelection = model(
     state: z.enum(['open', 'closed']).describe('`open`: live ranking, players can be excluded; `closed`: the ranking frozen when it was closed.'),
     signupStart: dateTime('First day of the season (UTC): the CWL sign-ups open then, the selection should be closed by it.'),
     closedAt: nullableDateTime('When it was closed; `null` while open.'),
-    closedBy: z.string().nullable().describe('Username of who closed it (administrator or leader of Crociata Nera); `null` while open or when closed automatically.'),
+    closedBy: z.string().nullable().describe('Username of who closed it (administrator or leader of the main clan); `null` while open or when closed automatically.'),
     closedAutomatically: z.boolean().describe('Closed by the backend when the CWL of the season started.'),
     canReopen: z.boolean().describe('Closed, its CWL not started yet and no later season closed: it can be opened again.'),
     seasons: z
@@ -150,7 +150,7 @@ export const CwlSelectionView = model(
       .strictObject({
         manage: z
           .boolean()
-          .describe('Closes and reopens the selections and excludes players: administrators and the leader of Crociata Nera.'),
+          .describe('Closes and reopens the selections and excludes players: administrators and the leader of the main clan.'),
         export: z
           .boolean()
           .describe('Downloads and shares the line-up (PDF, pictures): administrators, leaders and co-leaders of the clans of the alliance.'),

@@ -265,6 +265,13 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `announcement-texts.ts` becomes `siteDomain()`). Frontend: `SiteIdentity` (`core/site/`: `name`/`shortName`/`domain`/
   `logoUrl`/`group`, build pictures as fallback, favicon links set at runtime): header, tab title, empty states, PDFs,
   share cards, the welcome page's group picture, file names.
+- Texts of the site: `public/i18n/*.json` are neutral (no clan names). Every translation may use `{{site}}`, `{{clans}}`,
+  `{{clansOr}}` (active clans, `Intl.ListFormat`), `{{mainClan}}`, `{{allianceOf}}` (key `site.allianceOf`) without
+  the page passing them (`SiteTextParser`, `core/i18n/site-text-parser.ts`; the page's params win). The keys in
+  `SITE_TEXT_KEYS` (`core/site/site-texts.ts` = `backend/src/modules/site/site-texts.ts`, checked by `test/site.test.ts`)
+  are rewritten per language by administrators (`SiteIdentity.texts`, "Texts" of `/admin/site`) and laid over the
+  files by `SiteTextsLoader`; Crociata Nera's are in `texts-before-identity.json` (imported once) = `core/mock/demo-texts.json`
+  (the demo). Never write a clan's name in a translation: use a parameter or a site text.
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
