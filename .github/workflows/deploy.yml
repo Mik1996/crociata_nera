@@ -3,7 +3,8 @@
 # commit, then its address is checked.
 #
 # Repository variable (Settings → Secrets and variables → Actions → Variables):
-#   SITE_URL         address of the site, e.g. https://example.com (default https://crociatanera.it)
+#   SITE_URL         address of the site, e.g. https://example.com (required in a fork; this repository
+#                    falls back to https://crociatanera.it)
 # Repository secrets (Settings → Secrets and variables → Actions):
 #   VPS_HOST         public IP of the VPS
 #   VPS_SSH_KEY      private key dedicated to GitHub Actions (on the server it may only run deploy.sh)
@@ -162,8 +163,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SITE_URL: ${{ vars.SITE_URL || 'https://crociatanera.it' }}
+      # The repository's own site without the variable; a fork must set it (checked below).
+      SITE_URL: ${{ vars.SITE_URL || (github.repository == 'Mik1996/crociata_nera' && 'https://crociatanera.it') || '' }}
     steps:
+      - name: Address of the site
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the repository variable SITE_URL (e.g. https://example.com): Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+
       - name: Run deploy.sh on the VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
