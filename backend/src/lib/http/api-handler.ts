@@ -47,12 +47,12 @@ export interface ApiHandlerOptions<A extends boolean> {
   roles?: UserRole[];
   /**
    * Requires full access to the site (implies `auth`): administrators, and users with a verified
-   * account currently in a clan of the Crusade. Use it on every route serving the clans' data.
+   * account currently in a clan of the alliance. Use it on every route serving the clans' data.
    */
   clanAccess?: boolean;
   /**
    * Requires access to the leaders' pages (implies `auth`): administrators, and users with a
-   * verified account that is leader or co-leader of a clan of the Crusade.
+   * verified account that is leader or co-leader of a clan of the alliance.
    */
   leaderAccess?: boolean;
   /**

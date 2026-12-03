@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, map, Observable, of } from 'rxjs';
-import { crusadeClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
+import { allianceClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { CocApiService } from '../api/coc-api';
@@ -52,7 +52,7 @@ function nextSeason(season: string): string {
 
 /**
  * Demo selections for the CWL line-up, made up from the mock clan members, spread over the clans of
- * the Crusade (same ordering rules as the backend, random results). The open season is next month's
+ * the alliance (same ordering rules as the backend, random results). The open season is next month's
  * (this month's CWL has started); closing freezes it and opens the next one. Exclusions and closed
  * selections are kept in memory until the page is reloaded. Every action is allowed (demo).
  */
@@ -85,7 +85,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
   }
 
   getPlayersTable(query: TableQuery, season?: string): Observable<TablePage<CwlSelectionPlayer>> {
-    const names = crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    const names = allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const filters = selectionFilters((tag) => names.get(tag) ?? tag);
     return this.get(season).pipe(
       map((selection) => applyTableQuery(selection.players, filters, query)),
@@ -171,7 +171,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
   }
 }
 
-/** Clans of the Crusade: where the mock players are and fought the last CWL. */
+/** Clans of the alliance: where the mock players are and fought the last CWL. */
 const CWL_CLANS = ['#2J8JVVCLC', '#2JU8RPR2G', '#2RRYUGQYJ'];
 
 export function mockSelection(

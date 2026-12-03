@@ -1,4 +1,4 @@
-import { crusadeClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { ApiError, throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
 import { UserModel } from '@/modules/auth/user.model';
@@ -32,13 +32,13 @@ export interface CwlRanking {
   generatedAt: string;
   starters: number;
   reserves: number;
-  /** Highest town hall of the clans of the Crusade; `null` without members. */
+  /** Highest town hall of the clans of the alliance; `null` without members. */
   maxTownHall: number | null;
   /** Lowest eligible town hall; `null` without members. */
   minEligibleTownHall: number | null;
-  /** Last ended CWL season of the clans of the Crusade (`YYYY-MM`); `null` if none was saved. */
+  /** Last ended CWL season of the clans of the alliance (`YYYY-MM`); `null` if none was saved. */
   cwlSeason: string | null;
-  /** Regular wars counted (of every clan of the Crusade): those ended since `from`. */
+  /** Regular wars counted (of every clan of the alliance): those ended since `from`. */
   warWindow: { from: string; days: number; wars: number };
   players: SelectionRow[];
 }
@@ -63,21 +63,21 @@ export interface CwlSelection extends CwlRanking {
 const DAY_MS = 86_400_000;
 const NO_WAR: WarTotals = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0 };
 
-/** Current members of the clans of the Crusade; those saved before the clan was tracked (`clanTag: null`) are the main clan's. */
-function crusadeMemberFilter() {
-  return { inClan: true, clanTag: { $in: [...crusadeClanTags(), null] } };
+/** Current members of the clans of the alliance; those saved before the clan was tracked (`clanTag: null`) are the main clan's. */
+function allianceMemberFilter() {
+  return { inClan: true, clanTag: { $in: [...allianceClanTags(), null] } };
 }
 
 /**
- * Live ranking of the current members of every clan of the Crusade for the line-up of a season's
+ * Live ranking of the current members of every clan of the alliance for the line-up of a season's
  * Clan War League (exclusions of that season and those until revoked).
  */
 export async function computeRanking(season: string, now = new Date()): Promise<CwlRanking> {
   const from = new Date(now.getTime() - WAR_WINDOW_DAYS * DAY_MS);
   // The main clan comes first.
-  const primary = crusadeClanTags()[0]!;
+  const primary = allianceClanTags()[0]!;
   const [members, lastCwl, wars, exclusions, size] = await Promise.all([
-    PlayerModel.find(crusadeMemberFilter())
+    PlayerModel.find(allianceMemberFilter())
       .select('tag name clanTag role league townHallLevel joinedAt heroes equipment')
       .lean(),
     lastCwlSeason(),
@@ -124,7 +124,7 @@ export async function computeRanking(season: string, now = new Date()): Promise<
 }
 
 /**
- * Excludes a current member of the clans of the Crusade from the line-up of the open selection, or
+ * Excludes a current member of the clans of the alliance from the line-up of the open selection, or
  * from every season until revoked (administrators). Excluding again updates the reason and the
  * duration. 404 for a player that is not in any of them.
  */
@@ -135,7 +135,7 @@ export async function excludePlayer(
   now = new Date(),
 ): Promise<Exclusion & { tag: string }> {
   const playerTag = tag.toUpperCase();
-  if (!(await PlayerModel.exists({ tag: playerTag, ...crusadeMemberFilter() }))) throwException(404, MessageKey.PLAYER_NOT_FOUND);
+  if (!(await PlayerModel.exists({ tag: playerTag, ...allianceMemberFilter() }))) throwException(404, MessageKey.PLAYER_NOT_FOUND);
   const season = await ensureOpenSelection(now);
   const admin = await UserModel.findById(adminId).select('username').lean();
   const kept = options.untilRevoked ? null : season;
@@ -362,11 +362,11 @@ interface LeagueWar {
 }
 
 /**
- * The last ended CWL season of the clans of the Crusade and, per player, the clan they fought it
+ * The last ended CWL season of the clans of the alliance and, per player, the clan they fought it
  * with, their ended league wars in the line-up, attacks, stars, destruction and commendations.
  */
 async function lastCwlSeason(): Promise<{ season: string | null; players: Map<string, LastCwl> }> {
-  const clans = crusadeClanTags();
+  const clans = allianceClanTags();
   const latest = await CwlSeasonModel.findOne({ clanTag: { $in: clans }, state: 'ended' })
     .sort({ season: -1 })
     .select('season')
@@ -417,9 +417,9 @@ async function lastCwlSeason(): Promise<{ season: string | null; players: Map<st
   return { season: latest.season, players };
 }
 
-/** Attacks of each player in the regular wars of the clans of the Crusade ended since `from`. */
+/** Attacks of each player in the regular wars of the clans of the alliance ended since `from`. */
 async function regularWarStats(from: Date): Promise<{ wars: number; byTag: Map<string, WarTotals> }> {
-  const docs = await WarModel.find({ state: 'warEnded', endTime: { $gte: from }, clanTag: { $in: crusadeClanTags() } });
+  const docs = await WarModel.find({ state: 'warEnded', endTime: { $gte: from }, clanTag: { $in: allianceClanTags() } });
   const wars = docs.map(toHistoryWar).filter((w) => w !== null);
   const byTag = new Map<string, WarTotals>();
   for (const war of wars) {

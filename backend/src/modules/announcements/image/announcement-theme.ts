@@ -47,7 +47,7 @@ export const IRON_THEME = {
   divisionNumeral: '#f8efc2',
 } as const;
 
-/** Colours of the banner of a war call, in the colour of the clan's Crusader. */
+/** Colours of the banner of a war call, in the colour of the clan's mascot. */
 export interface WarCallBanner {
   /** Gradient of the cloth, top to bottom. */
   top: string;
@@ -59,12 +59,12 @@ export interface WarCallBanner {
   muted: string;
   /** Outline of the banner and its inner line. */
   trim: string;
-  /** Vignette of the page around the Crusader. */
+  /** Vignette of the page around the mascot. */
   vignette: string;
 }
 
 /**
- * The banners of the war calls, by the Crusader of the clan: black (Crociata Nera), red (Rossa),
+ * The banners of the war calls, by the mascot of the clan: black (Crociata Nera), red (Rossa),
  * gold (d'Oro, dark words on the gold cloth). Colours of the pictures only: no palette token.
  */
 export const WAR_CALL_BANNERS: Readonly<Record<'black' | 'red' | 'gold', WarCallBanner>> = {

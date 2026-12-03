@@ -35,7 +35,7 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 
 /**
  * Clan War League: group standings, the clan's 7 rounds and the players' statistics of a
- * season, for a clan of the Crusade (`?clan=red|gold`; Crociata Nera without it). Seasons are
+ * season, for a clan of the alliance (`?clan=red|gold`; Crociata Nera without it). Seasons are
  * saved by the backend, so past ones stay available.
  */
 
@@ -65,7 +65,7 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 export class CwlPage {
   private readonly api = inject(CocApiService);
   private readonly language = inject(LanguageService);
-  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=black|red|gold`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: nothing is read before. */
   protected readonly clan = injectShownClan(this.clanParam);

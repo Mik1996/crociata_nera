@@ -1,14 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of } from 'rxjs';
-import { CrusadeOrder } from '../config/sister-clans';
+import { ClanLook } from '../config/alliance-clans';
 import { CocApiService } from './coc-api';
 
 /**
- * Logos of the clans of the Crusade (crowned helmets; Crociata Nera's is the favicon): the default
+ * Logos of the clans of the alliance (crowned helmets; Crociata Nera's is the favicon): the default
  * badge of a clan while the official one has not arrived, is missing, or fails to load (offline).
  */
-export const CLAN_CRESTS: Readonly<Record<CrusadeOrder, string>> = {
+export const CLAN_CRESTS: Readonly<Record<ClanLook, string>> = {
   black: 'images/clan-crest-black.webp',
   red: 'images/clan-crest-red.webp',
   gold: 'images/clan-crest-gold.webp',

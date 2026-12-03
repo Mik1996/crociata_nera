@@ -1,5 +1,5 @@
 import { CwlSelectionPlayer, CwlSelectionStatus } from '../../../core/backend/backend-api.types';
-import { SISTER_CLANS } from '../../../core/config/sister-clans';
+import { ALLIED_CLANS } from '../../../core/config/alliance-clans';
 import {
     ClanRole,
     CwlPlayerRow,
@@ -45,7 +45,7 @@ const ROLE_ORDER: Record<ClanRole, number> = { leader: 0, coLeader: 1, elder: 2,
 
 /**
  * The league filter offers the leagues of the members, highest first (sent by the backend); the
- * clan filter the clans of the Crusade (`clans`: tag → name, from {@link crusadeClanNames}).
+ * clan filter the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}).
  */
 export function memberStatsFilters(
   leagues: readonly { id: number; name: string }[],
@@ -93,12 +93,12 @@ export const memberStatsSortKey: SortKey<MemberStatsRow> = (m, column) =>
     : column === 'role'
       ? ROLE_ORDER[m.role] * 100 - m.townHall
       : column === 'clan'
-        ? (SISTER_CLANS.findIndex((c) => c.tag === m.clanTag) + 1) * 10_000 +
+        ? (ALLIED_CLANS.findIndex((c) => c.tag === m.clanTag) + 1) * 10_000 +
           ROLE_ORDER[m.role] * 100 -
           m.townHall
         : byColumn(m, column);
 
-/** The clan filter offers the clans of the Crusade (`clans`: tag → name, from {@link crusadeClanNames}). */
+/** The clan filter offers the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}). */
 export function playerWarsFilters(clans: ReadonlyMap<string, string>): TableFilters<WarPerformance> {
   return {
     ...PLAYER_WARS_FILTERS,
@@ -153,8 +153,8 @@ export const participantSortKey: SortKey<ParticipantRow> = (r, column) =>
   column === 'attacks' ? r.attacksUsed : byColumn(r, column);
 
 /**
- * The clan filter offers the clans of the Crusade (`clans`: tag → name, from
- * {@link crusadeClanNames}): the clan of each player's most recent war of the period.
+ * The clan filter offers the clans of the alliance (`clans`: tag → name, from
+ * {@link allianceClanNames}): the clan of each player's most recent war of the period.
  */
 export function rankingFilters(clans: ReadonlyMap<string, string>): TableFilters<RankingRow> {
   return { ...RANKING_FILTERS, clan: clanFilter(clans) };
@@ -176,7 +176,7 @@ const RANKING_FILTERS: TableFilters<RankingRow> = {
   averageStarsConceded: { type: 'number' },
 };
 
-/** The clan filter offers the clans of the Crusade (`clans`: tag → name, from {@link crusadeClanNames}). */
+/** The clan filter offers the clans of the alliance (`clans`: tag → name, from {@link allianceClanNames}). */
 export function periodWarsFilters(clans: ReadonlyMap<string, string>): TableFilters<PeriodWarRow> {
   return { ...PERIOD_WARS_FILTERS, clan: clanFilter(clans) };
 }
@@ -203,19 +203,19 @@ export const periodWarsSortKey: SortKey<PeriodWarRow> = (w, column) =>
     : column === 'size'
       ? w.teamSize
       : column === 'clan'
-        ? crusadeClanIndex(w.clanTag)
+        ? allianceClanIndex(w.clanTag)
         : byColumn(w, column);
 
 /** The ranking's clan column sorts the clans in their order (Crociata Nera, Rossa, d'Oro). */
 export const rankingSortKey: SortKey<RankingRow> = (r, column) =>
-  column === 'clan' ? crusadeClanIndex(r.clanTag) : byColumn(r, column);
+  column === 'clan' ? allianceClanIndex(r.clanTag) : byColumn(r, column);
 
-/** Position of a clan of the Crusade: 0 for the main clan, then the sister clans in their order. */
-function crusadeClanIndex(clanTag: string): number {
-  return SISTER_CLANS.findIndex((c) => c.tag === clanTag) + 1;
+/** Position of a clan of the alliance: 0 for the main clan, then the allied clans in their order. */
+function allianceClanIndex(clanTag: string): number {
+  return ALLIED_CLANS.findIndex((c) => c.tag === clanTag) + 1;
 }
 
-/** Filter of a column with the tag of a clan of the Crusade (`clans`: tag → name). */
+/** Filter of a column with the tag of a clan of the alliance (`clans`: tag → name). */
 function clanFilter<T extends { clanTag: string }>(clans: ReadonlyMap<string, string>) {
   return {
     type: 'select' as const,
@@ -270,10 +270,10 @@ export function selectionFilters(
   };
 }
 
-/** Names of the clans of the Crusade by tag. */
-export function crusadeClanNames(main: { tag: string; name: string }): Map<string, string> {
+/** Names of the clans of the alliance by tag. */
+export function allianceClanNames(main: { tag: string; name: string }): Map<string, string> {
   return new Map<string, string>([
     [main.tag, main.name],
-    ...SISTER_CLANS.map((c) => [c.tag, c.name] as [string, string]),
+    ...ALLIED_CLANS.map((c) => [c.tag, c.name] as [string, string]),
   ]);
 }

@@ -3,7 +3,7 @@ import { MessageKey } from '@/lib/http/message-key';
 import { AUTOMATIC_KINDS } from './announcement.model';
 import { ANNOUNCEMENT_CAPTION_LIMIT, captionLength } from './announcement-caption';
 import { ANNOUNCEMENT_LANGUAGES, DEFAULT_ANNOUNCEMENT_LANGUAGE } from './announcement-texts';
-import { CRUSADE_CLAN_TAGS } from '@/lib/coc/crusade-clans';
+import { ALLIANCE_CLAN_TAGS } from '@/lib/coc/alliance-clans';
 import { WAR_CALL_TYPES } from './announcement-data';
 
 /** `?lang=`: language of the captions and pictures (the post goes out in it); Italian by default. */
@@ -73,7 +73,7 @@ const optionalText = (max: number, tooLong: MessageKey) =>
 
 /** What an administrator writes in a war call. */
 export const warCallSchema = z.object({
-  clanTag: z.enum(CRUSADE_CLAN_TAGS as [string, ...string[]], { error: MessageKey.INVALID_FIELD }),
+  clanTag: z.enum(ALLIANCE_CLAN_TAGS as [string, ...string[]], { error: MessageKey.INVALID_FIELD }),
   startsAt: instant,
   warType: z.enum(WAR_CALL_TYPES, { error: MessageKey.INVALID_FIELD }).default('regular'),
   opponent: optionalText(WAR_CALL_OPPONENT_LIMIT, MessageKey.INVALID_FIELD),

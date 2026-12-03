@@ -42,10 +42,10 @@ $sky-shade: var(--cn-capital-sky-shade);
   );
 }
 
-.capital__crusader {
-  --crusader-in: clamp(0, (var(--p) - 0.1) / 0.3, 1);
-  --crusader-glow: var(--cn-capital-glow);
-  --crusader-fog: var(--cn-capital-cloud);
+.capital__mascot {
+  --mascot-in: clamp(0, (var(--p) - 0.1) / 0.3, 1);
+  --mascot-glow: var(--cn-capital-glow);
+  --mascot-fog: var(--cn-capital-cloud);
   display: none;
   position: absolute;
   z-index: 1;
@@ -296,10 +296,10 @@ $sky-shade: var(--cn-capital-sky-shade);
   }
 }
 
-// --- Wide stages: the Crusader on the left, the districts on both sides of the Capital Hall ------
+// --- Wide stages: the mascot on the left, the districts on both sides of the Capital Hall ------
 
 @container stage (min-aspect-ratio: 5 / 4) {
-  .capital__crusader {
+  .capital__mascot {
     display: block;
     left: 2cqw;
     height: 88cqh;

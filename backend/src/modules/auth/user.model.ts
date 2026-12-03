@@ -58,12 +58,12 @@ export interface PublicUser {
   emailVerified: boolean;
   /**
    * Full access to the site: administrator, or a verified account currently in a clan of the
-   * Crusade (see `hasClanAccess`). Without it only the public pages are open.
+   * alliance (see `hasClanAccess`). Without it only the public pages are open.
    */
   clanAccess: boolean;
   /**
    * Access to the leaders' pages (CWL line-up): administrator, or a verified account that is leader
-   * or co-leader of a clan of the Crusade (see `hasLeaderAccess`).
+   * or co-leader of a clan of the alliance (see `hasLeaderAccess`).
    */
   leaderAccess: boolean;
   createdAt: string;

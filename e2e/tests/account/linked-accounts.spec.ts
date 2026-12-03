@@ -99,7 +99,7 @@ test.describe('Linking game accounts', () => {
     expect(stored!.playerTags).toEqual([owner.tag]);
   });
 
-  test('an account outside the Crusade links but opens nothing @P1', async ({ users }) => {
+  test('an account outside the alliance links but opens nothing @P1', async ({ users }) => {
     const user = await users.create({ access: 'outside' });
     const me = await user.api.me();
     expect(me.players).toEqual([{ tag: user.tag, verified: true }]);

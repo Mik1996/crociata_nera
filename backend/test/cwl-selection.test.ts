@@ -21,7 +21,7 @@ import {
 } from '@/modules/cwl/cwl-selection.service';
 import { signAccessToken } from '@/lib/auth/tokens';
 import { UserRole } from '@/lib/auth/user-role';
-import { crusadeChiefTags, crusadeLeaderTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
+import { allianceChiefTags, allianceLeaderTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
 import { ClanRosterModel } from '@/modules/access/clan-roster.model';
 import { UserModel } from '@/modules/auth/user.model';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
@@ -49,7 +49,7 @@ import {
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { syncWars } from '@/modules/wars/war-sync.service';
 import { mockCocApi } from './coc-mock';
-import { call, cocWar, seedCrusadeRosters } from './helpers';
+import { call, cocWar, seedAllianceRosters } from './helpers';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -345,8 +345,8 @@ describe('line-up picked by hand', () => {
 });
 
 describe('GET /cwl/selection', () => {
-  it('is read by every member of the clans of the Crusade, with what each may do besides reading', async () => {
-    await seedCrusadeRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
+  it('is read by every member of the clans of the alliance, with what each may do besides reading', async () => {
+    await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
     const outsider = await register('outsider', ['#ELSEWHERE']);
     const member = await register('member', ['#MEMBER']);
     const leader = await register('leader', ['#LEADER']);
@@ -394,9 +394,9 @@ describe('GET /cwl/selection', () => {
       },
       '/clans/%232RRYUGQYJ': { body: { memberList: [] } },
     });
-    expect(await crusadeLeaderTags()).toEqual(new Set(['#L1', '#C2', '#R0', '#R1']));
+    expect(await allianceLeaderTags()).toEqual(new Set(['#L1', '#C2', '#R0', '#R1']));
     // Only the leader of Crociata Nera decides the line-up (not its co-leaders, nor the other clans' leaders).
-    expect(await crusadeChiefTags()).toEqual(new Set(['#L1']));
+    expect(await allianceChiefTags()).toEqual(new Set(['#L1']));
     expect(await ClanRosterModel.findOne({ clanTag: NERA }).lean()).toMatchObject({ chiefTags: ['#L1'] });
   });
 
@@ -409,13 +409,13 @@ describe('GET /cwl/selection', () => {
       '/clans/%232JU8RPR2G': { body: { memberList: [] } },
       '/clans/%232RRYUGQYJ': { body: { memberList: [] } },
     });
-    expect(await crusadeChiefTags()).toEqual(new Set(['#L1']));
+    expect(await allianceChiefTags()).toEqual(new Set(['#L1']));
     expect(coc).toHaveBeenCalledTimes(3);
   });
 
 
-  it('ranks the members of every clan of the Crusade on the last CWL of any clan, recent wars, heroes and town hall', async () => {
-    await seedCrusadeRosters([], ['#LEADER']);
+  it('ranks the members of every clan of the alliance on the last CWL of any clan, recent wars, heroes and town hall', async () => {
+    await seedAllianceRosters([], ['#LEADER']);
     const token = await register('leader', ['#LEADER']);
     const now = new Date();
     await PlayerModel.create([
@@ -521,7 +521,7 @@ describe('GET /cwl/selection', () => {
       cwlSeason: '2026-10',
       warWindow: { days: 90, wars: 1 },
     });
-    // Every clan of the Crusade: Red is in Crociata Rossa; Gone has left.
+    // Every clan of the alliance: Red is in Crociata Rossa; Gone has left.
     expect(result.players.map((p: { tag: string }) => p.tag)).toEqual(['#CCC333', '#AAA111', '#RED444', '#AAA222']);
     const [carol, alice, red, bob] = result.players;
     expect(red).toMatchObject({
@@ -556,7 +556,7 @@ describe('GET /cwl/selection', () => {
 
 describe('exclusions from the CWL line-up', () => {
   it('are for administrators and the leader of Crociata Nera, and show in the ranking', async () => {
-    await seedCrusadeRosters([], ['#LEADER'], ['#CHIEF']);
+    await seedAllianceRosters([], ['#LEADER'], ['#CHIEF']);
     const leader = await register('leader', ['#LEADER']);
     const token = await register('chief', ['#CHIEF']);
     await PlayerModel.create([
@@ -598,7 +598,7 @@ describe('exclusions from the CWL line-up', () => {
     await PlayerModel.create({ tag: '#GONE11', name: 'Gone', townHallLevel: 17, inClan: false });
     await PlayerModel.create({ tag: '#RED111', name: 'Red', clanTag: ROSSA, townHallLevel: 17, inClan: true });
     expect((await call(exclude, { token, params: { tag: 'GONE11' }, body: {} })).status).toBe(404);
-    // Members of the other clans of the Crusade are candidates too.
+    // Members of the other clans of the alliance are candidates too.
     expect((await call(exclude, { token, params: { tag: 'RED111' }, body: {} })).status).toBe(200);
     expect((await call(exclude, { token, params: { tag: 'NOPE11' }, body: {} })).status).toBe(404);
     const invalid = await call(exclude, { token, params: { tag: 'x' }, body: {} });
@@ -669,7 +669,7 @@ describe('selections by season', () => {
   });
 
   it('closes by the leader of Crociata Nera: the ranking is frozen, the line-up drafted, the next season opened', async () => {
-    await seedCrusadeRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
+    await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
     const member = await register('member', ['#MEMBER']);
     const leader = await register('leader', ['#LEADER']);
     const token = await register('chief', ['#CHIEF']);
@@ -718,7 +718,7 @@ describe('selections by season', () => {
   });
 
   it('closes with a line-up picked by hand, dropped when the selection is opened again', async () => {
-    await seedCrusadeRosters([], [], ['#CHIEF']);
+    await seedAllianceRosters([], [], ['#CHIEF']);
     const token = await register('chief', ['#CHIEF']);
     await seedPlayers();
     const now = new Date();
@@ -775,7 +775,7 @@ describe('selections by season', () => {
   });
 
   it('switches the line-up between 15 + 3 and 30 + 5, kept by the next seasons', async () => {
-    await seedCrusadeRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
+    await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
     const member = await register('member', ['#MEMBER']);
     const leader = await register('leader', ['#LEADER']);
     const token = await register('chief', ['#CHIEF']);
@@ -828,7 +828,7 @@ describe('selections by season', () => {
   });
 
   it('opens a closed selection again until its CWL starts', async () => {
-    await seedCrusadeRosters([], ['#LEADER']);
+    await seedAllianceRosters([], ['#LEADER']);
     const leader = await register('leader', ['#LEADER']);
     const token = await admin();
     await seedPlayers();

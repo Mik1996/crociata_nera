@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { crusadeClanQuery } from '../../../core/config/sister-clans';
+import { allianceClanQuery } from '../../../core/config/alliance-clans';
 import { GAME_ICONS } from '../../../core/game/game-assets';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
@@ -22,8 +22,8 @@ import {
 import { ChartCanvas } from '../../../shared/charts/chart-canvas';
 import { KpiCard } from '../../../shared/components/kpi-card/kpi-card';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
-import { crusadeClanNames, playerWarsFilters } from '../../../shared/components/table/clan-tables';
-import { crusadeTagTone, Tag } from '../../../shared/components/tag/tag';
+import { allianceClanNames, playerWarsFilters } from '../../../shared/components/table/clan-tables';
+import { allianceTagTone, Tag } from '../../../shared/components/tag/tag';
 import { serverTable } from '../../../shared/components/table/server-table';
 import { Table } from '../../../shared/components/table/table';
 
@@ -69,15 +69,15 @@ export class PlayerWarStats {
     'averageDestruction',
   ];
   private readonly config = inject(APP_CONFIG);
-  /** Names of the clans of the Crusade by tag: the wars may be of any of them. */
-  protected readonly clanNames = crusadeClanNames({
+  /** Names of the clans of the alliance by tag: the wars may be of any of them. */
+  protected readonly clanNames = allianceClanNames({
     tag: this.config.clanTag,
     name: this.config.clanName,
   });
   protected readonly filters = playerWarsFilters(this.clanNames);
-  protected readonly clanTone = crusadeTagTone;
-  /** Query parameters of the page of a war of a clan of the Crusade. */
-  protected readonly clanQuery = crusadeClanQuery;
+  protected readonly clanTone = allianceTagTone;
+  /** Query parameters of the page of a war of a clan of the alliance. */
+  protected readonly clanQuery = allianceClanQuery;
   private readonly players = inject(PlayerService);
   /** The player's wars, most recent first, filtered, sorted and paged by the backend. */
   protected readonly wars = serverTable({

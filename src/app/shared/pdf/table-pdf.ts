@@ -1,7 +1,7 @@
 import { cssColor } from '../styles/css-color';
 
 /**
- * A table to export as a PDF in the Crusade's iron look (`TablePdfExporter`): the same header on
+ * A table to export as a PDF in the alliance's iron look (`TablePdfExporter`): the same header on
  * every page (crest, clan, title), a row of facts, then the table, whose rows can be split in coloured
  * groups (CWL starters and reserves, each on its own page if asked) and closed by a totals row, and
  * an optional page of notes (the rules). Pages describe their table with this type; the layout,

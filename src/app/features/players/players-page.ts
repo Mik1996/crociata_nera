@@ -18,8 +18,8 @@ import { Meter } from '../../shared/components/meter/meter';
 import { PageHeader } from '../../shared/components/page-header/page-header';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { crusadeTagTone, Tag } from '../../shared/components/tag/tag';
-import { crusadeClanNames, memberStatsFilters } from '../../shared/components/table/clan-tables';
+import { allianceTagTone, Tag } from '../../shared/components/tag/tag';
+import { allianceClanNames, memberStatsFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
@@ -58,8 +58,8 @@ export class PlayersPage {
   private readonly commendationService = inject(CommendationService);
   private readonly config = inject(APP_CONFIG);
   protected readonly statsWindow = this.config.statsWindow;
-  /** Names of the clans of the Crusade by tag (the clan column and its filter). */
-  protected readonly clanNames = crusadeClanNames({
+  /** Names of the clans of the alliance by tag (the clan column and its filter). */
+  protected readonly clanNames = allianceClanNames({
     tag: this.config.clanTag,
     name: this.config.clanName,
   });
@@ -110,8 +110,8 @@ export class PlayersPage {
     memberStatsFilters(this.members.summary()?.leagues ?? [], this.clanNames),
   );
 
-  /** The tag of a clan of the Crusade is in its colours. */
-  protected readonly clanTone = crusadeTagTone;
+  /** The tag of a clan of the alliance is in its colours. */
+  protected readonly clanTone = allianceTagTone;
 
 
   protected open(m: MemberStatsRow): void {

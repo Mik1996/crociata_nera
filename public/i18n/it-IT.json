@@ -65,7 +65,7 @@
       "battle": "Battaglia",
       "clan": "Il Clan",
       "arsenal": "Arsenale",
-      "crusade": "La Crociata"
+      "alliance": "La Crociata"
     },
     "dashboard": "Dashboard",
     "currentWar": "Guerra corrente",
@@ -119,7 +119,7 @@
     "opensInNewTab": "si apre in una nuova scheda",
     "close": "Chiudi",
     "cancel": "Annulla",
-    "clanOfTheCrusade": "Clan della Crociata"
+    "clanOfTheAlliance": "Clan della Crociata"
   },
   "sort": {
     "position": "Ordina per posizione",
@@ -724,7 +724,7 @@
         "title": "Il Codice",
         "tagline": "Chi entra giura. Chi giura, rispetta."
       },
-      "sister": {
+      "allied": {
         "kicker": "Clan gemello",
         "cta": "Apri il clan nel gioco"
       },

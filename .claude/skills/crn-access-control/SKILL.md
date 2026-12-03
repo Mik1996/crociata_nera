@@ -1,6 +1,6 @@
 ---
 name: crn-access-control
-description: The permission model of Crociata Nera and how to apply or audit it — site roles (ADMIN/USER), clan access and leader access derived from verified linked game accounts in the three clans of the Crusade, `apiHandler` options, OpenAPI `access`, Angular guards, ownership checks, sessions and secrets. Use when deciding who may see or do something, adding a protected route or page, changing roles, linked accounts or sessions, or reviewing a change for authorization and security problems.
+description: The permission model of Crociata Nera and how to apply or audit it — site roles (ADMIN/USER), clan access and leader access derived from verified linked game accounts in the three clans of the alliance, `apiHandler` options, OpenAPI `access`, Angular guards, ownership checks, sessions and secrets. Use when deciding who may see or do something, adding a protected route or page, changing roles, linked accounts or sessions, or reviewing a change for authorization and security problems.
 ---
 
 # Access control and security
@@ -19,8 +19,8 @@ most every 5 min, last saved list used during API outages) in `modules/access/cl
 |---|---|---|---|---|
 | public | anybody | none | `public` | none / `guestGuard` (signed-out only) |
 | user | signed in | `auth: true` | `user` | `authGuard` |
-| clan | ADMIN, or a verified tag in any Crusade clan (any clan role) | `clanAccess: true` | `clan` | `clanGuard` (else → `/profile`) |
-| leader | ADMIN, or a verified tag that is `leader`/`coLeader` of a Crusade clan | `leaderAccess: true` | `leader` | `leaderGuard` (else → `/`); no page uses it now |
+| clan | ADMIN, or a verified tag in any alliance clan (any clan role) | `clanAccess: true` | `clan` | `clanGuard` (else → `/profile`) |
+| leader | ADMIN, or a verified tag that is `leader`/`coLeader` of an alliance clan | `leaderAccess: true` | `leader` | `leaderGuard` (else → `/`); no page uses it now |
 | chief | ADMIN, or the verified tag that is `leader` of the main clan (Crociata Nera, `CLAN_TAG`; `ClanRosters.chiefTags`) | `chiefAccess: true` | `chief` | — (actions only) |
 | admin | ADMIN | `roles: [UserRole.ADMIN]` | `admin` | `adminGuard` (else → `/`) |
 | cron / telegram | shared secret (`CRON_SECRET`, `TELEGRAM_WEBHOOK_SECRET`); 404 while unset | checked in the route | `cron` / `telegram` | — |

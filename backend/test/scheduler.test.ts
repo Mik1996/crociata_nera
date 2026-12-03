@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** Steps of a run, as called by the scheduler (some once per clan of the Crusade). */
+/** Steps of a run, as called by the scheduler (some once per clan of the alliance). */
 const calls: string[] = [];
 /** The steps in the order they first ran. */
 const steps = () => [...new Set(calls)];

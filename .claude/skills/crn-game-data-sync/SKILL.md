@@ -19,8 +19,8 @@ official API; the API is GET-only except `verifytoken`. API gotchas are listed i
   (`LIVE_TTL_MS`: clan 1 min, current war 30 s, war log 5 min, player 10 min, raids 1 min, rankings
   10 min) via `cachedRead` (`live-cache.ts`). Wrap route reads in `fromCocApi(...)` → 502
   `COC_API_UNAVAILABLE`. A new live read gets its own TTL entry and cache key.
-- The three clans: `backend/src/lib/coc/crusade-clans.ts` (`CRUSADE_CLAN_TAGS`, `primaryClanTag()` from
-  `CLAN_TAG`, `crusadeClanTags()` main first, `periodSuffix(clanTag)` → `''` or `@<tag>`). Pages show
+- The three clans: `backend/src/lib/coc/alliance-clans.ts` (`ALLIANCE_CLAN_TAGS`, `primaryClanTag()` from
+  `CLAN_TAG`, `allianceClanTags()` main first, `periodSuffix(clanTag)` → `''` or `@<tag>`). Pages show
   the main clan; most data is saved for all three (wars, CWL, raids, rosters, donations, commendations,
   records, announcements).
 
@@ -52,7 +52,7 @@ success/failure, exposed by `GET /api/v1/health` (`warSyncStatus`). `POST /api/v
 1. Service in `modules/<area>/<x>-sync.service.ts`: reads the API, upserts by a natural unique key
    (`crn-mongo-data` skill), returns a small report (`error`, `nextCheckAt`) instead of throwing for API
    errors.
-2. Loop over `crusadeClanTags()` unless the datum is main-clan only; suffix period keys with
+2. Loop over `allianceClanTags()` unless the datum is main-clan only; suffix period keys with
    `periodSuffix`.
 3. Add a `runX` in the scheduler at the right place in the order (data before what derives from it:
    records/commendations/announcements come after the syncs they read), with `console.warn/error`
@@ -61,7 +61,7 @@ success/failure, exposed by `GET /api/v1/health` (`warSyncStatus`). `POST /api/v
 4. If something must happen at a precise time (season end), return a check time and let the scheduler
    wake up for it, as raids/legends do.
 5. Tests: `backend/test/scheduler.test.ts` for wiring, the area's test for the service with `mockCocApi`
-   (happy path, API error, second run = no change, sister clan).
+   (happy path, API error, second run = no change, allied clan).
 6. Never derive history from a single read when it can be missed: data the API shows only for a while
    (war details until `warEnded`, raid members during the weekend, Legend country ranking before reset)
    needs a read in that window and must be kept once saved.

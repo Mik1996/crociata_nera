@@ -12,8 +12,8 @@
  * Levels (each includes the ones before it, from `user` to `admin`):
  *   public    anyone, signed in or not
  *   user      any signed-in user
- *   clan      verified game account in a clan of the Crusade (Nera, Rossa, d'Oro) — or administrator
- *   leader    leader/co-leader of a clan of the Crusade — or administrator
+ *   clan      verified game account in a clan of the alliance (Nera, Rossa, d'Oro) — or administrator
+ *   leader    leader/co-leader of a clan of the alliance — or administrator
  *   chief     the leader of Crociata Nera (decides the CWL line-up) — or administrator
  *   admin     ADMIN role (the API documentation: administrators only in production)
  *   cron      nobody with a user token: only the scheduler's secret (`CRON_SECRET`)
@@ -90,7 +90,7 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /base-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
   'GET /health': { access: 'public', probe: ok },
 
-  // The clans' data: members of the Crusade only.
+  // The clans' data: members of the alliance only.
   'GET /clan': { access: 'clan', probe: ok },
   'GET /wars': { access: 'clan', probe: ok },
   'GET /wars/archive': { access: 'clan', probe: ok },

@@ -1,17 +1,17 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { CrusadeClan } from '../../../core/config/sister-clans';
+import { AllianceClan } from '../../../core/config/alliance-clans';
 import { provideCocApiTest } from '../../../testing/fixtures';
-import { ClanSwitch, injectCrusadeClans } from './clan-switch';
+import { ClanSwitch, injectAllianceClans } from './clan-switch';
 
 @Component({
   imports: [ClanSwitch],
   template: `<crn-clan-switch [clan]="clan()" />`,
 })
 class Host {
-  readonly clans = injectCrusadeClans();
-  clan = signal<CrusadeClan>(this.clans[0]!);
+  readonly clans = injectAllianceClans();
+  clan = signal<AllianceClan>(this.clans[0]!);
 }
 
 describe('ClanSwitch', () => {
@@ -25,7 +25,7 @@ describe('ClanSwitch', () => {
     return { fixture, navigate, buttons };
   }
 
-  it('offers the three clans of the Crusade in their colours, the shown one checked', async () => {
+  it('offers the three clans of the alliance in their colours, the shown one checked', async () => {
     const { buttons } = await create();
     const label = (b: HTMLElement, kind: string) => b.querySelector(`.segment__label--${kind}`)!.textContent!.trim();
     expect(buttons.map((b) => label(b, 'full'))).toEqual([

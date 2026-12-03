@@ -7,7 +7,7 @@ import { TablePdf } from '../../shared/pdf/table-pdf';
 export interface RaidMembersPdfContext {
   t(key: string, params?: Record<string, unknown>): string;
   locale: string;
-  /** The clan of the Crusade whose weekend it is (`Crociata Rossa`). */
+  /** The clan of the alliance whose weekend it is (`Crociata Rossa`). */
   clanName: string;
   /** The dates of the weekend, e.g. `6 – 9 nov 2026`. */
   weekendLabel: string;

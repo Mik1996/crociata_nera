@@ -9,7 +9,7 @@ import { playerTagParam } from '@/modules/auth/auth.schemas';
 import { getMemberStats } from '@/modules/wars/member-stats.table';
 
 /**
- * `GET /api/v1/players/{tag}/stats`: the war statistics of a member of the clans of the Crusade over
+ * `GET /api/v1/players/{tag}/stats`: the war statistics of a member of the clans of the alliance over
  * the last wars of their own clan, with those wars; 404 when the player is in none of the clans.
  */
 export const GET = apiHandler<{ tag: string }, unknown, true>(

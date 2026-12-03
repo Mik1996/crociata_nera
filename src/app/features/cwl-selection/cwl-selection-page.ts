@@ -40,7 +40,7 @@ import { PdfButton } from '../../shared/components/pdf-button/pdf-button';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { crusadeClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
+import { allianceClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { Tag, TagTone } from '../../shared/components/tag/tag';
@@ -97,7 +97,7 @@ const PART_MAX_POINTS: Partial<Record<keyof CwlScoreBreakdown, number>> = {
 };
 
 /**
- * Ranking of the members of the clans of the Crusade (Crociata Nera, Rossa and d'Oro) for the CWL
+ * Ranking of the members of the clans of the alliance (Crociata Nera, Rossa and d'Oro) for the CWL
  * line-up, read by every member of the clans (their own accounts highlighted): always
  * sorted from the best, the 15 starters glow blue and the 3 reserves green. The backend computes
  * the scores; the page explains the rules. Administrators and the leader of Crociata Nera can exclude
@@ -280,8 +280,8 @@ export class CwlSelectionPage {
     });
   });
 
-  /** Names of the clans of the Crusade: the clan of each player and of their last CWL. */
-  private readonly clanNames = crusadeClanNames({
+  /** Names of the clans of the alliance: the clan of each player and of their last CWL. */
+  private readonly clanNames = allianceClanNames({
     tag: this.config.clanTag,
     name: this.config.clanName,
   });

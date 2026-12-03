@@ -2,17 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { CrusadeClan, CrusadeOrder, crusadeClans } from '../../../core/config/sister-clans';
+import { AllianceClan, ClanLook, allianceClans } from '../../../core/config/alliance-clans';
 import { SegmentedControl, SegmentOption } from '../segmented-control/segmented-control';
 
-/** The clans of the Crusade, the main one first. Call in an injection context. */
-export function injectCrusadeClans(): CrusadeClan[] {
+/** The clans of the alliance, the main one first. Call in an injection context. */
+export function injectAllianceClans(): AllianceClan[] {
   const config = inject(APP_CONFIG);
-  return crusadeClans({ tag: config.clanTag, name: config.clanName });
+  return allianceClans({ tag: config.clanTag, name: config.clanName });
 }
 
 /**
- * Choice of the clan of the Crusade a clan page shows (dashboard, current war, war history, CWL,
+ * Choice of the clan of the alliance a clan page shows (dashboard, current war, war history, CWL,
  * Raid Weekends), in the colours of the clans. The choice lives in the address
  * (`?clan=black|red|gold`; without it, the user's own clan: `PreferredClan`), so it survives a
  * reload and can be shared; changing clan drops the other parameters of the page (season,
@@ -29,26 +29,26 @@ export function injectCrusadeClans(): CrusadeClan[] {
 export class ClanSwitch {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly clans = injectCrusadeClans();
+  private readonly clans = injectAllianceClans();
 
   /** The clan shown now. */
-  readonly clan = input.required<CrusadeClan>();
+  readonly clan = input.required<AllianceClan>();
 
-  protected readonly options: SegmentOption<CrusadeOrder>[] = this.clans.map((c) => ({
-    value: c.order,
+  protected readonly options: SegmentOption<ClanLook>[] = this.clans.map((c) => ({
+    value: c.look,
     label: c.name,
     // "Rossa", "d'Oro": the clans' own word, on phones.
     shortLabel: c.name.replace(/^Crociata\s+/i, ''),
-    tone: `clan-${c.order}`,
+    tone: `clan-${c.look}`,
   }));
-  protected readonly value = computed(() => this.clan().order);
+  protected readonly value = computed(() => this.clan().look);
 
-  protected choose(order: CrusadeOrder | undefined): void {
-    if (!order || order === this.clan().order) return;
+  protected choose(look: ClanLook | undefined): void {
+    if (!look || look === this.clan().look) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       // Always explicit: without it the page would show the user's own clan.
-      queryParams: { clan: order },
+      queryParams: { clan: look },
     });
   }
 }

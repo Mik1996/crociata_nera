@@ -117,16 +117,16 @@ export interface ClanRecords {
 
 /**
  * Public data of the welcome page, the "Join us" page and the header (`GET /api/v1/welcome`): the
- * clans of the Crusade with their members by name and role only, and the main clan's rankings.
+ * clans of the alliance with their members by name and role only, and the main clan's rankings.
  */
 export interface PublicClansData {
   clan: Clan;
-  /** The sister clans that could be read. */
-  sisters: Clan[];
+  /** The allied clans that could be read. */
+  alliedClans: Clan[];
   ranks: ClanRanks;
 }
 
-/** A linked account of the signed-in user that is in a clan of the Crusade now. */
+/** A linked account of the signed-in user that is in a clan of the alliance now. */
 export interface Membership {
   tag: string;
   name: string;

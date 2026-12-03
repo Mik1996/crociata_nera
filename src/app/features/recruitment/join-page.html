@@ -21,7 +21,7 @@
       (retry)="clan.reload()"
     >
       @if (data(); as c) {
-        <crn-recruitment-banner class="join__banner" [clan]="c" [sisters]="sisters()" />
+        <crn-recruitment-banner class="join__banner" [clan]="c" [alliedClans]="alliedClans()" />
         <crn-clan-rules />
       }
     </crn-load-state>

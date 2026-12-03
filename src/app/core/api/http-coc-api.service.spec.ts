@@ -105,7 +105,7 @@ describe('HttpCocApiService', () => {
     http.expectNone((r) => r.url.startsWith('/api/coc'));
   });
 
-  it('reads the public data of the clans for the welcome page: the clan, the sisters and the rankings', async () => {
+  it('reads the public data of the clans for the welcome page: the clan, the alliedClans and the rankings', async () => {
     const response = firstValueFrom(api.getWelcome());
     http.expectOne('/api/v1/welcome').flush(
       ok({
@@ -125,11 +125,11 @@ describe('HttpCocApiService', () => {
     expect(welcome.clan.members).toEqual([
       expect.objectContaining({ name: 'Alice', role: 'leader' }),
     ]);
-    expect(welcome.sisters.map((c) => c.name)).toEqual(['Crociata Rossa']);
+    expect(welcome.alliedClans.map((c) => c.name)).toEqual(['Crociata Rossa']);
     expect(welcome.ranks).toEqual({ local: 12, global: null });
   });
 
-  it('reads the clans of the Crusade the linked accounts are in, always fresh', async () => {
+  it('reads the clans of the alliance the linked accounts are in, always fresh', async () => {
     const response = firstValueFrom(api.getMemberships());
     const membership = {
       tag: '#A',
@@ -151,7 +151,7 @@ describe('HttpCocApiService', () => {
     expect(await missing).toBeNull();
   });
 
-  it("reads a member's statistics over the wars of their clan, oldest war first; null outside the Crusade", async () => {
+  it("reads a member's statistics over the wars of their clan, oldest war first; null outside the alliance", async () => {
     const war = (warId: string, clanTag = '#2JU8RPR2G') => ({
       warId,
       clanTag,
@@ -172,7 +172,7 @@ describe('HttpCocApiService', () => {
         name: 'Dan',
         clanTag: '#2JU8RPR2G',
         league: null,
-        // Wars played in any clan of the Crusade.
+        // Wars played in any clan of the alliance.
         history: [war('new', '#2J8JVVCLC'), war('old')],
       }),
     );
@@ -227,7 +227,7 @@ describe('HttpCocApiService', () => {
     expect(season!.players[0]).toMatchObject({ tag: '#A' });
   });
 
-  it('asks the data of a sister clan with `clan`, none for the main clan', async () => {
+  it('asks the data of an allied clan with `clan`, none for the main clan', async () => {
     const rossa = '#2JU8RPR2G';
     const detail = firstValueFrom(api.getCwlSeason('2026-11', rossa));
     http.expectOne('/api/v1/cwl/seasons/2026-11?clan=%232JU8RPR2G').flush(

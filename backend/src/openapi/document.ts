@@ -29,9 +29,9 @@ const TAGS: Record<ApiTag, string> = {
 const ACCESS: Record<Access, string> = {
   public: 'public.',
   user: 'signed-in users (`Authorization: Bearer <access token>`).',
-  clan: 'administrators, and members of the clans of the Crusade with a verified linked account (`clanAccess` of the user).',
+  clan: 'administrators, and members of the clans of the alliance with a verified linked account (`clanAccess` of the user).',
   leader:
-    'administrators, and leaders and co-leaders of the clans of the Crusade with a verified linked account (`leaderAccess` of the user).',
+    'administrators, and leaders and co-leaders of the clans of the alliance with a verified linked account (`leaderAccess` of the user).',
   chief:
     'administrators, and the leader (not the co-leaders) of the main clan, Crociata Nera, with a verified linked account.',
   admin: 'administrators (role `ADMIN`).',
@@ -82,7 +82,7 @@ Each operation lists the keys it may answer with.
 3. Before it expires, \`POST /auth/refresh\` returns a new one and rotates the cookie.
 
 Access levels: public, signed-in user, clan members (administrators and members of the clans of
-the Crusade with a verified linked account), clan leaders (leaders and co-leaders of those clans),
+the alliance with a verified linked account), clan leaders (leaders and co-leaders of those clans),
 the leader of Crociata Nera (who decides the CWL line-up) and administrators.
 
 ## Limits

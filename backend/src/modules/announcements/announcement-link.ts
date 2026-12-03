@@ -1,4 +1,4 @@
-import { clanPageParam } from '@/lib/coc/crusade-clans';
+import { clanPageParam } from '@/lib/coc/alliance-clans';
 import { appUrl } from '@/modules/auth/account.service';
 import { AnnouncementData } from './announcement-data';
 
@@ -7,7 +7,7 @@ import { AnnouncementData } from './announcement-data';
  * the month in the statistics, the CWL season, the player's profile, the war, the Raid Weekend, the
  * CWL (line-ups)... The clan pages (wars, CWL, Raid Weekends) always get the clan of the announcement
  * (`?clan=black|red|gold`, `clanPageParam`: without it they show the visitor's own clan); the
- * statistics and the players cover every clan of the Crusade.
+ * statistics and the players cover every clan of the alliance.
  * `null` when the site has no public `https` address (development): Telegram refuses the buttons
  * of other addresses.
  */

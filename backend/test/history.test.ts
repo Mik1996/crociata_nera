@@ -56,7 +56,7 @@ describe('history from MongoDB', () => {
     expect((await call(getPeriod, { token: auth, params: { period: 'nope' } })).status).toBe(400);
   });
 
-  it('adds up the wars of every clan of the Crusade (Statistics page)', async () => {
+  it('adds up the wars of every clan of the alliance (Statistics page)', async () => {
     const auth = await token();
     const main = process.env.CLAN_TAG!;
     const rossa = '#2JU8RPR2G';

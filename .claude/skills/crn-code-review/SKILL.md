@@ -22,7 +22,7 @@ English; quote code and identifiers as they are.
 
 Correctness and regressions
 - Logic errors, off-by-one in periods/seasons, time zones (months in Europe/Rome, CoC dates in UTC via
-  `lib/coc/coc-date.ts`), null/undefined from the CoC API, main clan vs sister clans (`periodSuffix`).
+  `lib/coc/coc-date.ts`), null/undefined from the CoC API, main clan vs allied clans (`periodSuffix`).
 - Idempotence: sync, awards, records, selections and migrations must be safe to run twice; frozen
   data (closed periods, published announcements, closed selections) must not be recomputed.
 - Rules duplicated on purpose must stay equal: commendation rules (`backend/src/modules/commendations/commendation-rules.ts`

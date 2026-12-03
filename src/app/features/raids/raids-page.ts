@@ -36,7 +36,7 @@ import { raidMembersPdf } from './raid-members-pdf';
 
 const MAXIMUM_CAPITAL_RAIDS = 6;
 /**
- * Raid Weekends of the Clan Capital of a clan of the Crusade (`?clan=red|gold`; Crociata Nera
+ * Raid Weekends of the Clan Capital of a clan of the alliance (`?clan=red|gold`; Crociata Nera
  * without it): totals of the weekend, Capital Gold and attacks of every member, and the current
  * members who did not take part (capital raids are mandatory).
  */
@@ -68,17 +68,17 @@ export class RaidsPage {
   private readonly api = inject(CocApiService);
   private readonly language = inject(LanguageService);
   protected readonly isMine = inject(AuthService).isMyPlayer;
-  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=black|red|gold`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: nothing is read before. */
-  protected readonly crusadeClan = injectShownClan(this.clanParam);
+  protected readonly allianceClan = injectShownClan(this.clanParam);
 
   protected readonly raids = rxResource({
-    params: () => this.crusadeClan()?.tag,
+    params: () => this.allianceClan()?.tag,
     stream: ({ params }) => this.api.getRaidSeasons(undefined, params),
   });
   private readonly clan = rxResource({
-    params: () => this.crusadeClan()?.tag,
+    params: () => this.allianceClan()?.tag,
     stream: ({ params }) => this.api.getClan(params),
   });
 
@@ -96,7 +96,7 @@ export class RaidsPage {
    * weekend of the address (when saved), otherwise the most recent one.
    */
   private readonly chosen = linkedSignal<string | undefined, string | null>({
-    source: () => this.crusadeClan()?.tag,
+    source: () => this.allianceClan()?.tag,
     computation: () => null,
   });
   protected readonly weekend = computed<RaidSeason | null>(
@@ -137,7 +137,7 @@ export class RaidsPage {
   protected readonly members = serverTable({
     params: () => {
       const weekend = this.weekend();
-      const clanTag = this.crusadeClan()?.tag;
+      const clanTag = this.allianceClan()?.tag;
       return weekend?.hasMembers && clanTag ? { weekend: weekend.id, clanTag } : undefined;
     },
     load: (query, { weekend, clanTag }) => this.api.getRaidMembersTable(weekend, query, clanTag),
@@ -152,7 +152,7 @@ export class RaidsPage {
     return raidMembersPdf(weekend, {
       t: (key, params) => this.language.t(key, params),
       locale: this.language.current(),
-      clanName: this.crusadeClan()?.name ?? '',
+      clanName: this.allianceClan()?.name ?? '',
       weekendLabel: this.fullLabel(weekend),
     });
   });

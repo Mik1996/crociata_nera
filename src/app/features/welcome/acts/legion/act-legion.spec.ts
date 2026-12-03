@@ -20,24 +20,24 @@ const many = (prefix: string, count: number, chiefs: ClanMember[] = []): ClanMem
 
 const clans: LegionClan[] = [
   {
-    order: 'black',
+    look: 'black',
     name: 'Crociata Nera',
     members: many('B', 30, [member('Boss', 'leader'), member('Vice1', 'coLeader'), member('Vice2', 'coLeader')]),
   },
-  { order: 'red', name: 'Crociata Rossa', members: many('R', 20) },
-  { order: 'gold', name: "Crociata d'Oro", members: [member('G1', 'leader'), member('G2')] },
+  { look: 'red', name: 'Crociata Rossa', members: many('R', 20) },
+  { look: 'gold', name: "Crociata d'Oro", members: [member('G1', 'leader'), member('G2')] },
 ];
 
 describe('buildBanners', () => {
   it('interleaves the banners of the three clans in alternate directions', () => {
     const banners = buildBanners(clans);
     // The gold clan, with two members, gets one banner.
-    expect(banners.map((b) => b.order)).toEqual(['black', 'red', 'gold', 'black', 'red']);
+    expect(banners.map((b) => b.look)).toEqual(['black', 'red', 'gold', 'black', 'red']);
     expect(banners.map((b) => b.dir)).toEqual([1, -1, 1, -1, 1]);
   });
 
   it('puts every member on one banner of their clan, chiefs first and spread over the banners', () => {
-    const black = buildBanners(clans).filter((b) => b.order === 'black');
+    const black = buildBanners(clans).filter((b) => b.look === 'black');
     const real = black.flatMap((b) => b.names.filter((n) => !n.extra).map((n) => n.name));
     expect(real.sort()).toEqual(clans[0].members.map((m) => m.name).sort());
     expect(black[0].names.slice(0, 2).map((n) => [n.name, n.chief])).toEqual([
@@ -48,18 +48,18 @@ describe('buildBanners', () => {
   });
 
   it('repeats short lists so a banner never shows a gap', () => {
-    const gold = buildBanners(clans).find((b) => b.order === 'gold')!;
+    const gold = buildBanners(clans).find((b) => b.look === 'gold')!;
     expect(gold.names).toHaveLength(MIN_BANNER_NAMES);
     expect(gold.names.filter((n) => !n.extra).map((n) => n.name)).toEqual(['G1', 'G2']);
   });
 
   it('leaves out a clan without members', () => {
-    expect(buildBanners([{ order: 'red', name: 'Crociata Rossa', members: [] }])).toEqual([]);
+    expect(buildBanners([{ look: 'red', name: 'Crociata Rossa', members: [] }])).toEqual([]);
   });
 });
 
 describe('ActLegion', () => {
-  it('counts the Crusaders and lists every name, clan by clan, for assistive technologies', async () => {
+  it('counts the members and lists every name, clan by clan, for assistive technologies', async () => {
     const fixture = TestBed.createComponent(ActLegion);
     fixture.componentRef.setInput('actId', 'legion');
     fixture.componentRef.setInput('clans', clans);

@@ -5,10 +5,10 @@ import { CommendationTier } from '@/modules/commendations/commendation-rules';
  * {@link RESERVES} reserves. Pure functions: the service (`cwl-selection.service.ts`) reads the data.
  *
  * Score out of 100 (see {@link POINTS}), minus the penalties, never below 0:
- * - last CWL (in any clan of the Crusade): its commendations, `cwlAllAttacks` (Certezza di Lega) and
+ * - last CWL (in any clan of the alliance): its commendations, `cwlAllAttacks` (Certezza di Lega) and
  *   the tier of `cwlStriker` (Guerriero / Campione / Leggenda di Lega), and the stars per attack and
  *   destruction of its league attacks;
- * - regular wars of the last {@link WAR_WINDOW_DAYS} days (in any clan of the Crusade): stars per
+ * - regular wars of the last {@link WAR_WINDOW_DAYS} days (in any clan of the alliance): stars per
  *   attack, destruction and attacks used. Who was not in the last CWL gets the CWL points here
  *   instead ({@link warPointsFor}), so can still reach 100;
  * - heroes: hero levels and equipped hero equipment against the highest levels of the game;
@@ -20,7 +20,7 @@ import { CommendationTier } from '@/modules/commendations/commendation-rules';
  * On equal score: higher town hall first, then the higher league (`leagueTier`), then the higher role
  * (leader, co-leader, elder, member).
  *
- * Candidates: the current members of every clan of the Crusade (Crociata Nera, Rossa and d'Oro).
+ * Candidates: the current members of every clan of the alliance (Crociata Nera, Rossa and d'Oro).
  * Eligible: town hall at most {@link TOWN_HALL_GAP} below the highest of the clans, and not
  * excluded by an administrator. Excluded players keep their place in the ranking but take no slot.
  */
@@ -74,7 +74,7 @@ const HERO_LEVELS_SHARE = 2 / 3;
 /** Points lost for each league attack missed in the last CWL, and the most lost this way. */
 export const MISSED_ATTACK_PENALTY = 3;
 export const MISSED_ATTACKS_MAX_PENALTY = 15;
-/** New arrival: a member (not an elder or above) in the clans of the Crusade for fewer days than this. */
+/** New arrival: a member (not an elder or above) in the clans of the alliance for fewer days than this. */
 export const NEWCOMER_DAYS = 14;
 export const NEWCOMER_PENALTY = 5;
 
@@ -90,7 +90,7 @@ export interface WarTotals {
 
 /** A player in the last CWL: where, league wars in the line-up, attacks, commendations. */
 export interface LastCwl {
-  /** Clan of the Crusade the player fought the CWL with. */
+  /** Clan of the alliance the player fought the CWL with. */
   clanTag: string;
   wars: number;
   attacks: number;
@@ -124,7 +124,7 @@ export interface League {
 export interface SelectionCandidate {
   tag: string;
   name: string;
-  /** Clan of the Crusade the player is in. */
+  /** Clan of the alliance the player is in. */
   clanTag: string;
   role: string | null;
   /** `null` when unknown or unranked. */
@@ -137,7 +137,7 @@ export interface SelectionCandidate {
   /** Home village heroes and the equipment they wear; `null` while the profile was never read. */
   heroes: Level[] | null;
   equipment: Level[] | null;
-  /** When the player (last) joined the clans of the Crusade; `null` when unknown. */
+  /** When the player (last) joined the clans of the alliance; `null` when unknown. */
   joinedAt: Date | null;
   exclusion: Exclusion | null;
 }
@@ -288,7 +288,7 @@ export function leagueScore(league: League | null): number {
 }
 
 /**
- * A member (role `member`) in the clans of the Crusade for fewer than {@link NEWCOMER_DAYS} days.
+ * A member (role `member`) in the clans of the alliance for fewer than {@link NEWCOMER_DAYS} days.
  * Elders, co-leaders and leaders are never new: they may leave for a while and come back.
  */
 export function isNewcomer(c: SelectionCandidate, now: Date): boolean {

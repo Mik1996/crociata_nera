@@ -40,10 +40,10 @@ export class PlayerService {
   }
 
   /**
-   * Every member of the clans of the Crusade with their war statistics, as computed by the backend
+   * Every member of the clans of the alliance with their war statistics, as computed by the backend
    * (each over the last wars of their own clan).
    */
-  getCrusadeMembersStats(): Observable<MemberStatsRow[]> {
+  getAllianceMembersStats(): Observable<MemberStatsRow[]> {
     return this.api
       .getMemberStatsTable({ filters: {}, pageIndex: 0, pageSize: 0, sort: { active: '', direction: '' } })
       .pipe(map((page) => page.items));
@@ -67,7 +67,7 @@ export class PlayerService {
   }
 
   /**
-   * Stats of a member of the clans of the Crusade over the last wars of their own clan; `null` if
+   * Stats of a member of the clans of the alliance over the last wars of their own clan; `null` if
    * the player is in none of them.
    */
   getPlayerStats(tag: string): Observable<PlayerStats | null> {

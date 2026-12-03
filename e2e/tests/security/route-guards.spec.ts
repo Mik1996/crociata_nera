@@ -82,13 +82,13 @@ test.describe('Page access by kind of visitor', () => {
     await expect(nav.getByRole('link', { name: t('nav.cwlSelection') })).toBeVisible();
   });
 
-  test('members of a sister clan have the same access as the main clan’s @P1', async ({
+  test('members of an allied clan have the same access as the main clan’s @P1', async ({
     page,
     users,
     signIn,
   }) => {
-    const sister = await users.create({ access: 'sister' });
-    await signIn(sister);
+    const allied = await users.create({ access: 'allied' });
+    await signIn(allied);
     await expectLanding(page, '/players', '/players');
     await expectLanding(page, '/cwl-selection', '/cwl-selection');
   });

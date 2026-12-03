@@ -65,7 +65,7 @@
       "battle": "Battle",
       "clan": "The Clan",
       "arsenal": "Arsenal",
-      "crusade": "The Crusade"
+      "alliance": "The Crusade"
     },
     "dashboard": "Dashboard",
     "currentWar": "Current war",
@@ -119,7 +119,7 @@
     "opensInNewTab": "opens in a new tab",
     "close": "Close",
     "cancel": "Cancel",
-    "clanOfTheCrusade": "Clan of the Crusade"
+    "clanOfTheAlliance": "Clan of the Crusade"
   },
   "sort": {
     "position": "Sort by position",
@@ -724,7 +724,7 @@
         "title": "The Code",
         "tagline": "Whoever joins takes the oath. Whoever takes it, keeps it."
       },
-      "sister": {
+      "allied": {
         "kicker": "Sister clan",
         "cta": "Open the clan in the game"
       },

@@ -14,7 +14,7 @@ import { serverTable } from '../../../shared/components/table/server-table';
 import { Table } from '../../../shared/components/table/table';
 import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 
-/** The players of a clan of the Crusade in a war, filtered, sorted and paged by the backend. */
+/** The players of a clan of the alliance in a war, filtered, sorted and paged by the backend. */
 @Component({
   selector: 'crn-war-participants-table',
   imports: [
@@ -36,7 +36,7 @@ import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 export class WarParticipantsTable {
   /** The war (current or past) whose players are shown. */
   readonly warId = input.required<string>();
-  /** The clan of the Crusade that plays it (its war in progress is read live). */
+  /** The clan of the alliance that plays it (its war in progress is read live). */
   readonly clanTag = input<string>();
   /** Name of the table, in its caption. */
   readonly caption = input('');

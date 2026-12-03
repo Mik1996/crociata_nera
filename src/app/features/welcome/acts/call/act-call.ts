@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LoadedSisterClan } from '../../../../core/api/sister-clans';
+import { LoadedAlliedClan } from '../../../../core/api/allied-clans';
 import { Clan } from '../../../../core/models';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { RecruitmentBanner } from '../../../recruitment/recruitment-banner';
 import { ActHeading } from '../act-heading/act-heading';
 
 /**
- * Last act, the call: the three Crusaders (Gold, Black and Red) under rays of light, then the
- * recruitment banner with the in-game links to join Crociata Nera and its sister clans.
+ * Last act, the call: the three mascots (Gold, Black and Red) under rays of light, then the
+ * recruitment banner with the in-game links to join Crociata Nera and its allied clans.
  */
 @Component({
   selector: 'crn-act-call',
@@ -20,6 +20,6 @@ import { ActHeading } from '../act-heading/act-heading';
 })
 export class ActCall {
   readonly clan = input.required<Clan>();
-  /** Sister clans, recruiting next to Crociata Nera. */
-  readonly sisters = input<readonly LoadedSisterClan[]>([]);
+  /** Allied clans, recruiting next to Crociata Nera. */
+  readonly alliedClans = input<readonly LoadedAlliedClan[]>([]);
 }

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
-import { CrusadeClan } from '../../../core/config/sister-clans';
+import { AllianceClan } from '../../../core/config/alliance-clans';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WarService } from '../../../core/services/war.service';
 import { ThemeService } from '../../../core/theme/theme.service';
@@ -21,7 +21,7 @@ import { LoadState } from '../../../shared/components/load-state/load-state';
 const CHART_WARS = 15;
 
 /**
- * Trend of the last wars of a clan of the Crusade (stars, attacks used, destruction): the clan
+ * Trend of the last wars of a clan of the alliance (stars, attacks used, destruction): the clan
  * chosen on the dashboard.
  */
 @Component({
@@ -36,7 +36,7 @@ export class ClanWarTrend {
   private readonly language = inject(LanguageService);
   private readonly theme = inject(ThemeService);
 
-  readonly clan = input.required<CrusadeClan>();
+  readonly clan = input.required<AllianceClan>();
 
   protected readonly history = rxResource({
     params: () => this.clan().tag,

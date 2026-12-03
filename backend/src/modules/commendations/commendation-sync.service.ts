@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
 import { CocApiError, fetchClan } from '@/lib/coc/coc-client';
-import { crusadeClanTags, periodSuffix } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, periodSuffix } from '@/lib/coc/alliance-clans';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { LegendSeasonModel } from '@/modules/legends/legend-season.model';
 import { DonationSeasonRecord, endedSeasons, ongoingSeason, recordDonations } from '@/modules/donations/donation.service';
@@ -80,10 +80,10 @@ export function previousMonth(now: Date): string {
 }
 
 /**
- * 1. Updates the Clash of Clans data of the current members of the clans of the Crusade (`Players`).
+ * 1. Updates the Clash of Clans data of the current members of the clans of the alliance (`Players`).
  * 2. Awards the commendations of every period closed since the last run, in every clan of the
- *    Crusade (ended wars, completed months, ended Raid Weekends with their members, ended CWL seasons;
- *    processed Legend League seasons for the whole Crusade), once: the period is then
+ *    alliance (ended wars, completed months, ended Raid Weekends with their members, ended CWL seasons;
+ *    processed Legend League seasons for the whole alliance), once: the period is then
  *    marked as processed and never recomputed, so the history survives rule changes.
  * 3. Awards `donor` during the game season, as soon as a tier is reached (raised later to the
  *    higher tiers); an ended season is frozen after one last pass.
@@ -172,7 +172,7 @@ export interface MembersSyncResult {
 }
 
 /**
- * Saves the current members of the clans of the Crusade in `Players`: creates the missing ones
+ * Saves the current members of the clans of the alliance in `Players`: creates the missing ones
  * and refreshes the Clash of Clans data (and clan) of the others; players no longer in any of the
  * clans are marked as gone. Also counts the troops donated since the last read (`recordDonations`).
  * Commendations are left untouched.
@@ -185,7 +185,7 @@ export async function syncMembers(now = new Date()): Promise<MembersSyncResult> 
   if (!primary) throw new CocApiError(0, 'config.missingClanTag', 'CLAN_TAG is not set');
   const rosters: { clanTag: string; members: z.infer<typeof memberSchema>[] }[] = [];
   const unreadable: string[] = [];
-  for (const clanTag of crusadeClanTags()) {
+  for (const clanTag of allianceClanTags()) {
     try {
       rosters.push({ clanTag, members: clanSchema.parse(await fetchClan(clanTag)).memberList });
     } catch (error) {
@@ -196,8 +196,8 @@ export async function syncMembers(now = new Date()): Promise<MembersSyncResult> 
   }
 
   const result: MembersSyncResult = { created: [], updated: 0, left: 0, nextCheckAt: null };
-  // Players not in the Crusade at the last read have just joined (or come back); moving between
-  // the clans of the Crusade is not joining. A clan with no member saved yet is read for the first
+  // Players not in the alliance at the last read have just joined (or come back); moving between
+  // the clans of the alliance is not joining. A clan with no member saved yet is read for the first
   // time (just tracked): its members were already in it, since an unknown date.
   const current = await PlayerModel.find({ inClan: true }).select('tag clanTag').lean();
   const known = new Set(current.map((p) => p.tag));
@@ -247,9 +247,9 @@ export async function syncMembers(now = new Date()): Promise<MembersSyncResult> 
 /** Periods closed and not processed yet, with their commendations computed now, for every clan. */
 async function closedPeriods(now: Date, processed: Set<string>): Promise<ClosedPeriod[]> {
   const periods: ClosedPeriod[] = [];
-  for (const clanTag of crusadeClanTags()) periods.push(...(await closedPeriodsOf(clanTag, now, processed)));
+  for (const clanTag of allianceClanTags()) periods.push(...(await closedPeriodsOf(clanTag, now, processed)));
 
-  // Processed Legend League seasons (`legendTop`), for the whole Crusade: the results list the
+  // Processed Legend League seasons (`legendTop`), for the whole alliance: the results list the
   // members of every clan who ended among the first 10,000 of the world.
   // A season closed before its results were read (`resultsReadLateAt`) is checked again: awards are
   // unique, so none is doubled.

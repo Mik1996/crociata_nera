@@ -18,7 +18,7 @@ export const FRONTEND_URL = `http://localhost:${FRONTEND_PORT}`;
 export const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 export const FAKES_URL = `http://127.0.0.1:${FAKES_PORT}`;
 
-/** Main clan (`CLAN_TAG`) and the sister clans of the Crusade, as in the backend. */
+/** Main clan (`CLAN_TAG`) and the allied clans of the alliance, as in the backend. */
 export const CLANS = {
   nera: '#2J8JVVCLC',
   rossa: '#2JU8RPR2G',

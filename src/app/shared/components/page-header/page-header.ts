@@ -1,11 +1,11 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { Crusader, CrusaderPose } from '../crusader/crusader';
+import { Mascot, MascotPose } from '../mascot/mascot';
 
 /**
  * Scenes behind a page header, taken from the acts of the welcome page:
  * - `dusk`: ruins at dusk (the default);
  * - `war`: battlefield in flames;
- * - `army`: the crusaders at sunset;
+ * - `army`: the warriors at sunset;
  * - `capital`: the sky above the clouds;
  * - `hall`: stone hall lit by torches;
  * - `candle`: candlelit room.
@@ -20,7 +20,7 @@ export type PageScene = 'dusk' | 'war' | 'army' | 'capital' | 'hall' | 'candle';
  */
 @Component({
   selector: 'crn-page-header',
-  imports: [Crusader],
+  imports: [Mascot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[attr.data-scene]': 'scene()',
@@ -36,8 +36,8 @@ export class PageHeader {
   /** Short line above the title ("Cronache del fronte"). */
   readonly kicker = input<string>();
   readonly scene = input<PageScene>('dusk');
-  /** Pose of the Black Crusader standing on the right of the scene (wide headers only). */
-  readonly crusader = input<CrusaderPose>();
+  /** Pose of the main mascot standing on the right of the scene (wide headers only). */
+  readonly mascot = input<MascotPose>();
   /**
    * The header already reaches the edges of its container (e.g. inside a `.page__scroll--bleed`
    * area), so it does not undo the paddings of the content area.
@@ -45,7 +45,7 @@ export class PageHeader {
   readonly flush = input(false, { transform: booleanAttribute });
   /**
    * Slim header for the pages people open to check something (dashboard, current war, CWL): smaller
-   * title, no tagline and no Crusader, so the data starts higher. The scene stays.
+   * title, no tagline and no mascot, so the data starts higher. The scene stays.
    */
   readonly compact = input(false, { transform: booleanAttribute });
 }

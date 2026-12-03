@@ -34,7 +34,7 @@ export interface HistoryWarPlayer {
 
 export interface HistoryWar {
   id: string;
-  /** The clan of the Crusade that played the war. */
+  /** The clan of the alliance that played the war. */
   clanTag: string;
   endTime: string;
   opponent: string;
@@ -54,7 +54,7 @@ export interface HistoryPlayerStats {
   name: string;
   townHall: number;
   lastWar: string;
-  /** The clan of the Crusade of the player's most recent war of the period. */
+  /** The clan of the alliance of the player's most recent war of the period. */
   clanTag: string;
   wars: number;
   attacksAvailable: number;
@@ -262,7 +262,7 @@ export function aggregatePlayers(wars: HistoryWar[]): HistoryPlayerStats[] {
 }
 
 /**
- * Clans whose wars a history reads: one clan of the Crusade, several (the Statistics page reads all
+ * Clans whose wars a history reads: one clan of the alliance, several (the Statistics page reads all
  * of them) or, `undefined`, every saved war.
  */
 export type HistoryClans = string | readonly string[] | undefined;

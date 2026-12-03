@@ -19,7 +19,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   A 403 from Telegram marks the chat `canPost: false`. Publishing needs the single chat with purpose
   `announcements` (409 `TELEGRAM_NO_ANNOUNCEMENTS_CHAT`).
 - Drafts are prepared by `syncAnnouncementDrafts` (`announcement-drafts.service.ts`) at the end of every
-  scheduler run (`crn-game-data-sync`), per clan of the Crusade; the `lineup` draft is created by
+  scheduler run (`crn-game-data-sync`), per clan of the alliance; the `lineup` draft is created by
   `createLineupDraft` when a CWL selection closes (and dropped by `dropLineupDrafts` on reopen).
 - Only periods closed after a clan was first seen get drafts (`AnnouncementBaselines`); kinds added later
   start from `kindsSince`; a kind switched off (`AnnouncementSettings`, `announcement-settings.service.ts`,
@@ -36,7 +36,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
   (`refreshRsvpButtons`: one edit at a time per post, taps meanwhile make one more edit; after a 429 a single edit
   waits for `retry_after`). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
-  Picture: `warCallPage` (the Crusader of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
+  Picture: `warCallPage` (the mascot of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
   colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
 - Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`
   (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the

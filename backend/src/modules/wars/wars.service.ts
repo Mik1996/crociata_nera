@@ -118,7 +118,7 @@ export async function upsertWarSnapshot(
   }
 }
 
-/** `GET /wars`: summaries of the saved wars of a clan of the Crusade (the main one by default). */
+/** `GET /wars`: summaries of the saved wars of a clan of the alliance (the main one by default). */
 export async function listWars(query: ListWarsQuery, clanTag: string | undefined = env().CLAN_TAG): Promise<WarPage> {
   const filter: Record<string, unknown> = {};
   if (clanTag) filter.clanTag = clanTag;

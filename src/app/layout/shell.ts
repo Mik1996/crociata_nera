@@ -108,7 +108,7 @@ export class Shell {
   private readonly api = inject(CocApiService);
 
   /**
-   * The clans' pages are only for administrators and members of the clans of the Crusade (always
+   * The clans' pages are only for administrators and members of the clans of the alliance (always
    * open with mock data).
    */
   private readonly clanAccess = computed(() => this.useMock || this.auth.hasClanAccess());
@@ -238,7 +238,7 @@ export class Shell {
   /**
    * With access to the clans' pages: the clans' groups (battle first), then the public pages
    * (welcome, join us) under their own label. Without it (signed out, or not in a clan of the
-   * Crusade): only the public pages. Settings are always at the bottom.
+   * alliance): only the public pages. Settings are always at the bottom.
    */
   protected readonly menu = computed((): MenuGroup[] => {
     if (!this.clanAccess()) return [{ items: this.publicItems }];
@@ -247,7 +247,7 @@ export class Shell {
       ...this.clanMenu
         .map((group) => ({ ...group, items: group.items.filter((i) => leader || !i.leader) }))
         .filter((group) => group.items.length > 0),
-      { label: 'nav.group.crusade', items: this.publicItems },
+      { label: 'nav.group.alliance', items: this.publicItems },
     ];
   });
   protected readonly settingsItem: MenuItem = {

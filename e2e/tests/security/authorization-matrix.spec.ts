@@ -18,7 +18,7 @@ type Caller =
   | 'anonymous'
   | 'signed-in outside the clans'
   | 'clan member'
-  | 'sister clan member'
+  | 'allied clan member'
   | 'clan leader'
   | 'leader of Crociata Nera'
   | 'administrator';
@@ -27,7 +27,7 @@ const RANK: Record<Caller, number> = {
   anonymous: 0,
   'signed-in outside the clans': 1,
   'clan member': 2,
-  'sister clan member': 2,
+  'allied clan member': 2,
   'clan leader': 3,
   'leader of Crociata Nera': 4,
   administrator: 5,
@@ -100,8 +100,8 @@ async function callerFor(caller: Caller, users: UserFactory, anonymous: ApiClien
       return (await users.create({ access: 'outside' })).api;
     case 'clan member':
       return (await users.create({ access: 'member' })).api;
-    case 'sister clan member':
-      return (await users.create({ access: 'sister' })).api;
+    case 'allied clan member':
+      return (await users.create({ access: 'allied' })).api;
     case 'clan leader':
       return (await users.create({ access: 'leader' })).api;
     case 'leader of Crociata Nera':

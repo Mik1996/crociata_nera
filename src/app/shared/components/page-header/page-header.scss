@@ -6,7 +6,7 @@
 @use 'layout';
 
 :host {
-  // Container of the title and of the Crusader: they follow the width of the header.
+  // Container of the title and of the mascot: they follow the width of the header.
   container-type: inline-size;
   position: relative;
   isolation: isolate;
@@ -153,7 +153,7 @@
     background:
       radial-gradient(
         ellipse 55% 60% at 78% 110%,
-        palette.alpha(var(--cn-crusader-glow), 40%),
+        palette.alpha(var(--cn-mascot-glow), 40%),
         transparent 70%
       ),
       linear-gradient(
@@ -215,7 +215,7 @@
   }
 }
 
-// --- army: the crusaders at sunset ---
+// --- army: the warriors at sunset ---
 :host([data-scene='army']) .scene__sky {
   background:
     linear-gradient(
@@ -302,11 +302,11 @@
 }
 
 // ---------------------------------------------------------------------------
-// The Crusader, standing on the right behind the texts (wide headers only)
+// The mascot, standing on the right behind the texts (wide headers only)
 // ---------------------------------------------------------------------------
 
 .figure {
-  --crusader-fog: var(--cn-bg);
+  --mascot-fog: var(--cn-bg);
   display: none;
   position: absolute;
   z-index: -1;

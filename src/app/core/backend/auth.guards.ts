@@ -32,7 +32,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
- * Pages with the clans' data: administrators and members of a clan of the Crusade (verified linked
+ * Pages with the clans' data: administrators and members of a clan of the alliance (verified linked
  * account). Signed-out users go to the welcome page as with {@link authGuard}; signed-in users
  * without access go to their profile, which explains how to get it (link an account of the clans).
  * With mock data every page stays open. Usable both as `canActivate` and `canActivateChild`.
@@ -50,7 +50,7 @@ export const clanGuard: CanActivateFn = (_route, state) => {
 };
 
 /**
- * Leaders' pages (CWL line-up): administrators, leaders and co-leaders of a clan of the Crusade;
+ * Leaders' pages (CWL line-up): administrators, leaders and co-leaders of a clan of the alliance;
  * the other signed-in users go back to the home page. With mock data the page stays open (demo).
  */
 export const leaderGuard: CanActivateFn = (_route, state) => {

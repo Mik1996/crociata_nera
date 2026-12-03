@@ -18,7 +18,7 @@ export interface CwlSeasonDetail extends CwlSeasonSummary {
   wars: Record<string, unknown>[];
 }
 
-/** Filter on a clan of the Crusade (`?clan=`), the main one (`CLAN_TAG`) by default. */
+/** Filter on a clan of the alliance (`?clan=`), the main one (`CLAN_TAG`) by default. */
 const clanFilter = (clanTag: string | undefined) => (clanTag ? { clanTag } : {});
 
 /** Saved seasons of a clan (the main one by default), most recent first. */

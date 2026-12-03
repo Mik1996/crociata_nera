@@ -141,8 +141,8 @@ export class HttpCocApiService extends CocApiService {
       context: CACHE.clan,
     }).pipe(
       map(({ clans, ranks }) => {
-        const [clan, ...sisters] = clans.map(mapClan);
-        return { clan: clan!, sisters, ranks };
+        const [clan, ...alliedClans] = clans.map(mapClan);
+        return { clan: clan!, alliedClans, ranks };
       }),
     );
   }
@@ -294,7 +294,7 @@ export class HttpCocApiService extends CocApiService {
   }
 
   getPlayerStats(tag: string): Observable<PlayerStats | null> {
-    // 404 = not in any clan of the Crusade.
+    // 404 = not in any clan of the alliance.
     return this.getOrNull<MemberStatsRow & { history: WarPerformance[] }>(
       `/players/${encodeURIComponent(tag)}/stats`,
       { context: CACHE.currentWar },

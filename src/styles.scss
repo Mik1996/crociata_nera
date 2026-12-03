@@ -1,7 +1,7 @@
 @use '@angular/material' as mat;
 @use 'color-palette' as palette;
 @use './app/shared/scrolly/scrolly';
-@use './app/shared/styles/crusade-cta';
+@use './app/shared/styles/clan-cta';
 @use 'variables' as *;
 
 // Display font: "Clash" by Supercell (Regular 400, Bold 700), from src/assets/fonts.
@@ -70,7 +70,7 @@
   --cn-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   // Height of the game controls: filled/outlined buttons and form fields, so they line up side by side.
   --cn-control-height: 2.75rem;
-  // Engraved capitals of the Crusade: page titles and the clan name.
+  // Engraved capitals of the alliance: page titles and the clan name.
   --cn-font-engraved: 'Cinzel Decorative', 'Cinzel', 'Times New Roman', serif;
 
   // Fluid type scale: each size grows linearly from 360px to 1440px of viewport width, between the

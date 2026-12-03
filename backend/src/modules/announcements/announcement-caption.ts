@@ -1,4 +1,4 @@
-import { CRUSADE_CLAN_TAGS } from '@/lib/coc/crusade-clans';
+import { ALLIANCE_CLAN_TAGS } from '@/lib/coc/alliance-clans';
 import { escapeHtml } from '@/lib/telegram/telegram-client';
 import {
   AnnouncementData,
@@ -85,7 +85,7 @@ function clanLevelCaption(t: AnnouncementTexts, data: ClanLevelData): string {
 }
 
 /** Clan where the players not picked for the line-up play the CWL (Crociata Rossa). */
-const LINEUP_OTHERS_CLAN = CRUSADE_CLAN_TAGS[1]!;
+const LINEUP_OTHERS_CLAN = ALLIANCE_CLAN_TAGS[1]!;
 
 function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
   const c = t.caption.lineup;
@@ -100,7 +100,7 @@ function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
   list(c.reserves, '🪑', data.reserves, data.starters.length + 1);
   lines.push('');
   if ([...data.starters, ...data.reserves].some((p) => p.clanTag !== data.clanTag)) lines.push(c.move);
-  // Who was not picked plays the CWL in the second clan of the Crusade.
+  // Who was not picked plays the CWL in the second clan of the alliance.
   lines.push(c.others(clanName(LINEUP_OTHERS_CLAN)), '', c.footer);
   return lines.join('\n');
 }

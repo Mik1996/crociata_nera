@@ -2,7 +2,7 @@
 @use 'variables' as *;
 
 // Recruitment banner: dark war scene (same look in both themes), the pitch and one card per clan
-// of the Crusade, each with its colour (`data-order`: black, red, gold).
+// of the alliance, each with its colour (`data-look`: black, red, gold).
 
 $scene-ink: var(--cn-text); // text on the dark scene
 $scene-muted: var(--cn-text-muted);
@@ -103,21 +103,21 @@ $scene-muted: var(--cn-text-muted);
     grid-auto-flow: column;
   }
 
-  // Side by side: Gold, Black in the middle, Red, like the three Crusaders. Stacked, the source
+  // Side by side: Gold, Black in the middle, Red, like the three mascots. Stacked, the source
   // order stays (Black, Red, Gold), which is also the reading order.
-  .enlist[data-order='gold'] {
+  .enlist[data-look='gold'] {
     order: -1;
   }
 
-  .enlist[data-order='red'] {
+  .enlist[data-look='red'] {
     order: 1;
   }
 }
 
-// Card of one clan, in its colours (as its button, `.cn-crusade-cta`): the border, the name and
+// Card of one clan, in its colours (as its button, `.cn-clan-cta`): the border, the name and
 // the number of open spots. Crociata Nera: black iron with a gold edge.
 .enlist {
-  --order: var(--cn-crest-rim);
+  --look: var(--cn-crest-rim);
   --card-border: var(--cn-ink);
   --ink-fill: var(--cn-recruit-black-fill);
   --ink-edge: var(--cn-crest-rim);
@@ -132,7 +132,7 @@ $scene-muted: var(--cn-text-muted);
   padding: $space-xl $space-l;
   border: 2px solid var(--card-border);
   // Thin outer line in the clan's accent.
-  outline: 1px solid palette.alpha(var(--order), 70%);
+  outline: 1px solid palette.alpha(var(--look), 70%);
   border-radius: $radius-xl;
   background: linear-gradient(
     180deg,
@@ -141,19 +141,19 @@ $scene-muted: var(--cn-text-muted);
   );
   box-shadow:
     inset 0 1px 0 palette.alpha(var(--cn-light), 12%),
-    0 0 1.5rem palette.alpha(var(--order), 12%);
+    0 0 1.5rem palette.alpha(var(--look), 12%);
   text-align: center;
 }
 
-.enlist[data-order='red'] {
-  --order: var(--cn-clan-gold-leaf);
+.enlist[data-look='red'] {
+  --look: var(--cn-clan-gold-leaf);
   --card-border: var(--cn-recruit-red-border);
   --ink-fill: var(--cn-recruit-red-fill);
   --ink-edge: var(--cn-clan-gold-leaf);
 }
 
-.enlist[data-order='gold'] {
-  --order: var(--cn-clan-gold-border);
+.enlist[data-look='gold'] {
+  --look: var(--cn-clan-gold-border);
   --card-border: var(--cn-clan-gold-leaf);
   --ink-fill: var(--cn-recruit-gold-fill);
   --ink-edge: var(--cn-clan-gold-depth);
@@ -256,7 +256,7 @@ $scene-muted: var(--cn-text-muted);
   filter: drop-shadow(0 0.1875rem 0.1875rem palette.alpha(var(--cn-shadow), 60%));
 }
 
-// Game button in the clan's colours (`.cn-crusade-cta`, global), at the bottom of the card.
+// Game button in the clan's colours (`.cn-clan-cta`, global), at the bottom of the card.
 .enlist__cta {
   display: inline-flex;
   align-items: center;

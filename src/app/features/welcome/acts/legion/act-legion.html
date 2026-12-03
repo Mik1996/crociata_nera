@@ -15,7 +15,7 @@
           <div
             class="banner"
             [class.banner--left]="banner.dir < 0"
-            [attr.data-order]="banner.order"
+            [attr.data-look]="banner.look"
             [style.--i]="$index"
             [style.--dir]="banner.dir"
             [style.--depth]="banner.depth"
@@ -36,7 +36,7 @@
         }
       </div>
 
-      <!-- The count of the Crusaders, rising while the banners fall back -->
+      <!-- The count of the members, rising while the banners fall back -->
       <div class="legion__total">
         <p class="legion__number cn-num">
           <span class="cn-visually-hidden">{{ total() | localNumber }}</span>
@@ -44,8 +44,8 @@
         </p>
         <p class="legion__unit">{{ 'welcome.legion.unit' | translate }}</p>
         <ul class="legion__clans" role="list">
-          @for (clan of clans(); track clan.order) {
-            <li class="legion__clan" [attr.data-order]="clan.order">
+          @for (clan of clans(); track clan.look) {
+            <li class="legion__clan" [attr.data-look]="clan.look">
               <span class="legion__clan-name">{{ clan.name }}</span>
               <span class="legion__clan-count cn-num">{{ clan.members.length | localNumber }}</span>
             </li>
@@ -57,7 +57,7 @@
 
   <!-- The roll, clan by clan, for assistive technologies -->
   <div class="cn-visually-hidden">
-    @for (roll of rolls(); track roll.order) {
+    @for (roll of rolls(); track roll.look) {
       <h3>{{ roll.name }}</h3>
       <ul>
         @for (name of roll.names; track $index) {

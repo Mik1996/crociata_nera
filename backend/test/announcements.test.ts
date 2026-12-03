@@ -426,7 +426,7 @@ describe('captions', () => {
     expect(captionToHtml('Tutto su crociatanera.it', null)).toBe('Tutto su crociatanera.it');
   });
 
-  it('lead to the page the announcement tells about, for its clan of the Crusade', () => {
+  it('lead to the page the announcement tells about, for its clan of the alliance', () => {
     process.env.APP_URL = 'https://crociatanera.it';
     resetEnvCache();
     const of = (data: object) => announcementLink({ clanTag: MAIN, clanName: 'Crociata Nera', ...data } as AnnouncementData);
@@ -439,7 +439,7 @@ describe('captions', () => {
     expect(of({ kind: 'lineup', season: '2026-12' })).toBe('https://crociatanera.it/cwl?clan=black');
     expect(of({ kind: 'clanLevel', level: 17 })).toBe('https://crociatanera.it/');
     expect(of({ kind: 'warCall' })).toBe('https://crociatanera.it/wars?clan=black');
-    // The sister clans: the clan pages with `clan`; statistics, players and home cover every clan.
+    // The allied clans: the clan pages with `clan`; statistics, players and home cover every clan.
     const rossa = (data: object) => of({ ...data, clanTag: '#2JU8RPR2G', clanName: 'Crociata Rossa' });
     const oro = (data: object) => of({ ...data, clanTag: '#2RRYUGQYJ', clanName: "Crociata d'Oro" });
     expect(rossa({ kind: 'month', month: '2026-10' })).toBe('https://crociatanera.it/statistics?period=2026-10');
@@ -920,7 +920,7 @@ describe('administration', () => {
     return (await AnnouncementModel.findOne({ key: `month:2026-11@${MAIN}` }))!._id.toString();
   }
 
-  /** The draft of {@link draft}, copied for the other clans of the Crusade: three drafts. */
+  /** The draft of {@link draft}, copied for the other clans of the alliance: three drafts. */
   async function drafts() {
     const id = await draft();
     const main = (await AnnouncementModel.findById(id).lean())!;

@@ -38,14 +38,14 @@ export interface WarHistorySummary {
 /** A member with their war statistics (`GET /players`). */
 export interface MemberStatsRow extends Omit<PlayerStats, 'history' | 'league'> {
   role: ClanRole;
-  /** The clan of the Crusade the player is in (Crociata Nera, Rossa or d'Oro). */
+  /** The clan of the alliance the player is in (Crociata Nera, Rossa or d'Oro). */
   clanTag: string;
   /** `null` when unranked. */
   league: MemberLeague | null;
 }
 
 export interface MemberStatsSummary {
-  /** Members of the clans of the Crusade (all, not only the matching ones). */
+  /** Members of the clans of the alliance (all, not only the matching ones). */
   members: number;
   /** Wars of the main clan looked at (`0`: no war with players saved yet). */
   warsTotal: number;
@@ -63,7 +63,7 @@ export interface ParticipantsSummary {
 export interface RankingRow extends HistoryPlayerStats {
   /** Position in the whole ranking (it does not change with the table filters). */
   rank: number;
-  /** In a clan of the Crusade now. */
+  /** In a clan of the alliance now. */
   isCurrentMember: boolean;
 }
 

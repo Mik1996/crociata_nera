@@ -97,7 +97,7 @@ describe('CommendationService history', () => {
     expect(await none).toEqual([]);
   });
 
-  it('with the backend, shows the medals held now by the players of every clan of the Crusade', async () => {
+  it('with the backend, shows the medals held now by the players of every clan of the alliance', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideCocApiTest({ useMockApi: false })],
     });

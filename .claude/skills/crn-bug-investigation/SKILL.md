@@ -59,7 +59,7 @@ Known traps worth checking early (all documented in `CLAUDE.md` "Backend notes")
   donation counters reset at season end and when a player leaves.
 - Idempotence: wars are keyed by preparation start + opponent; awards and closed selections are frozen;
   migrations re-run at every start.
-- Sister clans: data stored for all three clans; periods of non-main clans carry `@<tag>` (`periodSuffix`).
+- Allied clans: data stored for all three clans; periods of non-main clans carry `@<tag>` (`periodSuffix`).
 - Auth: refresh rotation and grace window (`modules/auth/auth.service.ts`); roles read from the DB only on
   routes with `roles`.
 

@@ -27,7 +27,7 @@ const ORO = '#2RRYUGQYJ';
 const path = (tag: string) => `/clans/${encodeURIComponent(tag)}`;
 const roster = (...members: { tag: string; name: string; donations?: number }[]) => ({ body: { memberList: members } });
 
-describe('members of the clans of the Crusade', () => {
+describe('members of the clans of the alliance', () => {
   it('are saved with their clan; moving between the clans is not joining', async () => {
     const day1 = new Date('2026-11-01T00:00:00Z');
     const day2 = new Date('2026-11-03T00:00:00Z');
@@ -129,7 +129,7 @@ describe('wars, CWL and Raid Weekends of the other clans', () => {
     expect(rossaWars.body.result.items.map((w: { clanTag: string }) => w.clanTag)).toEqual([ROSSA]);
     const history = await call(listWarHistory, { token, path: `/api/v1/wars/history?clan=${encodeURIComponent(ROSSA)}` });
     expect(history.body.result.total).toBe(1);
-    // Only the clans of the Crusade.
+    // Only the clans of the alliance.
     const other = await call(listWars, { token, path: '/api/v1/wars?clan=%23OTHER1' });
     expect(other.status).toBe(400);
     expect(other.body.messages).toEqual([{ key: 'ERROR.INVALID_FIELD', field: 'clan' }]);
@@ -217,7 +217,7 @@ describe('commendations of the other clans', () => {
   });
 });
 
-describe('donations in the clans of the Crusade', () => {
+describe('donations in the clans of the alliance', () => {
   it('count across the clans for the commendations, the page lists the main clan', async () => {
     const token = await memberToken('donor-viewer');
     await DonationSeasonModel.create({ season: '2026-11', startTime: new Date('2026-10-27T08:00:00Z'), endTime: new Date('2026-11-24T08:00:00Z') });

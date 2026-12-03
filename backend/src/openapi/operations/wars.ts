@@ -14,7 +14,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     operationId: 'listWars',
     tag: 'Wars',
     summary: 'List wars',
-    description: `Summaries of the saved wars of a clan of the Crusade (Crociata Nera by default; without players), most recent first. ${SYNC_NOTE}`,
+    description: `Summaries of the saved wars of a clan of the alliance (Crociata Nera by default; without players), most recent first. ${SYNC_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: withClanQuery(
@@ -33,7 +33,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     tag: 'Wars',
     summary: 'List wars in the Clash of Clans format',
     description:
-      'Saved wars of a clan of the Crusade (Crociata Nera by default) with players and attacks, most recent first, in the format of `GET /clans/{tag}/currentwar` of the Clash of Clans API: the source of the war history in the frontend.',
+      'Saved wars of a clan of the alliance (Crociata Nera by default) with players and attacks, most recent first, in the format of `GET /clans/{tag}/currentwar` of the Clash of Clans API: the source of the war history in the frontend.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: withClanQuery(requestPart(listArchiveQuerySchema, { limit: 'Most wars returned, 1–200 (default 60).' })),
@@ -45,7 +45,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     operationId: 'getWar',
     tag: 'Wars',
     summary: 'Get a war',
-    description: `A saved war of a clan of the Crusade with both sides, players and attacks. ${SYNC_NOTE}`,
+    description: `A saved war of a clan of the alliance with both sides, players and attacks. ${SYNC_NOTE}`,
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     params: requestPart(z.object({ warKey: z.string() }), {
@@ -61,7 +61,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     tag: 'History',
     summary: 'List the months with wars',
     description:
-      "Months with ended wars of the clans of the Crusade (Crociata Nera, Rossa and d'Oro; Europe/Rome time zone), most recent first, with victories, draws and defeats.",
+      "Months with ended wars of the clans of the alliance (Crociata Nera, Rossa and d'Oro; Europe/Rome time zone), most recent first, with victories, draws and defeats.",
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     responses: { 200: { description: 'Months with wars.', result: z.array(MonthSummary) } },
@@ -73,7 +73,7 @@ export const WAR_OPERATIONS: ApiOperation[] = [
     tag: 'History',
     summary: 'Get the wars and ranking of a period',
     description:
-      "Ended wars of a month (or of all time) of the clans of the Crusade (Crociata Nera, Rossa and d'Oro) and the ranking of their players by average stars per war, as on the Statistics page.",
+      "Ended wars of a month (or of all time) of the clans of the alliance (Crociata Nera, Rossa and d'Oro) and the ranking of their players by average stars per war, as on the Statistics page.",
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     params: requestPart(z.object({ period: z.string() }), {

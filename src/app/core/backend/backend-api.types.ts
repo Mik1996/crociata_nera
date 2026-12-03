@@ -40,7 +40,7 @@ export interface BackendUser {
   clanAccess: boolean;
   /**
    * Access to the leaders' pages (CWL line-up): administrator, or a verified account that is
-   * leader or co-leader of a clan of the Crusade.
+   * leader or co-leader of a clan of the alliance.
    */
   leaderAccess: boolean;
   createdAt: string;
@@ -136,7 +136,7 @@ export interface TimeRange {
 
 /**
  * `GET /api/v1/commendations/current`: the commendations held now by the players of the clans of
- * the Crusade (Crociata Nera, Rossa and d'Oro), saved when each period closed, with the periods.
+ * the alliance (Crociata Nera, Rossa and d'Oro), saved when each period closed, with the periods.
  */
 export interface CurrentCommendations {
   month: string;
@@ -275,14 +275,14 @@ export interface CwlScoreBreakdown {
 }
 
 /**
- * A current member of a clan of the Crusade in the ranking for the CWL line-up
+ * A current member of a clan of the alliance in the ranking for the CWL line-up
  * (`GET /cwl/selection`).
  */
 export interface CwlSelectionPlayer {
   rank: number;
   tag: string;
   name: string;
-  /** Clan of the Crusade the player is in. */
+  /** Clan of the alliance the player is in. */
   clanTag: string;
   role: string | null;
   /** Home village league (`leagueTier`, higher id = higher league); `null` when unknown. */
@@ -294,7 +294,7 @@ export interface CwlSelectionPlayer {
   /** 0–100: the parts of `breakdown` added up, never below 0. */
   score: number;
   breakdown: CwlScoreBreakdown;
-  /** Regular wars of the window, in any clan of the Crusade. */
+  /** Regular wars of the window, in any clan of the alliance. */
   war: {
     wars: number;
     attacksUsed: number;
@@ -304,7 +304,7 @@ export interface CwlSelectionPlayer {
     /** 40, or 65 for who was not in the last CWL. */
     maxPoints: number;
   };
-  /** The last CWL, fought in any clan of the Crusade; `null` when not in its line-up. */
+  /** The last CWL, fought in any clan of the alliance; `null` when not in its line-up. */
   cwl: {
     clanTag: string;
     allAttacks: boolean;
@@ -346,7 +346,7 @@ export type CwlSelectionState = 'open' | 'closed';
 
 /**
  * The selection of a season for the CWL line-up: the ranking of the members of the clans of the
- * Crusade, best first, live while open and frozen once closed.
+ * alliance, best first, live while open and frozen once closed.
  */
 export interface CwlSelection {
   /** Season of the CWL the selection is for (`YYYY-MM`). */
@@ -367,7 +367,7 @@ export interface CwlSelection {
   reserves: number;
   maxTownHall: number | null;
   minEligibleTownHall: number | null;
-  /** Last ended CWL season of the clans of the Crusade (`YYYY-MM`); `null` if none. */
+  /** Last ended CWL season of the clans of the alliance (`YYYY-MM`); `null` if none. */
   cwlSeason: string | null;
   warWindow: { from: string; days: number; wars: number };
   players: CwlSelectionPlayer[];

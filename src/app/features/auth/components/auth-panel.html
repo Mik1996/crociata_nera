@@ -1,8 +1,8 @@
 <div class="stage" [class.stage--hero]="!!pose()">
   @if (pose(); as heroPose) {
     <div class="stage__hero">
-      <crn-crusader
-        class="crusader--soft"
+      <crn-mascot
+        class="mascot--soft"
         [pose]="heroPose"
         [priority]="true"
         sizes="(min-width: 50rem) 16rem, 13rem"
@@ -26,7 +26,7 @@
   </section>
   @if (pose()) {
     <div class="stage__hero stage__hero--right">
-      <crn-crusader class="crusader--soft" [pose]="rightPose()!" sizes="16rem" />
+      <crn-mascot class="mascot--soft" [pose]="rightPose()!" sizes="16rem" />
     </div>
   }
 </div>

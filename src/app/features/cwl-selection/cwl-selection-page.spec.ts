@@ -203,7 +203,7 @@ describe('CwlSelectionPage', () => {
     expect([...segments].map((s) => s.style.background)).toContain('var(--cn-score-league)');
   });
 
-  it('shows the clan of the Crusade and the league of each player', async () => {
+  it('shows the clan of the alliance and the league of each player', async () => {
     const { el } = await render();
     const rows = el.querySelectorAll('tr.mat-mdc-row');
     expect(rows[0].querySelector('.meta')!.textContent).toContain('Crociata Nera');

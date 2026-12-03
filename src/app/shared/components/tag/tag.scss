@@ -93,7 +93,7 @@
   --tag-tint: #{palette.alpha(var(--cn-lineup-reserve), 14%)};
 }
 
-// The clans of the Crusade: the colours of their buttons (`.cn-crusade-cta`).
+// The clans of the alliance: the colours of their buttons (`.cn-clan-cta`).
 :host(.tag--clan-black) {
   --tag-ink: var(--cn-gold);
   --tag-edge: var(--cn-crest-rim);

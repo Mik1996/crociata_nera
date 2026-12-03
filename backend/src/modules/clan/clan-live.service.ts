@@ -1,5 +1,5 @@
 import { CocApiError, GLOBAL_LOCATION_ID } from '@/lib/coc/coc-client';
-import { CRUSADE_CLAN_NAMES, crusadeClanTags } from '@/lib/coc/crusade-clans';
+import { ALLIANCE_CLAN_NAMES, allianceClanTags } from '@/lib/coc/alliance-clans';
 import { fromCocApi, liveClan, liveClanRank, liveCurrentWar, livePlayer, liveWarLog } from '@/lib/coc/live-coc';
 import { env } from '@/lib/config/env';
 import { throwException } from '@/lib/http/api-error';
@@ -19,14 +19,14 @@ function clanTagOr404(clanTag: string | undefined): string {
   return tag;
 }
 
-/** `GET /clan`: a clan of the Crusade (the main one by default) as `GET /clans/{tag}` returns it (members included). */
+/** `GET /clan`: a clan of the alliance (the main one by default) as `GET /clans/{tag}` returns it (members included). */
 export function getClan(clanTag?: string): Promise<Record<string, unknown>> {
   const tag = clanTagOr404(clanTag);
   return fromCocApi(() => liveClan(tag));
 }
 
 /**
- * `GET /wars/current`: the war in progress of a clan of the Crusade (the main one by default), or in
+ * `GET /wars/current`: the war in progress of a clan of the alliance (the main one by default), or in
  * preparation, or just ended, in the `currentwar` format; `null` when the clan is not at war or its
  * war log is private.
  */
@@ -36,7 +36,7 @@ export async function getCurrentWar(clanTag?: string): Promise<ReturnType<typeof
   return war && cocWarFormat({ ...war, clan: toSide(war.clan), opponent: toSide(war.opponent) });
 }
 
-/** `GET /wars/warlog`: the war log of a clan of the Crusade (the main one by default) as the API lists it; empty when private. */
+/** `GET /wars/warlog`: the war log of a clan of the alliance (the main one by default) as the API lists it; empty when private. */
 export function getWarLog(clanTag?: string): Promise<Record<string, unknown>[]> {
   const tag = clanTagOr404(clanTag);
   return fromCocApi(() => liveWarLog(tag));
@@ -60,7 +60,7 @@ interface CocMember {
   townHallLevel?: number;
 }
 
-/** A linked account that is in a clan of the Crusade now. */
+/** A linked account that is in a clan of the alliance now. */
 export interface Membership {
   tag: string;
   name: string;
@@ -72,14 +72,14 @@ export interface Membership {
 }
 
 /**
- * `GET /auth/me/memberships`: which of the user's accounts are in a clan of the Crusade now, with
+ * `GET /auth/me/memberships`: which of the user's accounts are in a clan of the alliance now, with
  * their name and role (a clan that cannot be read is left out).
  */
 export async function getMemberships(playerTags: readonly string[]): Promise<Membership[]> {
   if (!playerTags.length) return [];
   const wanted = new Set(playerTags.map((tag) => tag.toUpperCase()));
   const clans = await Promise.all(
-    crusadeClanTags().map(async (clanTag) => {
+    allianceClanTags().map(async (clanTag) => {
       try {
         return { clanTag, clan: await liveClan(clanTag) };
       } catch (error) {
@@ -98,7 +98,7 @@ export async function getMemberships(playerTags: readonly string[]): Promise<Mem
         role: ROLES[m.role ?? ''] ?? 'member',
         townHallLevel: m.townHallLevel ?? null,
         clanTag,
-        clanName: (clan?.['name'] as string | undefined) ?? CRUSADE_CLAN_NAMES[clanTag] ?? clanTag,
+        clanName: (clan?.['name'] as string | undefined) ?? ALLIANCE_CLAN_NAMES[clanTag] ?? clanTag,
       });
     }
   }
@@ -135,7 +135,7 @@ const WELCOME_CLAN_FIELDS = [
 ] as const;
 
 export interface WelcomeData {
-  /** The clans of the Crusade, the main one first; a clan that cannot be read is left out. */
+  /** The clans of the alliance, the main one first; a clan that cannot be read is left out. */
   clans: Record<string, unknown>[];
   /** Positions of the main clan in its country's and in the worldwide trophy rankings (top 200). */
   ranks: { local?: number | null; global?: number | null };
@@ -164,15 +164,15 @@ async function rankIn(clanTag: string, locationId: number | undefined): Promise<
 
 /**
  * `GET /welcome` (public): what the welcome page, the "Join us" page and the badge in the header
- * show of the clans of the Crusade, without the member lists' details. 502 when the main clan
+ * show of the clans of the alliance, without the member lists' details. 502 when the main clan
  * cannot be read.
  */
 export async function getWelcome(): Promise<WelcomeData> {
-  const [main, ...sisterTags] = crusadeClanTags();
+  const [main, ...alliedTags] = allianceClanTags();
   const clan = await fromCocApi(() => liveClan(main!));
-  const [sisters, local, global] = await Promise.all([
+  const [alliedClans, local, global] = await Promise.all([
     Promise.all(
-      sisterTags.map(async (tag) => {
+      alliedTags.map(async (tag) => {
         try {
           return welcomeClan(await liveClan(tag));
         } catch (error) {
@@ -185,7 +185,7 @@ export async function getWelcome(): Promise<WelcomeData> {
     rankIn(main!, GLOBAL_LOCATION_ID),
   ]);
   return {
-    clans: [welcomeClan(clan), ...sisters.filter((s): s is Record<string, unknown> => s !== null)],
+    clans: [welcomeClan(clan), ...alliedClans.filter((s): s is Record<string, unknown> => s !== null)],
     ranks: { ...(local !== undefined ? { local } : {}), ...(global !== undefined ? { global } : {}) },
   };
 }

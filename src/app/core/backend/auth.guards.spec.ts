@@ -122,7 +122,7 @@ describe('auth guards', () => {
     expect(await admin).toBe(true);
   });
 
-  it('opens the clans pages to members of the Crusade and admins, the others go to their profile', async () => {
+  it('opens the clans pages to members of the alliance and admins, the others go to their profile', async () => {
     setup();
     expect(String(await run(clanGuard, '/wars'))).toBe('/?returnUrl=%2Fwars');
 

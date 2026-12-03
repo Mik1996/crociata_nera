@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { delay, Observable, of } from 'rxjs';
 import {
-  crusadeClanNames,
+  allianceClanNames,
   CWL_PLAYER_FILTERS,
   memberStatsFilters,
   memberStatsSortKey,
@@ -18,7 +18,7 @@ import {
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { APP_CONFIG } from '../config/app-config';
-import { SISTER_CLANS, SisterClan } from '../config/sister-clans';
+import { ALLIED_CLANS, AlliedClan } from '../config/alliance-clans';
 import {
   generateMockCwlSeasons,
   generateMockDonationSeasons,
@@ -67,7 +67,7 @@ import { CocApiService } from './coc-api';
 import { mapPlayerProfile } from './coc-api.mappers';
 import { CocCapitalRaidSeason, CocCwlSeasonRecord } from './coc-api.types';
 
-/** Data of one clan of the Crusade in the demo, generated at its first read. */
+/** Data of one clan of the alliance in the demo, generated at its first read. */
 interface MockClanData {
   dataset: MockDataset;
   cwl?: CocCwlSeasonRecord[];
@@ -94,11 +94,11 @@ function generatedData(options: Parameters<typeof generateMockData>[0]): MockDat
   return dataset;
 }
 
-/** Seeds of the demo data of the sister clans (Crociata Nera keeps the generators' defaults). */
-const SISTER_SEEDS: Record<SisterClan['order'], number> = { red: 7, gold: 13 };
+/** Seeds of the demo data of the allied clans (Crociata Nera keeps the generators' defaults). */
+const ALLIED_SEEDS: Record<AlliedClan['look'], number> = { red: 7, gold: 13 };
 
 /**
- * Mock implementation: locally generated data with simulated latency. Every clan of the Crusade
+ * Mock implementation: locally generated data with simulated latency. Every clan of the alliance
  * has its own wars, CWL seasons and Raid Weekends (`clanTag` left out: the main clan).
  */
 @Injectable()
@@ -108,23 +108,23 @@ export class MockCocApiService extends CocApiService {
 
   private donations?: DonationSeason[];
 
-  /** Names of the clans of the Crusade by tag (the clan filters). */
+  /** Names of the clans of the alliance by tag (the clan filters). */
   private get clanNames(): Map<string, string> {
-    return crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    return allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
   }
 
-  /** The demo data of a clan of the Crusade (the main one when `clanTag` is left out or unknown). */
+  /** The demo data of a clan of the alliance (the main one when `clanTag` is left out or unknown). */
   private clanData(clanTag?: string): MockClanData {
-    const sister = SISTER_CLANS.find((c) => c.tag === clanTag);
-    const tag = sister?.tag ?? this.config.clanTag;
+    const allied = ALLIED_CLANS.find((c) => c.tag === clanTag);
+    const tag = allied?.tag ?? this.config.clanTag;
     let data = this.clans.get(tag);
     if (!data) {
       const dataset = generatedData({
         clanTag: tag,
-        clanName: sister?.name ?? this.config.clanName,
-        ...(sister ? { seed: SISTER_SEEDS[sister.order], pastWars: sister.order === 'red' ? 40 : 30 } : {}),
+        clanName: allied?.name ?? this.config.clanName,
+        ...(allied ? { seed: ALLIED_SEEDS[allied.look], pastWars: allied.look === 'red' ? 40 : 30 } : {}),
       });
-      data = { dataset: sister ? { ...dataset, clan: this.sisterClan(sister, dataset.clan) } : dataset };
+      data = { dataset: allied ? { ...dataset, clan: this.alliedClan(allied, dataset.clan) } : dataset };
       this.clans.set(tag, data);
     }
     return data;
@@ -135,7 +135,7 @@ export class MockCocApiService extends CocApiService {
     return this.clanData().dataset;
   }
 
-  /** The wars of a clan of the Crusade. */
+  /** The wars of a clan of the alliance. */
   private warsOf(clanTag?: string): War[] {
     return this.clanData(clanTag).dataset.wars;
   }
@@ -144,13 +144,13 @@ export class MockCocApiService extends CocApiService {
   private cwlSeasons(clanTag?: string): CocCwlSeasonRecord[] {
     const data = this.clanData(clanTag);
     const { clan } = data.dataset;
-    const sister = SISTER_CLANS.find((c) => c.tag === clan.tag);
+    const allied = ALLIED_CLANS.find((c) => c.tag === clan.tag);
     data.cwl ??= generateMockCwlSeasons({
       clanTag: clan.tag,
       clanName: clan.name,
       members: clan.members,
       now: new Date(),
-      ...(sister ? { seed: SISTER_SEEDS[sister.order] } : {}),
+      ...(allied ? { seed: ALLIED_SEEDS[allied.look] } : {}),
     });
     return data.cwl;
   }
@@ -158,11 +158,11 @@ export class MockCocApiService extends CocApiService {
   /** Raid Weekends in the API format. */
   private raidSeasons(clanTag?: string): CocCapitalRaidSeason[] {
     const data = this.clanData(clanTag);
-    const sister = SISTER_CLANS.find((c) => c.tag === data.dataset.clan.tag);
+    const allied = ALLIED_CLANS.find((c) => c.tag === data.dataset.clan.tag);
     data.raids ??= generateMockRaidSeasons({
       members: data.dataset.clan.members,
       now: new Date(),
-      ...(sister ? { seed: SISTER_SEEDS[sister.order] } : {}),
+      ...(allied ? { seed: ALLIED_SEEDS[allied.look] } : {}),
     });
     return data.raids;
   }
@@ -185,7 +185,7 @@ export class MockCocApiService extends CocApiService {
     return this.respond(this.clanData(clanTag).dataset.clan);
   }
 
-  /** The clan, its sister clans (built from it: smaller, younger) and its rankings, as the welcome page sees them. */
+  /** The clan, its allied clans (built from it: smaller, younger) and its rankings, as the welcome page sees them. */
   getWelcome(): Observable<PublicClansData> {
     const publicView = (clan: Clan): Clan => ({
       ...clan,
@@ -194,7 +194,7 @@ export class MockCocApiService extends CocApiService {
     });
     return this.respond({
       clan: publicView(this.data.clan),
-      sisters: SISTER_CLANS.map((sister) => publicView(this.clanData(sister.tag).dataset.clan)),
+      alliedClans: ALLIED_CLANS.map((allied) => publicView(this.clanData(allied.tag).dataset.clan)),
       // In the top 200 of its country, not worldwide.
       ranks: { local: 27, global: null },
     });
@@ -205,14 +205,14 @@ export class MockCocApiService extends CocApiService {
     return this.respond([]);
   }
 
-  /** A sister clan as the demo shows it: its generated clan, smaller and younger than the main one. */
-  private sisterClan(sister: SisterClan, clan: Clan): Clan {
-    const tag = sister.tag;
-    const red = sister.order === 'red';
+  /** An allied clan as the demo shows it: its generated clan, smaller and younger than the main one. */
+  private alliedClan(allied: AlliedClan, clan: Clan): Clan {
+    const tag = allied.tag;
+    const red = allied.look === 'red';
     return {
       ...clan,
       tag,
-      name: sister.name,
+      name: allied.name,
       level: red ? 14 : 11,
       description: red
         ? 'Il clan gemello di Crociata Nera: qui si gioca la seconda CWL e c’è un posto per tutti.'
@@ -252,20 +252,20 @@ export class MockCocApiService extends CocApiService {
     return this.respond(this.warsOf(clanTag).find((w) => w.id === id) ?? null);
   }
 
-  private crusadeWarList?: War[];
+  private allianceWarList?: War[];
   private historyList?: HistoryWar[];
 
-  /** The wars of every clan of the Crusade, most recent first (the Statistics page). */
-  private get crusadeWars(): War[] {
-    this.crusadeWarList ??= [this.config.clanTag, ...SISTER_CLANS.map((c) => c.tag)]
+  /** The wars of every clan of the alliance, most recent first (the Statistics page). */
+  private get allianceWars(): War[] {
+    this.allianceWarList ??= [this.config.clanTag, ...ALLIED_CLANS.map((c) => c.tag)]
       .flatMap((tag) => this.warsOf(tag))
       .sort((a, b) => b.endTime.localeCompare(a.endTime));
-    return this.crusadeWarList;
+    return this.allianceWarList;
   }
 
   /** Like the backend: only ended wars with details enter the monthly history. */
   private get history(): HistoryWar[] {
-    this.historyList ??= this.crusadeWars
+    this.historyList ??= this.allianceWars
       .map(toHistoryWar)
       .filter((w): w is HistoryWar => w !== null);
     return this.historyList;
@@ -282,7 +282,7 @@ export class MockCocApiService extends CocApiService {
   }
 
   private get updatedAt(): string {
-    return this.crusadeWars.find((w) => w.state === 'ended')?.endTime ?? new Date().toISOString();
+    return this.allianceWars.find((w) => w.state === 'ended')?.endTime ?? new Date().toISOString();
   }
 
   getHistoryMonths(): Observable<MonthSummary[]> {
@@ -400,15 +400,15 @@ export class MockCocApiService extends CocApiService {
     // Demo data: one member in five in Crociata Rossa, one in seven in Crociata d'Oro.
     const clanOf = (index: number) =>
       index % 5 === 4
-        ? SISTER_CLANS[0].tag
+        ? ALLIED_CLANS[0].tag
         : index % 7 === 6
-          ? SISTER_CLANS[1].tag
+          ? ALLIED_CLANS[1].tag
           : this.config.clanTag;
     const rows: MemberStatsRow[] = this.data.clan.members.map((member, index) => {
       const { history: _history, ...stats } = computePlayerStats(member, wars);
       return { ...stats, clanTag: clanOf(index), league: stats.league ?? null };
     });
-    const clans = crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName });
+    const clans = allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const leagues = new Map<number, string>();
     for (const m of rows) if (m.league) leagues.set(m.league.id, m.league.name);
     const list = [...leagues].sort((a, b) => b[0] - a[0]).map(([id, name]) => ({ id, name }));
@@ -435,7 +435,7 @@ export class MockCocApiService extends CocApiService {
     return this.respond(
       applyTableQuery(
         rows,
-        playerWarsFilters(crusadeClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
+        playerWarsFilters(allianceClanNames({ tag: this.config.clanTag, name: this.config.clanName })),
         query,
         {
           sortKey: (p, column) =>
@@ -455,7 +455,7 @@ export class MockCocApiService extends CocApiService {
     query: TableQuery,
   ): Observable<TablePage<RankingRow>> {
     const members = new Set(
-      [this.config.clanTag, ...SISTER_CLANS.map((c) => c.tag)].flatMap((tag) =>
+      [this.config.clanTag, ...ALLIED_CLANS.map((c) => c.tag)].flatMap((tag) =>
         this.clanData(tag).dataset.clan.members.map((m) => m.tag),
       ),
     );

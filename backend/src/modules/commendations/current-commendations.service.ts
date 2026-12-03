@@ -1,5 +1,5 @@
 import { cocDate } from '@/lib/coc/coc-date';
-import { crusadeClanTags, periodSuffix } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, periodSuffix } from '@/lib/coc/alliance-clans';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { ongoingSeason } from '@/modules/donations/donation.service';
 import { latestLegendSeason } from '@/modules/legends/legend-season.service';
@@ -24,7 +24,7 @@ export interface CurrentPlayerCommendations {
 }
 
 /**
- * The commendations held now by the players of the clans of the Crusade (`GET /commendations/current`),
+ * The commendations held now by the players of the clans of the alliance (`GET /commendations/current`),
  * with the period of each kind. Read from the saved awards (frozen when each period closed), so the
  * players of Crociata Rossa and d'Oro get theirs as the ones of Crociata Nera.
  */
@@ -64,7 +64,7 @@ function cwlRange(wars: { war: unknown }[]): TimeRange | null {
 }
 
 /**
- * The commendations of the current periods of every clan of the Crusade: the last completed month,
+ * The commendations of the current periods of every clan of the alliance: the last completed month,
  * the one-off war medals of the wars ended in it and in the month in progress, the last ended Raid
  * Weekend and CWL season of each clan, the game season in progress and the last Legend League season.
  * The periods shown are the main clan's (the first clan having one when it has none).
@@ -80,7 +80,7 @@ export async function currentCommendations(now = new Date()): Promise<CurrentCom
   // Wars of the two months: they ended at most two months ago.
   const since = new Date(now.getTime() - 63 * 86_400_000);
 
-  for (const clanTag of crusadeClanTags()) {
+  for (const clanTag of allianceClanTags()) {
     const suffix = periodSuffix(clanTag);
     keys.push(`month:${month}${suffix}`);
 

@@ -76,7 +76,7 @@ async function warLog(clanTag: string): Promise<CocWarLogEntry[]> {
   }
 }
 
-/** Every ended war of a clan of the Crusade (the main one by default), most recent first. */
+/** Every ended war of a clan of the alliance (the main one by default), most recent first. */
 export async function warHistoryRows(now = new Date(), clanTag: string | undefined = env().CLAN_TAG): Promise<WarHistoryRow[]> {
   const [saved, log] = await Promise.all([
     WarModel.find({

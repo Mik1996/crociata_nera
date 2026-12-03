@@ -207,7 +207,7 @@ describe('war calls', () => {
     expect(response.headers.get('content-type')).toBe('image/jpeg');
   }, 30_000);
 
-  it('draw the Crusader of each clan, whose pictures reach the Docker image of the backend', async () => {
+  it('draw the mascot of each clan, whose pictures reach the Docker image of the backend', async () => {
     const dockerfile = readFileSync(path.join(process.cwd(), '..', 'deploy', 'backend.Dockerfile'), 'utf8');
     for (const [clanTag, clanName, file] of [
       [MAIN, 'Crociata Nera', 'crusader-stand-1024.webp'],
@@ -219,7 +219,7 @@ describe('war calls', () => {
         { kind: 'warCall', clanTag, clanName, startsAt: STARTS_AT, warType: 'regular', opponent: 'Les Invincibles', message: null },
         'it-IT',
       );
-      // The Crusader is drawn (a picture besides the crest) and the clan faces the opponent.
+      // The mascot is drawn (a picture besides the crest) and the clan faces the opponent.
       expect(svg!.match(/<image /g)).toHaveLength(2);
     }
   }, 30_000);

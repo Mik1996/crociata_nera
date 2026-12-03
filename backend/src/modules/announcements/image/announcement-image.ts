@@ -29,7 +29,7 @@ const RIGHT = W - 96;
 const CONTENT_TOP = 450;
 const CONTENT_BOTTOM = 1210;
 
-/** Crest of each clan of the Crusade, in its colour. */
+/** Crest of each clan of the alliance, in its colour. */
 const CREST_OF: Readonly<Record<string, string>> = {
   '#2J8JVVCLC': 'images/clan-crest-black.webp',
   '#2JU8RPR2G': 'images/clan-crest-red.webp',
@@ -481,7 +481,7 @@ const CLAN_LEVEL_RAYS = 20;
 
 /**
  * The badge of the clan in a halo of gold rays and glow (as the welcome page shows it), the level under
- * it. The crest of the Crusade when the badge cannot be read.
+ * it. The crest of the alliance when the badge cannot be read.
  */
 async function clanLevelBody(text: SvgText, t: AnnouncementTexts, data: ClanLevelData): Promise<string> {
   const cx = W / 2;
@@ -534,8 +534,8 @@ function podium(text: SvgText, t: AnnouncementTexts, top: number, rows: { name: 
     .join('');
 }
 
-/** The Crusader of each clan of the Crusade (its armour gives the colour of the banner). */
-const CRUSADER_OF: Readonly<Record<string, { file: string; banner: keyof typeof WAR_CALL_BANNERS }>> = {
+/** The mascot of each clan of the alliance (its armour gives the colour of the banner). */
+const MASCOT_OF: Readonly<Record<string, { file: string; banner: keyof typeof WAR_CALL_BANNERS }>> = {
   '#2J8JVVCLC': { file: 'images/crusader/crusader-stand-1024.webp', banner: 'black' },
   '#2JU8RPR2G': { file: 'images/crusader/crusader-red-stand-1024.webp', banner: 'red' },
   '#2RRYUGQYJ': { file: 'images/crusader/crusader-gold-stand-1024.webp', banner: 'gold' },
@@ -574,23 +574,23 @@ function embers(count: number, seed: number, top: number): string {
 }
 
 /**
- * A war call: the Crusader of the clan, full length on the left in an ember glow; the call on top
- * ("Annuncio di guerra"); on the right a banner in the colour of the Crusader hung from a rod, with the
+ * A war call: the mascot of the clan, full length on the left in an ember glow; the call on top
+ * ("Annuncio di guerra"); on the right a banner in the colour of the mascot hung from a rod, with the
  * crest, the day and the time of Italy; the clan against the opponent at the foot when one is
  * written. The words of the administrator stay in the caption (long texts read badly in a picture).
  */
 async function warCallPage(text: SvgText, t: AnnouncementTexts, data: WarCallData): Promise<string> {
   const w = t.image.warCall;
-  const crusader = CRUSADER_OF[data.clanTag] ?? CRUSADER_OF['#2J8JVVCLC']!;
-  const banner = WAR_CALL_BANNERS[crusader.banner];
+  const mascot = MASCOT_OF[data.clanTag] ?? MASCOT_OF['#2J8JVVCLC']!;
+  const banner = WAR_CALL_BANNERS[mascot.banner];
   const look: FrameLook = { ...IRON_LOOK, vignette: banner.vignette, vignetteOpacity: 0.7, emberOpacity: 0.45 };
   const [figure, crest] = await Promise.all([
-    tallPicture(crusader.file, 1080),
+    tallPicture(mascot.file, 1080),
     picture(CREST_OF[data.clanTag] ?? DEFAULT_CREST, 220),
   ]);
   const { weekday, day, month } = t.dayParts(data.startsAt);
 
-  // The Crusader, standing on the line above the footer.
+  // The mascot, standing on the line above the footer.
   const figureHeight = 950;
   const figureWidth = figure ? (figure.width / figure.height) * figureHeight : 0;
   const figureX = 40;
@@ -627,7 +627,7 @@ ${text.draw(month.toUpperCase(), { font: 'title', size: 40, x: cx, y: by + 440, 
 ${text.draw(t.time(data.startsAt), { font: 'display', size: 110, x: cx, y: by + 568, fill: banner.value, anchor: 'middle', maxWidth: bw - 110, minSize: 54 })}
 ${text.draw(w.timeZone, { font: 'regular', size: 26, x: cx, y: by + 630, fill: banner.muted, anchor: 'middle', maxWidth: bw - 60, minSize: 18 })}`;
 
-  // The clan against the opponent, over the feet of the Crusader.
+  // The clan against the opponent, over the feet of the mascot.
   const versus = data.opponent
     ? `<rect x="64" y="1070" width="${W - 128}" height="150" rx="16" fill="${T.plate}" fill-opacity="0.88" stroke="${T.gold}" stroke-width="3"/>
 ${text.draw(data.clanName.toUpperCase(), { font: 'title', size: 40, x: 300, y: 1160, fill: T.goldText, anchor: 'middle', maxWidth: 330, minSize: 22 })}

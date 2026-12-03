@@ -40,7 +40,7 @@ ranking comparator, the stats window. Grep the constant name in both `backend/sr
 3. Update both twins, the README definition, the i18n texts explaining the rule (commendation dialog,
    selection page legend), and the OpenAPI model if a field changes.
 4. Tests: boundary values of each threshold (just below / at / above; `STRICTLY_ABOVE` kinds), minimums
-   (`MIN_WARS`, `PERFECT_MIN_ATTACKS`, `CWL_MIN_ATTACKS`), ties in the ranking, sister-clan period keys
+   (`MIN_WARS`, `PERFECT_MIN_ATTACKS`, `CWL_MIN_ATTACKS`), ties in the ranking, allied-clan period keys
    (`@<tag>`), Europe/Rome month boundaries.
 
 ## Adding a commendation kind (checklist)

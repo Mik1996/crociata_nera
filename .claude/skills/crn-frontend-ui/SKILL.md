@@ -35,7 +35,7 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 | Buttons | Material buttons + `crnButton` (`primary`, `danger`) |
 | Tabs | `mat-tab-group[crnSwipeTabs]` |
 | Game visuals | `<crn-town-hall-icon>`, `<crn-unit-tile>`, `<crn-level-badge>`, `<crn-xp-badge>`, `<crn-commendation-medal>` (`shared/game/`) |
-| Avatar, mascot | `<crn-avatar>`, `<crn-crusader>` |
+| Avatar, mascot | `<crn-avatar>`, `<crn-mascot>` |
 | Icons | `<crn-icon name>` (new name: `scripts/generate-icons.mjs` + `npm run icons`) |
 | Charts | `shared/charts/chart-canvas.ts`, colours from `chart-theme.ts` |
 | PDF of a table | `TablePdf` + `<crn-pdf-button>` |

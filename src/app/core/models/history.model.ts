@@ -1,5 +1,5 @@
 /**
- * Monthly war history of the clans of the Crusade, produced by the backend
+ * Monthly war history of the clans of the alliance, produced by the backend
  * (`backend/src/modules/wars/history.service.ts`).
  * The JSON format matches these interfaces: no mapper needed.
  */
@@ -32,7 +32,7 @@ export interface HistoryWarPlayer {
 /** Summary of a war recorded in the history. */
 export interface HistoryWar {
   id: string;
-  /** The clan of the Crusade that played the war. */
+  /** The clan of the alliance that played the war. */
   clanTag: string;
   endTime: string;
   opponent: string;
@@ -53,7 +53,7 @@ export interface HistoryPlayerStats {
   name: string;
   townHall: number;
   lastWar: string;
-  /** The clan of the Crusade of the player's most recent war of the period. */
+  /** The clan of the alliance of the player's most recent war of the period. */
   clanTag: string;
   wars: number;
   attacksAvailable: number;

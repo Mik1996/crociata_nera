@@ -6,14 +6,14 @@ import { GET as getPlayer } from '@/app/api/v1/players/[tag]/route';
 import { signAccessToken } from '@/lib/auth/tokens';
 import { UserRole } from '@/lib/auth/user-role';
 import {
-  crusadeMemberTags,
+  allianceMemberTags,
   resetClanAccessCache,
   ROSTER_TTL_MS,
 } from '@/modules/access/clan-access.service';
 import { ClanRosterModel } from '@/modules/access/clan-roster.model';
 import { UserModel } from '@/modules/auth/user.model';
 import { mockCocApi } from './coc-mock';
-import { call, seedCrusadeRosters } from './helpers';
+import { call, seedAllianceRosters } from './helpers';
 
 const NERA = '/clans/%232J8JVVCLC';
 const ROSSA = '/clans/%232JU8RPR2G';
@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe('access to the clans data', () => {
-  it('is for members of a clan of the Crusade (verified account) and administrators only', async () => {
+  it('is for members of a clan of the alliance (verified account) and administrators only', async () => {
     mockCocApi({ [NERA]: clan('#NERA1'), [ROSSA]: clan('#ROSSA1'), [ORO]: clan('#ORO1') });
     const outsider = await register('outsider', ['#ELSEWHERE']);
     const noAccount = await register('noaccount');
@@ -69,7 +69,7 @@ describe('access to the clans data', () => {
   });
 
   it('tells the frontend whether the user has full access', async () => {
-    await seedCrusadeRosters(['#NERA1']);
+    await seedAllianceRosters(['#NERA1']);
     expect(
       (await call(me, { token: await register('outsider', ['#ELSEWHERE']) })).body.result
         .clanAccess,
@@ -97,11 +97,11 @@ describe('access to the clans data', () => {
   });
 });
 
-describe('member lists of the clans of the Crusade', () => {
+describe('member lists of the clans of the alliance', () => {
   it('are read once from the API, saved, and served from memory', async () => {
     const coc = mockCocApi({ [NERA]: clan('#a1'), [ROSSA]: clan('#B2'), [ORO]: clan() });
-    expect(await crusadeMemberTags()).toEqual(new Set(['#A1', '#B2']));
-    await crusadeMemberTags();
+    expect(await allianceMemberTags()).toEqual(new Set(['#A1', '#B2']));
+    await allianceMemberTags();
     expect(coc).toHaveBeenCalledTimes(3);
     expect(await ClanRosterModel.findOne({ clanTag: '#2J8JVVCLC' }).lean()).toMatchObject({
       memberTags: ['#A1'],
@@ -109,7 +109,7 @@ describe('member lists of the clans of the Crusade', () => {
 
     // After a restart (empty memory) a fresh saved list needs no API call.
     resetClanAccessCache();
-    await crusadeMemberTags();
+    await allianceMemberTags();
     expect(coc).toHaveBeenCalledTimes(3);
   });
 
@@ -125,7 +125,7 @@ describe('member lists of the clans of the Crusade', () => {
       [ROSSA]: clan('#R1'),
       [ORO]: clan(),
     });
-    expect(await crusadeMemberTags()).toEqual(new Set(['#OLD1', '#R1']));
+    expect(await allianceMemberTags()).toEqual(new Set(['#OLD1', '#R1']));
 
     // An outage of the API does not lock the members out.
     expect((await call(listWars, { token: await register('veteran', ['#OLD1']) })).status).toBe(

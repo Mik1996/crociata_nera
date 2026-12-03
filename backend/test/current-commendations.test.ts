@@ -27,7 +27,7 @@ const award = (periodKey: string, playerTag: string, type: string, tier: string 
 });
 
 describe('GET /commendations/current', () => {
-  it('gives the commendations of the current periods of every clan of the Crusade', async () => {
+  it('gives the commendations of the current periods of every clan of the alliance', async () => {
     // A war of Crociata Rossa ended this month, one of Crociata Nera last month.
     await upsertWarSnapshot(cocWarSchema.parse(cocWar({ state: 'warEnded', preparationStartTime: '20261110T100000.000Z', startTime: '20261111T100000.000Z', endTime: '20261112T100000.000Z', clan: { ...cocWar().clan, tag: ROSSA } })));
     await upsertWarSnapshot(cocWarSchema.parse(cocWar({ state: 'warEnded', preparationStartTime: '20261020T100000.000Z', startTime: '20261021T100000.000Z', endTime: '20261022T100000.000Z' })));

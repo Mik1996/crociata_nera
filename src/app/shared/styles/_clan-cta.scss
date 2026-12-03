@@ -1,10 +1,10 @@
-// Call-to-action buttons of the clans of the Crusade, each in its clan's colours: black iron with a
+// Call-to-action buttons of the clans of the alliance, each in its clan's colours: black iron with a
 // gold edge (Crociata Nera), red lacquer with a gold edge (Crociata Rossa), polished gold (Crociata
 // d'Oro). Components set the size and layout; `--pulse` adds a slow halo to draw the eye.
 
 @use 'color-palette' as palette;
 
-.cn-crusade-cta {
+.cn-clan-cta {
   --cta-bg: var(--cn-clan-black-iron);
   --cta-border: var(--cn-crest-rim);
   --cta-depth: var(--cn-clan-black-depth);
@@ -26,7 +26,7 @@
   }
 }
 
-.cn-crusade-cta--red {
+.cn-clan-cta--red {
   --cta-bg: var(--cn-clan-red-lacquer);
   --cta-border: var(--cn-clan-red-edge);
   --cta-depth: var(--cn-clan-red-depth);
@@ -35,7 +35,7 @@
   --cta-pulse: var(--cn-clan-red-pulse);
 }
 
-.cn-crusade-cta--gold {
+.cn-clan-cta--gold {
   --cta-bg: var(--cn-clan-gold-fill);
   --cta-border: var(--cn-clan-gold-border);
   --cta-depth: var(--cn-clan-gold-depth);
@@ -44,11 +44,11 @@
   --cta-pulse: var(--cn-clan-gold-glow);
 }
 
-.cn-crusade-cta--pulse {
-  animation: crusade-cta-pulse 2.4s ease-out infinite;
+.cn-clan-cta--pulse {
+  animation: clan-cta-pulse 2.4s ease-out infinite;
 }
 
-@keyframes crusade-cta-pulse {
+@keyframes clan-cta-pulse {
   0% {
     box-shadow:
       var(--cta-shadow),
@@ -63,7 +63,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cn-crusade-cta--pulse {
+  .cn-clan-cta--pulse {
     animation: none;
   }
 }

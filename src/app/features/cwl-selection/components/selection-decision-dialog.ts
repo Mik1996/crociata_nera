@@ -17,7 +17,7 @@ import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm
 import { Icon } from '../../../shared/components/icon/icon';
 import { Legend } from '../../../shared/components/legend/legend';
 import { LegendItem } from '../../../shared/components/legend-item/legend-item';
-import { crusadeClanNames } from '../../../shared/components/table/clan-tables';
+import { allianceClanNames } from '../../../shared/components/table/clan-tables';
 import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 
 export interface SelectionDecisionData {
@@ -101,7 +101,7 @@ export class SelectionDecisionDialog {
   /** Starters the line-up must have (the size picked with the switch of the page). */
   protected readonly requiredStarters = this.data.starters ?? 15;
 
-  private readonly clanNames = crusadeClanNames({
+  private readonly clanNames = allianceClanNames({
     tag: this.config.clanTag,
     name: this.config.clanName,
   });

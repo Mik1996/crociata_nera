@@ -1,6 +1,6 @@
-// The Crusaders: banners of names marching across a night field, one tone per clan. Each banner
+// The members: banners of names marching across a night field, one tone per clan. Each banner
 // marches on its own (CSS animation, while the act is near) and the scroll pushes it further, the
-// nearer banners more; then the banners fall back and the count of the Crusaders rises.
+// nearer banners more; then the banners fall back and the count of the members rises.
 
 @use 'color-palette' as palette;
 @use 'variables' as *;
@@ -136,7 +136,7 @@
   color: var(--name);
   text-shadow: 0 0.125rem 0 palette.alpha(var(--cn-shadow), 70%);
 
-  // A cross of the Crusade between the names.
+  // A cross of the alliance between the names.
   &::after {
     content: '✠';
     display: inline-block;
@@ -156,20 +156,20 @@
 }
 
 // One tone per clan.
-[data-order='black'] {
+[data-look='black'] {
   --name: var(--cn-welcome-text-muted);
   // White in the fire: gold is the tone of Crociata d'Oro.
   --chief: var(--cn-welcome-text);
   --chief-glow: #{palette.alpha(var(--cn-clan-black-ember), 80%)};
 }
 
-[data-order='red'] {
+[data-look='red'] {
   --name: var(--cn-clan-red-flame-1);
   --chief: var(--cn-clan-red-ember-core);
   --chief-glow: #{palette.alpha(var(--cn-clan-red-glow), 60%)};
 }
 
-[data-order='gold'] {
+[data-look='gold'] {
   --name: var(--cn-clan-gold-leaf);
   --chief: var(--cn-clan-gold-flame-1);
   --chief-glow: #{palette.alpha(var(--cn-clan-gold-glow), 60%)};
@@ -209,7 +209,7 @@
   color: var(--cn-gold-light);
   text-shadow:
     0 0.25rem 0 var(--cn-shadow),
-    0 0 1.5rem palette.alpha(var(--cn-crusader-glow), 55%);
+    0 0 1.5rem palette.alpha(var(--cn-mascot-glow), 55%);
 }
 
 .legion__unit {

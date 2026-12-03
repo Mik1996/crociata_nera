@@ -18,17 +18,17 @@ import { warResult } from '../../../core/utils/war-stats';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Meter } from '../../../shared/components/meter/meter';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
-import { Crusader } from '../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../shared/components/mascot/mascot';
 import { warStateKey } from '../../../shared/labels';
 
 /**
  * Battle scoreboard: our clan versus the opponent. Each side has a bar of the stars earned out of
  * the stars at stake (three per base). `scenic` is the scoreboard of a scenic page header: the
- * sides hang as banners over the scene, the Crusader stands in the middle behind the score.
+ * sides hang as banners over the scene, the mascot stands in the middle behind the score.
  */
 @Component({
   selector: 'crn-war-summary',
-  imports: [LocalNumberPipe, LocalDatePipe, TranslatePipe, Icon, ResultBadge, Crusader, Meter],
+  imports: [LocalNumberPipe, LocalDatePipe, TranslatePipe, Icon, ResultBadge, Mascot, Meter],
   host: { '[class.summary--scenic]': 'scenic()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './war-summary.html',

@@ -51,9 +51,9 @@ function buildPools(data) {
     leader: tags([...nera, ...rossa].filter((m) => m.role === 'coLeader')),
     // The leader of Crociata Nera (one account): also decides the CWL line-up (close, exclude).
     chief: tags(nera.filter((m) => m.role === 'leader')),
-    // Members of the sister clans: full access too.
-    sister: tags([...rossa, ...oro].filter((m) => m.role === 'member')),
-    // Real game accounts outside the Crusade: no access to the clans' pages.
+    // Members of the allied clans: full access too.
+    allied: tags([...rossa, ...oro].filter((m) => m.role === 'member')),
+    // Real game accounts outside the alliance: no access to the clans' pages.
     outside: [...data.players.keys()].filter((tag) => tag.startsWith('#OUTSIDE')),
     // Addresses of ADMIN_EMAILS for tests that need an administrator of their own; given back by the
     // test's clean-up once it has deleted that administrator.

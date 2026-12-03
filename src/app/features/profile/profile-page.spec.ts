@@ -143,7 +143,7 @@ describe('ProfilePage', () => {
     );
   });
 
-  it('finds linked accounts in the sister clans too, and says when they are in none', async () => {
+  it('finds linked accounts in the allied clans too, and says when they are in none', async () => {
     const players = [
       { tag: '#RED123', verified: true },
       { tag: '#NONE99', verified: true },

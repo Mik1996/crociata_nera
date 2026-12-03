@@ -19,7 +19,7 @@ application and in the suite itself.
   httpOnly, SameSite=Strict, path `/api/v1/auth`, Secure in production) with reuse detection. Email
   confirmation and password reset by emailed one-time links. First administrators via
   `ADMIN_EMAILS` once the address is confirmed.
-- **Access levels** — anonymous · signed-in · member of a clan of the Crusade (verified game account
+- **Access levels** — anonymous · signed-in · member of a clan of the alliance (verified game account
   in Nera, Rossa or d'Oro) · leader/co-leader · leader of Crociata Nera · administrator.
 - **Data** — MongoDB (Atlas `Prod` / `dev`). Game data synced by a scheduler from the Clash of Clans
   API (wars, CWL, raids, members, records, commendations, legends, announcement drafts).
@@ -104,9 +104,9 @@ experience 5, bases 4. 11 of them also run on Firefox and WebKit (`@cross`), 1 o
 | Email confirmation | ✔ link from the email, single use | ✔ forged token, old link after "send again", already confirmed | — | ✔ `emailVerified` | `auth/account-recovery` |
 | Password reset | ✔ email link → new password, every device signed out | ✔ single use, same answer for unknown addresses and no email sent | — | ✔ old password refused, new accepted | `auth/account-recovery` |
 | Password change | ✔ this device kept, others signed out | ✔ wrong current password; another device coming back does not sign this one out (BUG-01, fixed) | — | ✔ live sessions counted | `auth/account-recovery` |
-| Game accounts | ✔ link with token from the profile opens the clans' pages at once; unlink closes them | ✔ wrong token, unknown tag, invalid tag, game API unavailable, account outside the Crusade, account verified by another user | ✔ nobody unlinks someone else's account | ✔ | `account/linked-accounts` |
-| Authorization (API) | ✔ every operation, for each allowed caller: exact answer of a probe that changes nothing | ✔ all 80 operations × 7 callers (anonymous, outsider, member, sister clan member, leader, leader of Crociata Nera, administrator): exact 401/403 with the level's message key and no data | ✔ against `access-spec.ts`; the API's operations and documented levels must equal it | — | `security/authorization-matrix` |
-| Authorization (pages) | ✔ each level reaches its pages | ✔ redirects of signed-out users (with `returnUrl`), outsiders, members, leaders | ✔ sister clans | — | `security/route-guards` |
+| Game accounts | ✔ link with token from the profile opens the clans' pages at once; unlink closes them | ✔ wrong token, unknown tag, invalid tag, game API unavailable, account outside the alliance, account verified by another user | ✔ nobody unlinks someone else's account | ✔ | `account/linked-accounts` |
+| Authorization (API) | ✔ every operation, for each allowed caller: exact answer of a probe that changes nothing | ✔ all 80 operations × 7 callers (anonymous, outsider, member, allied clan member, leader, leader of Crociata Nera, administrator): exact 401/403 with the level's message key and no data | ✔ against `access-spec.ts`; the API's operations and documented levels must equal it | — | `security/authorization-matrix` |
+| Authorization (pages) | ✔ each level reaches its pages | ✔ redirects of signed-out users (with `returnUrl`), outsiders, members, leaders | ✔ allied clans | — | `security/route-guards` |
 | Tokens | ✔ | ✔ other secret, `alg: none`, tampered payload, wrong audience, malformed | ✔ demoted admin loses access with a live token; deleted user locked out | ✔ | `security/api-hardening` |
 | CSRF / CORS | ✔ | ✔ foreign `Origin` refused on cookie routes (session untouched); preflight only for the site | — | ✔ | `security/api-hardening` |
 | Rate limits | ✔ another address unaffected | ✔ 11th sign-in → 429 + `Retry-After` even with the right password; reset requests | — | — | `security/api-hardening` |

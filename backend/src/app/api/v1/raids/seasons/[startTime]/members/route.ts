@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { apiHandler } from '@/lib/http/api-handler';
 import { ApiName } from '@/lib/http/api-name';
 import { preflight } from '@/lib/http/cors';
-import { requestedClan } from '@/lib/coc/crusade-clans';
+import { requestedClan } from '@/lib/coc/alliance-clans';
 import { parseTableQuery } from '@/lib/table/table-query';
 import { validate } from '@/lib/validation/parse';
 import { listRaidMembers, RAID_MEMBERS_TABLE } from '@/modules/raids/raid-members.table';

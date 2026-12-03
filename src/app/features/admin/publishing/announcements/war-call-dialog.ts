@@ -19,7 +19,7 @@ import {
 } from '../../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../../core/backend/backend-errors';
 import { APP_CONFIG } from '../../../../core/config/app-config';
-import { SISTER_CLANS } from '../../../../core/config/sister-clans';
+import { ALLIED_CLANS } from '../../../../core/config/alliance-clans';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { Alert } from '../../../../shared/components/alert/alert';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
@@ -125,7 +125,7 @@ export class WarCallDialog {
   protected readonly timeZone = deviceTimeZone();
   protected readonly clans = [
     { tag: inject(APP_CONFIG).clanTag, name: 'Crociata Nera' },
-    ...SISTER_CLANS.map(({ tag, name }) => ({ tag, name })),
+    ...ALLIED_CLANS.map(({ tag, name }) => ({ tag, name })),
   ];
   protected readonly warTypes: readonly WarCallType[] = ['regular', 'friendly'];
   protected readonly messageLimit = WAR_CALL_MESSAGE_LIMIT;

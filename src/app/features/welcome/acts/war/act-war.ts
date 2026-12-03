@@ -6,7 +6,7 @@ import { Clan } from '../../../../core/models';
 import { Altar3d } from '../../../../shared/altar-3d/altar-3d';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { ScrollyCounter } from '../../../../shared/scrolly/scrolly-counter';
-import { Crusader } from '../../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { ActHeading } from '../act-heading/act-heading';
 
 /** Picture of the altar when the clan has no Clan War League trophy. */
@@ -14,12 +14,12 @@ const NO_LEAGUE_IMAGE = 'game/misc/clan-war.webp';
 
 /**
  * Act III, war: the Clan War League trophy floats on a 3D altar while the camera circles it, the
- * war record fills its bar and the Crusader raises his fist. The 3D scene (Three.js) is loaded
+ * war record fills its bar and the mascot raises his fist. The 3D scene (Three.js) is loaded
  * when the act gets close; until then, and without WebGL, the trophy picture is shown.
  */
 @Component({
   selector: 'crn-act-war',
-  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Crusader, ScrollyCounter, Altar3d],
+  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Mascot, ScrollyCounter, Altar3d],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [{ directive: ScrollyAct, inputs: ['actId', 'actLabel', 'actLength'] }],
   templateUrl: './act-war.html',

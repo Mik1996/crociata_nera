@@ -85,7 +85,7 @@ describe('App', () => {
       'Unisciti a noi',
     ]);
     // The pages are grouped under headings: the battles first, then the clan, the arsenal and the
-    // public pages of the Crusade.
+    // public pages of the alliance.
     expect(
       Array.from(nav!.querySelectorAll('.nav-group')).map((h) => h.textContent?.trim()),
     ).toEqual(['Battaglia', 'Il Clan', 'Arsenale', 'La Crociata']);

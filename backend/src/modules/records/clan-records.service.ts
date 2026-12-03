@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
-import { crusadeClanTags, primaryClanTag } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { CocApiError, fetchCapitalRankings, fetchClan, fetchClanRankings } from '@/lib/coc/coc-client';
 import { WarModel } from '@/modules/wars/war.model';
 import { ClanRecordsModel } from './clan-records.model';
@@ -16,7 +16,7 @@ export const INITIAL_CLAN_RECORDS = {
 } as const;
 
 /**
- * Starting point of the other clans of the Crusade, whose past records are unknown: the first read
+ * Starting point of the other clans of the alliance, whose past records are unknown: the first read
  * of the clan sets every record (a ranking position of 0 means "never ranked"), and perfect wars are
  * counted from then on.
  */
@@ -103,10 +103,10 @@ export async function syncClanRecords(now = new Date()): Promise<RecordSyncRepor
   return syncRecordsOf(clanTag, now);
 }
 
-/** The same for the other clans of the Crusade, one report each. */
+/** The same for the other clans of the alliance, one report each. */
 export async function syncOtherClanRecords(now = new Date()): Promise<(RecordSyncReport & { clanTag: string })[]> {
   const reports: (RecordSyncReport & { clanTag: string })[] = [];
-  for (const clanTag of crusadeClanTags().filter((tag) => tag !== primaryClanTag())) {
+  for (const clanTag of allianceClanTags().filter((tag) => tag !== primaryClanTag())) {
     reports.push({ clanTag, ...(await syncRecordsOf(clanTag, now)) });
   }
   return reports;

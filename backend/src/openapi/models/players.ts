@@ -32,7 +32,7 @@ export const PlayerRecord = model(
       })
       .nullable()
       .describe('League tier; `null` when unknown.'),
-    inClan: z.boolean().describe('`false` once the player has left the clans of the Crusade.'),
+    inClan: z.boolean().describe('`false` once the player has left the clans of the alliance.'),
     lastSeenAt: nullableDateTime('Last time the player was seen in the clan member list.'),
     commendations: z.array(EarnedCommendation).describe('Commendations earned.'),
   }),
@@ -73,7 +73,7 @@ const timeRange = (description: string) =>
 
 export const CurrentCommendations = model(
   'CurrentCommendations',
-  "The commendations held now by the players of the clans of the Crusade (Crociata Nera, Rossa and d'Oro), read from the awards saved when each period closed, with the period of each kind (the main clan's).",
+  "The commendations held now by the players of the clans of the alliance (Crociata Nera, Rossa and d'Oro), read from the awards saved when each period closed, with the period of each kind (the main clan's).",
   z.strictObject({
     month: month('Last completed month (Italian time zone): the month commendations and, with the month in progress, the one-off war medals.'),
     raidWeekend: timeRange('Last ended Raid Weekend with its members (`capitalRaider`); `null` before the first.'),

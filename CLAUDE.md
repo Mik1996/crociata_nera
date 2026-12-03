@@ -226,10 +226,10 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   is unreachable (guards wait), then retries in the background.
 - Scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`) syncs wars, CWL, raids and
   commendations. Commendations are awarded once per closed period and frozen.
-- Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the Crusade: `<crn-clan-switch>`
+- Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the alliance: `<crn-clan-switch>`
   writes `?clan=black|red|gold` in the address; without it the user's own clan (`PreferredClan`: first of Nera, Rossa,
   d'Oro with a verified account, from `/auth/me/memberships`; Nera for the others; the pages wait for it,
-  `injectShownClan`), so links to a given clan always carry it (`crusadeClanQuery`, backend `clanPageParam`); the war
+  `injectShownClan`), so links to a given clan always carry it (`allianceClanQuery`, backend `clanPageParam`); the war
   detail without it is Nera's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
   OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover all three clans; the CWL selection is Nera's only.
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
@@ -256,7 +256,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   a rebound one gets them moved in. A `locked` chat cannot change town hall or purpose or be removed. The
   `announcements` chat (`purpose`, one only) never gets a town hall nor bases. Direction is
   always site → Telegram. Announcements (`backend/src/modules/announcements/`): after every sync the
-  scheduler prepares drafts for each clan of the Crusade (closed month with its Raid Weekends, CWL
+  scheduler prepares drafts for each clan of the alliance (closed month with its Raid Weekends, CWL
   season, donation season, beaten record; perfect wars every 25, main clan only; a member's league
   never reached before, Electro 31 to Legend I, Legend I at every arrival, one draft per player,
   `PlayerLeagueBests`; large badges in `public/game/league-tiers/large/`; a member ending a Legend League

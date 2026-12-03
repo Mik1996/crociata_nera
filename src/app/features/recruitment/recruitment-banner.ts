@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CLAN_CRESTS } from '../../core/api/clan-badge';
-import { LoadedSisterClan } from '../../core/api/sister-clans';
-import { CrusadeOrder } from '../../core/config/sister-clans';
+import { LoadedAlliedClan } from '../../core/api/allied-clans';
+import { ClanLook } from '../../core/config/alliance-clans';
 import { clanProfileLink } from '../../core/game/clan-link';
 import { townHallImage } from '../../core/game/units';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -15,7 +15,7 @@ const MAX_MEMBERS = 50;
 /** One clan that recruits: open spots, requirements and the in-game link. */
 interface Enlistment {
   clan: Clan;
-  order: CrusadeOrder;
+  look: ClanLook;
   openSlots: number;
   townHallImage?: string;
   joinUrl: string;
@@ -24,7 +24,7 @@ interface Enlistment {
 let nextId = 0;
 
 /**
- * Recruitment pitch and one card per clan of the Crusade (Crociata Nera first, then the sister
+ * Recruitment pitch and one card per clan of the alliance (Crociata Nera first, then the allied
  * clans): open spots, requirements and the official in-game link that opens the clan profile.
  * Used on the welcome page and on the "Join us" page.
  */
@@ -38,8 +38,8 @@ let nextId = 0;
 export class RecruitmentBanner {
   /** Crociata Nera. */
   readonly clan = input.required<Clan>();
-  /** Sister clans, in display order (those that could not be read are missing). */
-  readonly sisters = input<readonly LoadedSisterClan[]>([]);
+  /** Allied clans, in display order (those that could not be read are missing). */
+  readonly alliedClans = input<readonly LoadedAlliedClan[]>([]);
 
   private readonly language = inject(LanguageService);
 
@@ -58,14 +58,14 @@ export class RecruitmentBanner {
 
   protected readonly enlistments = computed<Enlistment[]>(() => {
     const language = this.language.current();
-    const card = (clan: Clan, order: CrusadeOrder): Enlistment => ({
+    const card = (clan: Clan, look: ClanLook): Enlistment => ({
       clan,
-      order,
+      look,
       openSlots: Math.max(0, MAX_MEMBERS - clan.members.length),
       townHallImage: clan.requiredTownHall ? townHallImage(clan.requiredTownHall) : undefined,
       joinUrl: clanProfileLink(clan.tag, language),
     });
-    return [card(this.clan(), 'black'), ...this.sisters().map((s) => card(s.clan, s.sister.order))];
+    return [card(this.clan(), 'black'), ...this.alliedClans().map((s) => card(s.clan, s.allied.look))];
   });
 
   /** Recruitment is open while at least one of the clans has a free spot. */

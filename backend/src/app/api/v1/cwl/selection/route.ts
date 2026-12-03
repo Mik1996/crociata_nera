@@ -9,7 +9,7 @@ import { getCwlSelection } from '@/modules/cwl/cwl-selection.service';
 /**
  * `GET /api/v1/cwl/selection?season=YYYY-MM`: the selection of a season for the Clan War League
  * line-up (15 starters and 3 reserves), the open one by default: live ranking while open, frozen
- * once closed. Every member of the clans of the Crusade reads it; `permissions` tells the page what
+ * once closed. Every member of the clans of the alliance reads it; `permissions` tells the page what
  * the caller may do besides reading (decide: administrators and the leader of Crociata Nera; export:
  * administrators, leaders and co-leaders).
  */

@@ -1,4 +1,4 @@
-// Last act, the call: the three Crusaders under golden rays, then the banner to join.
+// Last act, the call: the three mascots under golden rays, then the banner to join.
 
 @use 'color-palette' as palette;
 @use 'variables' as *;
@@ -22,7 +22,7 @@
 }
 
 .call__intro {
-  // The rays and the Crusader appear while the act comes up.
+  // The rays and the mascot appear while the act comes up.
   --in: clamp(0, (var(--enter) - 0.1) * 1.8, 1);
   position: relative;
   display: flex;
@@ -50,7 +50,7 @@
     scale(calc(0.7 + var(--in) * 0.3));
 }
 
-// Gold, Black and Red Crusaders side by side (1200 × 1023 picture): they rise out of the fog.
+// Gold, Black and Red mascots side by side (1200 × 1023 picture): they rise out of the fog.
 .call__trio {
   position: relative;
   // Height-bound on wide screens, width-bound on phones.
@@ -88,7 +88,7 @@
   animation: call-breath 6s ease-in-out infinite;
 }
 
-// Dense fog while the Crusaders are hidden, a thin veil at their feet afterwards.
+// Dense fog while the mascots are hidden, a thin veil at their feet afterwards.
 .call__fog {
   position: absolute;
   inset: auto -10% -4%;
@@ -130,7 +130,7 @@
 
 .call__banner {
   width: 100%;
-  // The banner rises over the Crusader's feet.
+  // The banner rises over the mascot's feet.
   margin-top: calc(var(--scrolly-vh, 100svh) * -0.08);
   position: relative;
   z-index: 1;

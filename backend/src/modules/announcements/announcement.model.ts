@@ -6,7 +6,7 @@ import { HydratedDocument, InferSchemaType, model, models, Model, Schema } from 
  * player promoted to a league never reached before (Electro League 31 and up), or a player who ended
  * a Legend League season in Legend League I (among the first 10,000 of the world), the result of a
  * war, a Raid Weekend, the Clan War League line-up of a season (when its selection is closed), a clan
- * of the Crusade reaching a new level (`clanLevel`), or a call to a war written by an administrator (`warCall`: clan, day and time, words of their own).
+ * of the alliance reaching a new level (`clanLevel`), or a call to a war written by an administrator (`warCall`: clan, day and time, words of their own).
  */
 export const AnnouncementKind = {
   MONTH: 'month',
@@ -183,7 +183,7 @@ export const AnnouncementBaselineModel: Model<AnnouncementBaseline> =
 
 /**
  * Highest home village league (`leagueTier`, the id grows with the league) each player was seen in
- * while in a clan of the Crusade: a promotion is announced only when it beats this (Legend League I,
+ * while in a clan of the alliance: a promotion is announced only when it beats this (Legend League I,
  * the top, at every arrival: `lastLeagueId`). The first time a player is seen, the current league is
  * the starting point (not news).
  */

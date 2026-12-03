@@ -10,7 +10,7 @@
 //   new mixin with the same token names (see `src/app/core/theme/themes.ts`). The shapes and fonts
 //   of a theme (not colours) are next to its mixin call, in `src/styles.scss`.
 // - `identity-tokens`: colours that never change with the theme because they belong to something
-//   (the clans of the Crusade, medal metals, game emblems, the illustrations of the welcome page).
+//   (the clans of the alliance, medal metals, game emblems, the illustrations of the welcome page).
 //
 // This file only declares functions and mixins (it emits no CSS), so components can
 // `@use 'color-palette' as palette;` freely.
@@ -426,7 +426,7 @@
   --cn-medal-locked: #5d626c;
   --cn-medal-locked-dark: #2a2d34;
 
-  // ============ Clans of the Crusade, welcome page and its illustrated acts ============
+  // ============ Clans of the alliance, welcome page and its illustrated acts ============
 
   // --- Page titles and scenic page headers (same in every theme) ---
   --cn-title-fill: linear-gradient(180deg, #fff3b8 0%, #f2c94c 48%, #b8861f 100%); // gold letters
@@ -461,9 +461,9 @@
   --cn-hero-banner: #5c1013;
   --cn-hero-fog: #3c2c2e; // drifting fog clouds
 
-  // --- Crusader (default halo and fog, acts override them) ---
-  --cn-crusader-glow: #f4aa3c; // also the halo of the Crusade's fire (black hero)
-  --cn-crusader-fog: #0e0c0e;
+  // --- mascot (default halo and fog, acts override them) ---
+  --cn-mascot-glow: #f4aa3c; // also the halo of the alliance's fire (black hero)
+  --cn-mascot-fog: #0e0c0e;
 
   // --- Call (last act) ---
   --cn-call-dusk: #121019; // background middle
@@ -488,7 +488,7 @@
   --cn-clan-black-flame-3: #ff4800;
   --cn-clan-black-flame-4: #c81e00;
   --cn-clan-black-rays: #ffd26e;
-  --cn-clan-black-glow-outer: #ff5a14; // outer ring of the badge glow (inner: `--cn-crusader-glow`)
+  --cn-clan-black-glow-outer: #ff5a14; // outer ring of the badge glow (inner: `--cn-mascot-glow`)
   --cn-clan-black-ember-core: #ffe08a;
   --cn-clan-black-ember: #ff8a1f; // embers and fire glow of the act headings
   --cn-clan-black-sweep: #ffdea0; // light sweeping over the letters
@@ -513,14 +513,14 @@
   --cn-clan-red-flame-3: #b40000;
   --cn-clan-red-flame-4: #6e0000;
   --cn-clan-red-rays: #ff826e;
-  --cn-clan-red-glow: #ff4632; // badge glow and Crusader halo
+  --cn-clan-red-glow: #ff4632; // badge glow and mascot halo
   --cn-clan-red-glow-outer: #aa0000;
   --cn-clan-red-ember-core: #ffc0b0;
   --cn-clan-red-ember: #e02010;
   --cn-clan-red-sweep: #ffd2b4;
 
   // --- Crociata d'Oro (gold clan): polished gold, holy light ---
-  --cn-clan-gold-leaf: #e2b24c; // gold of the Crusade: edges of the red clan, body of the gold letters
+  --cn-clan-gold-leaf: #e2b24c; // gold of the alliance: edges of the red clan, body of the gold letters
   --cn-clan-gold-fill: linear-gradient(180deg, #fff3b8 0%, #f2c94c 50%, #b8861f 100%); // CTA
   --cn-clan-gold-letters: linear-gradient(
     180deg,
@@ -534,7 +534,7 @@
   --cn-clan-gold-border: #6a4508; // edge of the CTA
   --cn-clan-gold-depth: #5a3a06; // 3D base of the CTA
   --cn-clan-gold-ink: #3a2404; // CTA text and edge of the letters
-  --cn-clan-gold-glow: #ffe08c; // CTA pulse and Crusader halo
+  --cn-clan-gold-glow: #ffe08c; // CTA pulse and mascot halo
   --cn-clan-gold-sky: linear-gradient(180deg, #{alpha(#ffc850, 16%)}, #{alpha(#ffaa28, 30%)});
   --cn-clan-gold-flame-1: #fffae1; // also the core of the embers
   --cn-clan-gold-flame-2: #ffe896; // also the badge glow
@@ -548,11 +548,11 @@
   --cn-night-dark: #0b0a0d; // dusk sky of the army act, foot of the code act
 
   // --- Fire and embers ---
-  --cn-fire-red: #ff4614; // battlefield blaze, halo of the Crusader at war
+  --cn-fire-red: #ff4614; // battlefield blaze, halo of the mascot at war
   --cn-fire-orange: #ff781e; // lower flames, outer torchlight
   --cn-fire-ember: #ff963c; // glow around the war trophy
   --cn-fire-torch: #ffaa46; // torchlight and candlelight glows
-  --cn-fire-candle: #ffbe6e; // halo of the Crusader under oath
+  --cn-fire-candle: #ffbe6e; // halo of the mascot under oath
 
   // --- Stone hall (annals) ---
   --cn-stone-lit: #2b2a30; // wall in the torchlight
@@ -573,14 +573,14 @@
   --cn-capital-sky: #2f6fd0; // sky behind the wallpaper while it loads
   --cn-capital-sky-shade: #0a1024; // scrim darkening the sky behind the texts
   --cn-capital-text-muted: #e8edf8;
-  --cn-capital-glow: #ffecbe; // sunlight around the Capital Hall and the Crusader
-  --cn-capital-cloud: #e2eafa; // cloud veil at the Crusader's feet
+  --cn-capital-glow: #ffecbe; // sunlight around the Capital Hall and the mascot
+  --cn-capital-cloud: #e2eafa; // cloud veil at the mascot's feet
 
   // --- War (battlefield at night) ---
   --cn-war-night: #0d0607; // act background, top of the code act
   --cn-war-sky-top: #050304;
   --cn-war-sky-mid: #1c0807;
-  --cn-war-ground: #3a0e08; // burning ground, fog at the Crusader's feet
+  --cn-war-ground: #3a0e08; // burning ground, fog at the mascot's feet
   --cn-war-text-muted: #e0cfc8;
   --cn-war-win-top: #7ad94a; // record bar: wins
   --cn-war-win-bottom: #3f9a1d;
@@ -591,11 +591,11 @@
   --cn-war-win-text: #9be86b;
   --cn-war-loss-text: #ff8a7a;
 
-  // --- Army (crusaders at dusk) ---
+  // --- Army (warriors at dusk) ---
   --cn-army-banner-bottom: #2a080a;
 
   // --- Code (candlelit hall) ---
-  --cn-code-night: #140d0a; // candlelit background, fog at the Crusader's feet
+  --cn-code-night: #140d0a; // candlelit background, fog at the mascot's feet
 
   // --- Parchment scroll (code) ---
   --cn-parchment-wood-edge: #3d220e; // outline of the wooden rollers
@@ -613,7 +613,7 @@
   // --- Rank badges (statistics and CWL tables; 1st is --cn-gold, 2nd is --cn-medal-silver) ---
   --cn-stats-rank-bronze: #b5763a; // 3rd place
 
-  // --- Recruitment banner (war scene and clans of the Crusade) ---
+  // --- Recruitment banner (war scene and clans of the alliance) ---
   // Crociata Nera: black iron, edged with --cn-crest-rim.
   --cn-recruit-black-fill: linear-gradient(
     180deg,

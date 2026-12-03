@@ -291,8 +291,8 @@
     color: var(--cn-scene-text-muted);
   }
 
-  // Two rows: the banners share the bottom one (so they have the same height), the Crusader and
-  // the score span both. Only the flexible top row grows when the Crusader is taller than the banners.
+  // Two rows: the banners share the bottom one (so they have the same height), the mascot and
+  // the score span both. Only the flexible top row grows when the mascot is taller than the banners.
   .scoreboard {
     position: relative;
     isolation: isolate;
@@ -375,11 +375,11 @@
     font-size: clamp(1.4rem, 5cqi, 2.4rem);
   }
 
-  // The Crusader stands in the middle, behind the score: both share the centre cell, so he never
+  // The mascot stands in the middle, behind the score: both share the centre cell, so he never
   // reaches the banners at the sides.
   .figure {
-    --crusader-glow: var(--cn-fire-red);
-    --crusader-fog: var(--cn-hero-ruins-near);
+    --mascot-glow: var(--cn-fire-red);
+    --mascot-fog: var(--cn-hero-ruins-near);
     grid-column: 2;
     grid-row: 1 / -1;
     z-index: -1;

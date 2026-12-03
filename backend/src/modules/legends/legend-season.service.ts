@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { primaryClanTag } from '@/lib/coc/crusade-clans';
+import { primaryClanTag } from '@/lib/coc/alliance-clans';
 import {
   CocApiError,
   fetchClan,

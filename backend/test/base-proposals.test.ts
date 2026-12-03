@@ -57,7 +57,7 @@ async function adminToken(username = 'boss') {
   return (await signAccessToken({ sub: user._id.toString(), roles: [UserRole.USER, UserRole.ADMIN] })).token;
 }
 
-/** A signed-in user without a linked account in the clans of the Crusade. */
+/** A signed-in user without a linked account in the clans of the alliance. */
 async function outsiderToken() {
   const { body } = await call(signUp, {
     body: { email: 'out@x.io', username: 'outsider', password: 'secret123', repeatPassword: 'secret123' },

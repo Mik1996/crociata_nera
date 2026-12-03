@@ -65,7 +65,7 @@
       "battle": "Batalla",
       "clan": "El Clan",
       "arsenal": "Arsenal",
-      "crusade": "La Cruzada"
+      "alliance": "La Cruzada"
     },
     "dashboard": "Panel",
     "currentWar": "Guerra actual",
@@ -119,7 +119,7 @@
     "opensInNewTab": "se abre en una pestaña nueva",
     "close": "Cerrar",
     "cancel": "Cancelar",
-    "clanOfTheCrusade": "Clan de la Cruzada"
+    "clanOfTheAlliance": "Clan de la Cruzada"
   },
   "sort": {
     "position": "Ordenar por posición",
@@ -724,7 +724,7 @@
         "title": "El Código",
         "tagline": "Quien entra, jura. Quien jura, cumple."
       },
-      "sister": {
+      "allied": {
         "kicker": "Clan hermano",
         "cta": "Abrir el clan en el juego"
       },

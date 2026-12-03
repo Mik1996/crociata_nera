@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CrusadeOrder } from '../../../../core/config/sister-clans';
+import { ClanLook } from '../../../../core/config/alliance-clans';
 import { LocalNumberPipe } from '../../../../core/i18n/locale-pipes';
 import { ClanMember, ClanRole } from '../../../../core/models';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { ScrollyCounter } from '../../../../shared/scrolly/scrolly-counter';
 import { ActHeading } from '../act-heading/act-heading';
 
-/** A clan of the Crusade with its members, as read from the Clash of Clans API. */
+/** A clan of the alliance with its members, as read from the Clash of Clans API. */
 export interface LegionClan {
-  order: CrusadeOrder;
+  look: ClanLook;
   name: string;
   members: readonly ClanMember[];
 }
@@ -24,7 +24,7 @@ export interface BannerName {
 
 /** A banner of names marching across the stage. */
 export interface Banner {
-  order: CrusadeOrder;
+  look: ClanLook;
   names: BannerName[];
   /** 1 marches to the right, -1 to the left. */
   dir: 1 | -1;
@@ -58,7 +58,7 @@ export function buildBanners(clans: readonly LegionClan[]): Banner[] {
     );
     const count = members.length >= SPLIT_FROM ? BANNERS_PER_CLAN : members.length ? 1 : 0;
     const groups = Array.from({ length: count }, (_, g) => members.filter((_, i) => i % count === g));
-    return groups.map((group) => ({ order: clan.order, names: padNames(group) }));
+    return groups.map((group) => ({ look: clan.look, names: padNames(group) }));
   });
 
   const banners: Banner[] = [];
@@ -88,9 +88,9 @@ function padNames(members: readonly ClanMember[]): BannerName[] {
 }
 
 /**
- * The Crusaders: the names of every member of the three clans march across the stage on banners
+ * The members: the names of every member of the three clans march across the stage on banners
  * (one tone per clan, chiefs larger), each banner at its own depth and in its own direction,
- * pushed by the scroll; then the banners fall back and the count of the Crusaders rises.
+ * pushed by the scroll; then the banners fall back and the count of the members rises.
  *
  * The banners are decoration (`aria-hidden`): the names are also listed, clan by clan, for
  * assistive technologies.

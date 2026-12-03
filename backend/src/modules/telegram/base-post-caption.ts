@@ -61,7 +61,7 @@ function plainLine(label: string, value: string, bold = false): Line {
   return { html: `${label}${html}`, text: `${label}${value}` };
 }
 
-/** In-game roles, from the highest. Players no longer in a clan of the Crusade come last. */
+/** In-game roles, from the highest. Players no longer in a clan of the alliance come last. */
 const ROLE_RANK: Record<string, number> = { leader: 4, coLeader: 3, admin: 2, member: 1 };
 
 /**

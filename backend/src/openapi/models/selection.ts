@@ -32,12 +32,12 @@ export const CwlExclusionResult = model(
 
 export const SelectionPlayer = model(
   'CwlSelectionPlayer',
-  'A current member of a clan of the Crusade in the ranking for the Clan War League line-up.',
+  'A current member of a clan of the alliance in the ranking for the Clan War League line-up.',
   z.strictObject({
     rank: z.number().int().min(1).describe('Position in the ranking (1 = best).'),
     tag: tag('Player.'),
     name: z.string().describe('In-game name.'),
-    clanTag: tag('Clan of the Crusade the player is in.'),
+    clanTag: tag('Clan of the alliance the player is in.'),
     role: z.string().nullable().describe('Clan role: `member`, `admin` (elder), `coLeader` or `leader`; `null` when unknown.'),
     league: z
       .strictObject({
@@ -64,12 +64,12 @@ export const SelectionPlayer = model(
         townHall: points('10 for the highest town hall of the clans, else 0.'),
         league: points('Home village league, 0–5: Electro League 31 = 1, 32 = 2, 33 = 3, Legend III = 4, Legend II and I = 5, lower leagues 0.'),
         missedAttacks: points('Penalty for the league attacks missed in the last CWL, -15–0.'),
-        activity: points('Penalty for a new arrival in the clans of the Crusade with the `member` role (-5), else 0.'),
+        activity: points('Penalty for a new arrival in the clans of the alliance with the `member` role (-5), else 0.'),
       })
       .describe('Parts of the score.'),
     war: z
       .strictObject({
-        wars: z.number().int().describe('Regular wars played in the window, in any clan of the Crusade.'),
+        wars: z.number().int().describe('Regular wars played in the window, in any clan of the alliance.'),
         attacksUsed: z.number().int().describe('Attacks done.'),
         attacksAvailable: z.number().int().describe('Attacks available.'),
         averageStarsPerAttack: z.number().describe('Average stars per attack done.'),
@@ -79,7 +79,7 @@ export const SelectionPlayer = model(
       .describe('Regular wars of the window.'),
     cwl: z
       .strictObject({
-        clanTag: tag('Clan of the Crusade the player fought the CWL with.'),
+        clanTag: tag('Clan of the alliance the player fought the CWL with.'),
         allAttacks: z.boolean().describe('Earned `cwlAllAttacks` (Certezza di Lega).'),
         striker: z.enum(['gold', 'silver', 'bronze']).nullable().describe('Tier of `cwlStriker` earned; `null` for none.'),
         wars: z.number().int().describe('League wars in the line-up.'),
@@ -99,8 +99,8 @@ export const SelectionPlayer = model(
       .describe('Heroes; `null` while the player profile was never read.'),
     activity: z
       .strictObject({
-        joinedAt: nullableDateTime('When the player joined the clans of the Crusade; `null` when unknown.'),
-        newcomer: z.boolean().describe('A `member` (not an elder or above) in the clans of the Crusade for less than 14 days.'),
+        joinedAt: nullableDateTime('When the player joined the clans of the alliance; `null` when unknown.'),
+        newcomer: z.boolean().describe('A `member` (not an elder or above) in the clans of the alliance for less than 14 days.'),
       })
       .describe('Activity.'),
     exclusion: CwlExclusion.nullable().describe('Exclusion by an administrator or the leader of Crociata Nera; `null` when not excluded.'),
@@ -113,7 +113,7 @@ export const SelectionPlayer = model(
 
 export const CwlSelection = model(
   'CwlSelection',
-  'The selection of a season for the Clan War League line-up: the ranking of the members of the clans of the Crusade, best first (players with an eligible town hall by score; ties: town hall, league, role; then the others), live while the selection is open, frozen once closed.',
+  'The selection of a season for the Clan War League line-up: the ranking of the members of the clans of the alliance, best first (players with an eligible town hall by score; ties: town hall, league, role; then the others), live while the selection is open, frozen once closed.',
   z.strictObject({
     season: month('Season of the CWL the selection is for, `YYYY-MM`.'),
     state: z.enum(['open', 'closed']).describe('`open`: live ranking, players can be excluded; `closed`: the ranking frozen when it was closed.'),
@@ -128,14 +128,14 @@ export const CwlSelection = model(
     generatedAt: dateTime('When the ranking was computed (closed: when it was closed).'),
     starters: z.number().int().describe('Players in the line-up: 15 or 30, as picked for the selection.'),
     reserves: z.number().int().describe('Reserves: 3 with 15 starters, 5 with 30, or as many as picked by hand at the closing.'),
-    maxTownHall: z.number().int().nullable().describe('Highest town hall of the clans of the Crusade; `null` without members.'),
+    maxTownHall: z.number().int().nullable().describe('Highest town hall of the clans of the alliance; `null` without members.'),
     minEligibleTownHall: z.number().int().nullable().describe('Lowest eligible town hall; `null` without members.'),
-    cwlSeason: month('Season, `YYYY-MM`.').nullable().describe('Last ended CWL season of the clans of the Crusade; `null` if none was saved.'),
+    cwlSeason: month('Season, `YYYY-MM`.').nullable().describe('Last ended CWL season of the clans of the alliance; `null` if none was saved.'),
     warWindow: z
       .strictObject({
         from: dateTime('Start of the window.'),
         days: z.number().int().describe('Length of the window in days.'),
-        wars: z.number().int().describe('Regular wars of the clans of the Crusade ended in the window.'),
+        wars: z.number().int().describe('Regular wars of the clans of the alliance ended in the window.'),
       })
       .describe('Regular wars counted.'),
     players: z.array(SelectionPlayer).describe('Current members, best first.'),
@@ -144,7 +144,7 @@ export const CwlSelection = model(
 
 export const CwlSelectionView = model(
   'CwlSelectionView',
-  'A selection as read by a member of the clans of the Crusade, with what the caller may do besides reading.',
+  'A selection as read by a member of the clans of the alliance, with what the caller may do besides reading.',
   CwlSelection.extend({
     permissions: z
       .strictObject({
@@ -153,7 +153,7 @@ export const CwlSelectionView = model(
           .describe('Closes and reopens the selections and excludes players: administrators and the leader of Crociata Nera.'),
         export: z
           .boolean()
-          .describe('Downloads and shares the line-up (PDF, pictures): administrators, leaders and co-leaders of the clans of the Crusade.'),
+          .describe('Downloads and shares the line-up (PDF, pictures): administrators, leaders and co-leaders of the clans of the alliance.'),
       })
       .describe('What the caller may do besides reading.'),
   }),

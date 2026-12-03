@@ -15,8 +15,8 @@ Answer these questions first; ask the user only what the code and the defaults c
 
 - **Who sees it?** One of the access levels of `backend/src/openapi/operation.ts` (`public`, `user`,
   `clan`, `leader`, `admin`); details in the `crn-access-control` skill.
-- **Which clans?** The main clan (Crociata Nera, `CLAN_TAG`) only, or every clan of the Crusade
-  (`backend/src/lib/coc/crusade-clans.ts`: Nera, Rossa, d'Oro). Many features exist for the main clan only.
+- **Which clans?** The main clan (Crociata Nera, `CLAN_TAG`) only, or every clan of the alliance
+  (`backend/src/lib/coc/alliance-clans.ts`: Nera, Rossa, d'Oro). Many features exist for the main clan only.
 - **Where does the datum come from?** Live from the Clash of Clans API through the backend
   (`lib/coc/live-coc.ts`), saved by the scheduler (wars, CWL, raids, donations, legends), or entered by
   users (bases, selections, exclusions). Never from the official API in the browser.

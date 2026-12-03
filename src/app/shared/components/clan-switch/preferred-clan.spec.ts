@@ -36,7 +36,7 @@ describe('PreferredClan', () => {
   it('is Crociata Nera without linked accounts, without asking the clans', () => {
     const { preferred, getMemberships } = setup([]);
     TestBed.tick();
-    expect(preferred.clan()?.order).toBe('black');
+    expect(preferred.clan()?.look).toBe('black');
     expect(getMemberships).not.toHaveBeenCalled();
   });
 
@@ -48,7 +48,7 @@ describe('PreferredClan', () => {
 
     answer.next([member('#A', ORO), member('#B', ROSSA)]);
     await settle();
-    expect(preferred.clan()?.order).toBe('red');
+    expect(preferred.clan()?.look).toBe('red');
   });
 
   it('is Crociata Nera when one of the accounts is in it', async () => {
@@ -56,15 +56,15 @@ describe('PreferredClan', () => {
     TestBed.tick();
     answer.next([member('#A', ORO), member('#B', NERA)]);
     await settle();
-    expect(preferred.clan()?.order).toBe('black');
+    expect(preferred.clan()?.look).toBe('black');
   });
 
-  it('is Crociata Nera when no account is in a clan of the Crusade', async () => {
+  it('is Crociata Nera when no account is in a clan of the alliance', async () => {
     const { preferred, answer } = setup(['#A']);
     TestBed.tick();
     answer.next([]);
     await settle();
-    expect(preferred.clan()?.order).toBe('black');
+    expect(preferred.clan()?.look).toBe('black');
   });
 
   it('gives way to the clan asked by the address', async () => {
@@ -72,11 +72,11 @@ describe('PreferredClan', () => {
     const asked = signal<string | undefined>('gold');
     const shown = TestBed.runInInjectionContext(() => injectShownClan(asked));
     TestBed.tick();
-    expect(shown()?.order).toBe('gold');
+    expect(shown()?.look).toBe('gold');
     asked.set(undefined);
     expect(shown()).toBeUndefined();
     answer.next([member('#A', ROSSA)]);
     await settle();
-    expect(shown()?.order).toBe('red');
+    expect(shown()?.look).toBe('red');
   });
 });

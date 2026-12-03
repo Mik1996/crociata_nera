@@ -365,8 +365,8 @@ describe('GET /players and /players/{tag}/wars', () => {
     expect(items[0]).toMatchObject({ warsPlayed: 1, warsTotal: 2, attendance: 50 });
     expect(res.body.result.summary).toMatchObject({ members: 5, warsTotal: 2 });
 
-    const sisters = await call(players, request(`/players?clan=${encodeURIComponent(`${ROSSA},${ORO}`)}`, auth));
-    expect(sisters.body.result.items.map((p: { name: string }) => p.name).sort()).toEqual(['Dan', 'Eva']);
+    const alliedClans = await call(players, request(`/players?clan=${encodeURIComponent(`${ROSSA},${ORO}`)}`, auth));
+    expect(alliedClans.body.result.items.map((p: { name: string }) => p.name).sort()).toEqual(['Dan', 'Eva']);
 
     // Dan's page: his wars in both clans, most recent first, each with its clan.
     const stats = await call(playerStats, request('/players/%23DDD444/stats', auth, { tag: '%23DDD444' }));
@@ -380,7 +380,7 @@ describe('GET /players and /players/{tag}/wars', () => {
     expect(wars.body.result.items.map((w: { warId: string }) => w.warId)).toEqual(['20261110T100000-OPP3', '20261101T100000-OPP2']);
     const inRossa = await call(playerWars, request(`/players/%23DDD444/wars?clan=${encodeURIComponent(ROSSA)}`, auth, { tag: '%23DDD444' }));
     expect(inRossa.body.result.items.map((w: { warId: string }) => w.warId)).toEqual(['20261101T100000-OPP2']);
-    // Not in any clan of the Crusade.
+    // Not in any clan of the alliance.
     const stranger = await call(playerStats, request('/players/%23ZZZ999/stats', auth, { tag: '%23ZZZ999' }));
     expect(stranger.status).toBe(404);
     expect(stranger.body.messages[0]?.key).toBe('ERROR.PLAYER_NOT_FOUND');

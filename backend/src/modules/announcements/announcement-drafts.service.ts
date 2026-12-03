@@ -1,4 +1,4 @@
-import { crusadeClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, periodSuffix, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { CommendationPeriodModel } from '@/modules/commendations/commendation-award.model';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { LegendSeasonModel } from '@/modules/legends/legend-season.model';
@@ -32,7 +32,7 @@ import {
 import { KindGate, kindGate, laterOf } from './announcement-settings.service';
 
 /**
- * Prepares the drafts of the announcements from what the syncs saved, for every clan of the Crusade:
+ * Prepares the drafts of the announcements from what the syncs saved, for every clan of the alliance:
  * - a closed month (`month:` commendation period): wars, Raid Weekends and commendations of the month;
  * - an ended Clan War League season (`cwl:`);
  * - an ended game season (`donations:`), per clan;
@@ -88,7 +88,7 @@ export async function syncAnnouncementDrafts(now = new Date()): Promise<DraftSyn
   );
 
   const gate = await kindGate();
-  for (const clanTag of crusadeClanTags()) {
+  for (const clanTag of allianceClanTags()) {
     const baseline = await AnnouncementBaselineModel.findOneAndUpdate(
       { clanTag },
       { $setOnInsert: { clanTag, since: now, records: null } },
@@ -125,7 +125,7 @@ async function periodDrafts(clanTag: string, since: Date, gate: KindGate, report
     const match = /^(month|cwl|donations):(\d{4}-\d{2})(@.+)?$/.exec(periodKey);
     if (!match) continue;
     const [, kind, period] = match as unknown as [string, 'month' | 'cwl' | 'donations', string];
-    // Months and CWL seasons are per clan (suffix of the clan); donations are for the whole Crusade.
+    // Months and CWL seasons are per clan (suffix of the clan); donations are for the whole alliance.
     if (kind !== 'donations' && (match[3] ?? '') !== suffix) continue;
     if (!gate.enabled(kind)) continue;
     const start = gate.since(kind);

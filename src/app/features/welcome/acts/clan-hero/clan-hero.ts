@@ -11,42 +11,42 @@ import {
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CLAN_CRESTS } from '../../../../core/api/clan-badge';
-import { CrusadeOrder } from '../../../../core/config/sister-clans';
+import { ClanLook } from '../../../../core/config/alliance-clans';
 import { Clan } from '../../../../core/models';
 import { Icon } from '../../../../shared/components/icon/icon';
-import { Crusader } from '../../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 
 /** Progress from which the motto and the call to action are visible (see `--finale` in the styles). */
 const FINALE_AT = 0.6;
 
 /**
- * Pinned stage presenting a clan of the Crusade: the flaming name and the badge under a dusk sky;
- * scrolling, the badge settles as a crest, the clan's Crusader rises from the fog among the ruins
+ * Pinned stage presenting a clan of the alliance: the flaming name and the badge under a dusk sky;
+ * scrolling, the badge settles as a crest, the clan's mascot rises from the fog among the ruins
  * and the clan motto appears with a call to action. Used by the prologue (Crociata Nera) and by
- * the acts of the sister clans, each with its own tones (`order`).
+ * the acts of the allied clans, each with its own tones (`look`).
  *
  * Must be the only content of a {@link ScrollyAct} host: it renders the act's stage.
  */
 @Component({
   selector: 'crn-clan-hero',
-  imports: [NgTemplateOutlet, Icon, TranslatePipe, Crusader],
+  imports: [NgTemplateOutlet, Icon, TranslatePipe, Mascot],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './clan-hero.html',
   styleUrl: './clan-hero.scss',
   host: {
-    '[class.clan-hero--black]': "order() === 'black'",
-    '[class.clan-hero--red]': "order() === 'red'",
-    '[class.clan-hero--gold]': "order() === 'gold'",
+    '[class.clan-hero--black]': "look() === 'black'",
+    '[class.clan-hero--red]': "look() === 'red'",
+    '[class.clan-hero--gold]': "look() === 'gold'",
   },
 })
 export class ClanHero {
   readonly clan = input.required<Clan>();
-  readonly order = input<CrusadeOrder>('black');
+  readonly look = input<ClanLook>('black');
   /** `h1` for the clan of the site, `h2` for the others. */
   readonly headingLevel = input<1 | 2>(2);
   readonly titleId = input.required<string>();
-  /** Line above the name (e.g. "Act VI · Sister clan"). */
+  /** Line above the name (e.g. "Act VI · Allied clan"). */
   readonly kicker = input<string | null>(null);
   readonly ctaLabel = input.required<string>();
   readonly ctaHref = input.required<string>();
@@ -61,7 +61,7 @@ export class ClanHero {
   /** Official badge failed to load: the heraldic placeholder is shown instead. */
   protected readonly badgeFailed = signal(false);
   /** Logo of the clan, shown when its official badge is missing or fails to load. */
-  protected readonly crestUrl = computed(() => CLAN_CRESTS[this.order()]);
+  protected readonly crestUrl = computed(() => CLAN_CRESTS[this.look()]);
   protected readonly crestFailed = signal(false);
 
   protected readonly embers = Array.from({ length: 14 }, (_, i) => i + 1);
