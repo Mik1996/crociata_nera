@@ -91,9 +91,10 @@ tests, `sharp` of the backend (test pictures), `scripts/serve-prod.mjs` (now acc
 
 ## 4. Coverage matrix
 
-89 tests (45 P0 · 26 P1 · 15 P2 · 3 P3): security 36, auth 19, clan data 11, admin 8, account 6,
-experience 5, bases 4. 11 of them also run on Firefox and WebKit (`@cross`), 1 on a phone viewport
-(`@mobile`); no known bug is pinned at the moment (`@known-bug`). ✔ = covered, — = not applicable.
+172 tests (123 P0 · 31 P1 · 15 P2 · 3 P3): security 118 (the page access checks of
+`security/route-guards` are one test per kind of visitor and page), auth 19, clan data 12, admin 8,
+account 6, experience 5, bases 4. 33 of them also run on Firefox and WebKit (`@cross`), 1 on a phone
+viewport (`@mobile`); no known bug is pinned at the moment (`@known-bug`). ✔ = covered, — = not applicable.
 
 | Feature | Happy path | Negative / validation | Permissions | Persistence checked | Spec |
 |---|---|---|---|---|---|

@@ -26,113 +26,102 @@ const ADMIN_PAGES = [
   '/admin/telegram',
 ];
 
+/** Who opens the pages: signed out, or signed in with the given kind of account. */
+type Visitor = 'signed-out' | 'outside' | 'member' | 'allied' | 'leader' | 'admin';
+
+/** Where each visitor lands, page by page: `[path, landing, tags]`. */
+const LANDINGS: Record<Visitor, (readonly [path: string, landing: string, tags: string])[]> = {
+  // Sent to the welcome page, which keeps the page asked for; public pages stay open.
+  'signed-out': [
+    ...[...CLAN_PAGES, '/profile', ...ADMIN_PAGES].map(
+      (path) => [path, `/?returnUrl=${encodeURIComponent(path)}`, '@cross @P0'] as const,
+    ),
+    ...['/', '/join', '/settings', '/sign-in', '/sign-up', '/forgot-password'].map(
+      (path) => [path, path, '@cross @P0'] as const,
+    ),
+  ],
+  // Outside the clans: only their profile.
+  outside: [
+    ...CLAN_PAGES.map((path) => [path, '/profile', '@P0'] as const),
+    ...ADMIN_PAGES.map((path) => [path, '/', '@P0'] as const),
+  ],
+  // Clan members: the clans' pages (the CWL line-up read-only), not the administration.
+  member: [
+    ...CLAN_PAGES.map((path) => [path, path, '@P0'] as const),
+    ...ADMIN_PAGES.map((path) => [path, '/', '@P0'] as const),
+  ],
+  // Members of an allied clan: the same access as the main clan's.
+  allied: [
+    ['/players', '/players', '@P1'],
+    ['/cwl-selection', '/cwl-selection', '@P1'],
+  ],
+  leader: [
+    ['/cwl-selection', '/cwl-selection', '@P0'],
+    ...ADMIN_PAGES.map((path) => [path, '/', '@P0'] as const),
+  ],
+  // Administrators: everything, without a game account. The old page of the publications leads
+  // to the page that took each tab's place.
+  admin: [
+    ...[...CLAN_PAGES, ...ADMIN_PAGES, '/profile'].map((path) => [path, path, '@P0'] as const),
+    ['/admin/publishing', '/admin/bases', '@P1'],
+    ['/admin/publishing?tab=channels', '/admin/telegram', '@P1'],
+    [
+      '/admin/publishing?tab=announcements&view=settings',
+      '/admin/announcements?view=settings',
+      '@P1',
+    ],
+  ],
+};
+
 /**
- * Opens `path` in a new tab of the same browser (same session) and checks where the router
- * settles: `expected` is a path (any query string, e.g. a default filter, is accepted) or a path
- * with a query (matched exactly). A new tab each time: Firefox and WebKit abort a navigation
- * started while the previous page is still redirecting.
+ * Opens `path` and checks where the router settles: `landing` is a path (any query string, e.g. a
+ * default filter, is accepted) or a path with a query (matched exactly).
  */
-async function expectLanding(page: Page, path: string, expected: string): Promise<void> {
-  const tab = await page.context().newPage();
-  try {
-    await tab.goto(path);
-    await expect
-      .soft(tab, `${path} → ${expected}`)
-      .toHaveURL(
-        (url) => (expected.includes('?') ? url.pathname + url.search : url.pathname) === expected,
-      );
-  } finally {
-    await tab.close();
-  }
+async function expectLanding(page: Page, path: string, landing: string): Promise<void> {
+  await page.goto(path);
+  await expect(page).toHaveURL(
+    (url) => (landing.includes('?') ? url.pathname + url.search : url.pathname) === landing,
+  );
 }
 
 test.describe('Page access by kind of visitor', () => {
-  // One new tab per page: with every page of the administration the default 30 s are too few.
-  test.describe.configure({ timeout: 90_000 });
+  // One page per test: a test going through every page took over a minute and timed out on a busy
+  // machine; one by one they run in parallel and a failure names the page.
+  for (const [visitor, landings] of Object.entries(LANDINGS) as [
+    Visitor,
+    typeof LANDINGS.admin,
+  ][]) {
+    test.describe(visitor, () => {
+      for (const [path, landing, tags] of landings) {
+        test(`${path} → ${landing} ${tags}`, async ({ page, users, signIn }) => {
+          if (visitor !== 'signed-out') {
+            await signIn(
+              await users.create(visitor === 'admin' ? { admin: true } : { access: visitor }),
+            );
+          }
+          await expectLanding(page, path, landing);
+        });
+      }
+    });
+  }
 
-  test('signed-out visitors are sent to the welcome page, which keeps the page asked for @cross @P0', async ({
-    page,
-  }) => {
-    for (const path of [...CLAN_PAGES, '/profile', ...ADMIN_PAGES]) {
-      await expectLanding(page, path, `/?returnUrl=${encodeURIComponent(path)}`);
-    }
-    // Public pages stay open.
-    for (const path of ['/', '/join', '/settings', '/sign-in', '/sign-up', '/forgot-password']) {
-      await expectLanding(page, path, path);
-    }
-  });
-
-  test('signed-in users outside the clans only reach their profile @P0', async ({
+  test('the profile tells outsiders why the clans’ pages are closed @P0', async ({
     page,
     users,
     signIn,
   }) => {
-    const outsider = await users.create({ access: 'outside' });
-    await signIn(outsider);
-    for (const path of CLAN_PAGES) await expectLanding(page, path, '/profile');
-    for (const path of ADMIN_PAGES) await expectLanding(page, path, '/');
-    // The profile explains why, and their linked account is shown as outside the clans.
+    await signIn(await users.create({ access: 'outside' }));
     await page.goto('/profile');
     await expect(page.getByRole('heading', { name: t('profile.access.title') })).toBeVisible();
     await expect(page.getByText(t('profile.player.notInClan'))).toBeVisible();
   });
 
-  test('clan members reach the clans’ pages, not the administration @P0', async ({
-    page,
-    users,
-    signIn,
-  }) => {
-    const member = await users.create({ access: 'member' });
-    await signIn(member);
-    for (const path of CLAN_PAGES) await expectLanding(page, path, path);
-    for (const path of ADMIN_PAGES) await expectLanding(page, path, '/');
-    // The navigation offers the CWL line-up too (read-only for them).
+  test('the navigation offers members the CWL line-up too @P0', async ({ page, users, signIn }) => {
+    await signIn(await users.create({ access: 'member' }));
     await page.goto('/dashboard');
     const nav = new Shell(page).nav();
     await expect(nav.getByRole('link', { name: t('nav.players') })).toBeVisible();
     await expect(nav.getByRole('link', { name: t('nav.cwlSelection') })).toBeVisible();
-  });
-
-  test('members of an allied clan have the same access as the main clan’s @P1', async ({
-    page,
-    users,
-    signIn,
-  }) => {
-    const allied = await users.create({ access: 'allied' });
-    await signIn(allied);
-    await expectLanding(page, '/players', '/players');
-    await expectLanding(page, '/cwl-selection', '/cwl-selection');
-  });
-
-  test('leaders reach the clans’ pages, not the administration @P0', async ({
-    page,
-    users,
-    signIn,
-  }) => {
-    const leader = await users.create({ access: 'leader' });
-    await signIn(leader);
-    await expectLanding(page, '/cwl-selection', '/cwl-selection');
-    for (const path of ADMIN_PAGES) await expectLanding(page, path, '/');
-  });
-
-  test('administrators reach everything, without a game account @P0', async ({
-    page,
-    users,
-    signIn,
-  }) => {
-    const admin = await users.create({ admin: true });
-    await signIn(admin);
-    for (const path of [...CLAN_PAGES, ...ADMIN_PAGES, '/profile']) {
-      await expectLanding(page, path, path);
-    }
-    // The old page of the publications leads to the page that took each tab's place.
-    await expectLanding(page, '/admin/publishing', '/admin/bases');
-    await expectLanding(page, '/admin/publishing?tab=channels', '/admin/telegram');
-    await expectLanding(
-      page,
-      '/admin/publishing?tab=announcements&view=settings',
-      '/admin/announcements?view=settings',
-    );
   });
 
   test('signed-in users do not see the sign-in and sign-up pages @P2', async ({
