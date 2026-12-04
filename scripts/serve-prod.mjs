@@ -6,9 +6,13 @@
 //
 // Own port on purpose: a service worker stays registered for its origin, and on :4200 it would
 // keep serving this build to `npm start`. The backend must allow the origin (FRONTEND_URL).
+//
+// With TLS_CERT and TLS_KEY (paths of PEM files) it serves HTTPS instead, as Caddy does: the e2e stack
+// uses it, because WebKit keeps no `Secure` cookie (the refresh cookie in production) over HTTP.
 
 import { createReadStream, readFileSync, statSync } from 'node:fs';
 import { createServer, request } from 'node:http';
+import { createServer as createTlsServer } from 'node:https';
 import { extname, join, normalize } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -76,7 +80,12 @@ function isFile(path) {
   }
 }
 
-createServer((req, res) => {
+const TLS =
+  process.env.TLS_CERT && process.env.TLS_KEY
+    ? { cert: readFileSync(process.env.TLS_CERT), key: readFileSync(process.env.TLS_KEY) }
+    : null;
+
+function handle(req, res) {
   const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
   const proxy = PROXY.find(({ prefix }) => path === prefix || path.startsWith(`${prefix}/`));
   if (proxy) return forward(req, res, proxy.target);
@@ -89,8 +98,10 @@ createServer((req, res) => {
     return res.end();
   }
   serveFile(res, join(DIST, 'index.html'));
-}).listen(PORT, () => {
+}
+
+(TLS ? createTlsServer(TLS, handle) : createServer(handle)).listen(PORT, () => {
   console.log(
-    `Production build on http://localhost:${PORT} (APIs: ${PROXY.map((p) => `${p.prefix} → ${p.target.host}`).join(', ')})`,
+    `Production build on ${TLS ? 'https' : 'http'}://localhost:${PORT} (APIs: ${PROXY.map((p) => `${p.prefix} → ${p.target.host}`).join(', ')})`,
   );
 });

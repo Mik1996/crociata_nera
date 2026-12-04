@@ -39,8 +39,8 @@ cd backend && npm run typecheck && npm test        # backend type check + tests 
 
 npm run typecheck:e2e                              # e2e type check (tests, support, stack scripts)
 npm run e2e:build && npm run test:e2e              # end-to-end (Playwright) on an isolated stack: production
-                                                   # builds, MongoDB in memory, fake CoC API, SMTP sink, no
-                                                   # outbound network (e2e/README.md)
+                                                   # builds over HTTPS (self-signed), MongoDB in memory, fake
+                                                   # CoC API, SMTP sink, no outbound network (e2e/README.md)
 npm run test:e2e:cross                             # the @cross journeys on Firefox and WebKit (local only)
 ```
 

@@ -61,6 +61,8 @@ export async function newApiClient(
 ): Promise<ApiClient> {
   const context = await playwrightRequest.newContext({
     baseURL: FRONTEND_URL,
+    // The stack's certificate is self-signed (e2e/stack/config.mjs).
+    ignoreHTTPSErrors: true,
     extraHTTPHeaders: { 'x-forwarded-for': ip },
   });
   contexts.push(context);

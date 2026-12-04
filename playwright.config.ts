@@ -30,6 +30,8 @@ export default defineConfig({
   ],
   use: {
     baseURL: FRONTEND_URL,
+    // HTTPS as in production, with the stack's self-signed certificate (e2e/stack/config.mjs).
+    ignoreHTTPSErrors: true,
     locale: 'en-US',
     timezoneId: 'Europe/Rome',
     // The production build registers a service worker: blocked, so every test sees the network.

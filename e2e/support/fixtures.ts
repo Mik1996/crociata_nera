@@ -112,6 +112,8 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(async (user) => {
       const context = await browser.newContext({
         baseURL,
+        // The stack's certificate is self-signed (e2e/stack/config.mjs).
+        ignoreHTTPSErrors: true,
         extraHTTPHeaders: { 'x-forwarded-for': randomIp() },
       });
       contexts.push(context);

@@ -252,7 +252,7 @@ made again.
 | Caddy: security headers, CSP, `X-Forwarded-For` overwrite (the rate limits rely on it), 410 on `/api/coc` | The stack serves the build with `scripts/serve-prod.mjs`, not Caddy; the tests depend on choosing their own `X-Forwarded-For` | review of `deploy/Caddyfile`; post-deploy health check. Recommended: a post-deploy smoke check that a forged `X-Forwarded-For` does not reset the sign-in limit |
 | Real Clash of Clans payload drift | The fake API is built from the documented format | backend schemas tolerate unknown fields; production logs |
 | Visual regressions | Out of scope for a functional suite; the site's look changes often | manual browser check (CLAUDE.md) |
-| Firefox/WebKit on CI | Kept off CI to keep the pipeline fast; run locally with `test:e2e:cross` | 11 `@cross` journeys pass locally on both |
+| Firefox/WebKit on CI | Kept off CI to keep the pipeline fast; run locally with `test:e2e:cross` | the 33 `@cross` tests pass locally on both (the stack serves HTTPS: WebKit keeps no `Secure` cookie over HTTP) |
 | Native programs started by the stack's servers, the stack's orchestrator | The network guard covers Node's network APIs; the orchestrator must download MongoDB on a new machine | none needed today: the servers start no native program |
 
 ## 8. Recommendations
