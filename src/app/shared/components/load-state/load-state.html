@@ -30,6 +30,8 @@
       <crn-icon [name]="emptyIcon()" />
     }
     <p>{{ emptyMessage() ?? ('status.noData' | translate) }}</p>
+    <!-- What to do about it (e.g. "Add a base"), given by the page: <button emptyAction>…</button> -->
+    <ng-content select="[emptyAction]" />
   </div>
 } @else {
   <ng-content />

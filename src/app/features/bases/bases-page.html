@@ -76,6 +76,17 @@
       "
       (retry)="feed().retry()"
     >
+      @if (canEdit() || canPropose()) {
+        <button
+          mat-flat-button
+          type="button"
+          emptyAction
+          (click)="canEdit() ? openCreate() : openPropose()"
+        >
+          <crn-icon matButtonIcon name="add" />
+          {{ (canEdit() ? 'bases.add' : 'bases.propose') | translate }}
+        </button>
+      }
       @for (group of groups(); track group.level) {
         @if (townHall()) {
           <ng-container *ngTemplateOutlet="grid; context: { $implicit: group.bases }" />

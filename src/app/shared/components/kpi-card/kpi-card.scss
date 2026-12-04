@@ -18,6 +18,17 @@
   }
 }
 
+// Phones: half-width tiles, so the icon goes above the value.
+@media (max-width: 37.49rem) {
+  :host {
+    flex-direction: column;
+    // Stretched: the text is a size container, it has no width of its own.
+    align-items: stretch;
+    gap: $space-xs;
+    padding: $space-s $space-m calc(#{$space-s} + var(--cn-kpi-foot));
+  }
+}
+
 .kpi__icon {
   flex: none;
   font-size: 1.875rem;

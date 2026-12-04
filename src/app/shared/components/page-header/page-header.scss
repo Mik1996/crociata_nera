@@ -432,6 +432,23 @@
   }
 }
 
+// Phones: a lower header, so the data shows sooner (the host is the query container, hence a media query).
+@media (max-width: 37.49rem) {
+  :host {
+    gap: $space-m;
+    padding-top: calc(var(--cn-content-pad-top, 0rem) + #{$space-m});
+    padding-bottom: $space-l;
+  }
+
+  :host(.page-header--flush) {
+    padding-top: $space-l;
+  }
+
+  .subtitle {
+    font-size: var(--cn-fs-sm);
+  }
+}
+
 // Short screens (phones in landscape): a slim header, the tagline gives way to the content.
 @media (max-height: 34.99rem) {
   :host {

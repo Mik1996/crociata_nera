@@ -917,6 +917,18 @@ table tr.cn-row-me.mat-mdc-row {
   }
 }
 
+// Phones: two tiles a row (the tiles stack their icon over the value), less scrolling to the data.
+@media (max-width: 37.49rem) {
+  .cn-grid-kpi {
+    gap: $space-s;
+
+    > * {
+      box-sizing: border-box;
+      flex-basis: calc(50% - #{$space-s} / 2);
+    }
+  }
+}
+
 .cn-grid-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 23.75rem), 1fr));
@@ -929,6 +941,13 @@ table tr.cn-row-me.mat-mdc-row {
 }
 
 .cn-muted {
+  color: var(--cn-text-muted);
+}
+
+// One or two lines under a compact page header saying what the page is for (admin pages).
+.cn-page-lead {
+  max-width: 48rem;
+  margin: 0 0 $space-l;
   color: var(--cn-text-muted);
 }
 
@@ -1121,6 +1140,12 @@ img.cn-img-missing {
     font-weight: 700;
     line-height: 1;
   }
+}
+
+// A destructive entry of a menu (delete): red, unless disabled.
+.mat-mdc-menu-item.menu-danger:not([disabled]) {
+  --mat-menu-item-label-text-color: var(--cn-red-text);
+  --mat-menu-item-icon-color: var(--cn-red-text);
 }
 
 .language-menu {
