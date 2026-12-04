@@ -15,19 +15,23 @@ describe('ClanTheme', () => {
   const html = document.documentElement;
   const looks = () => [...html.classList].filter((c) => c.startsWith('cn-look--'));
 
+  // Other specs of the same worker (the shell) may leave colours on <html>: start from none.
+  const reset = () => {
+    localStorage.removeItem(CLAN_THEME_STORAGE_KEY);
+    html.classList.remove(...looks());
+    html.style.removeProperty('--cn-look-base');
+    html.style.removeProperty('--cn-look-accent');
+  };
+
   beforeEach(() => {
+    reset();
     preferred.set(undefined);
     TestBed.configureTestingModule({
       providers: [{ provide: PreferredClan, useValue: { clan: preferred } }],
     });
   });
 
-  afterEach(() => {
-    localStorage.removeItem(CLAN_THEME_STORAGE_KEY);
-    html.classList.remove(...looks());
-    html.style.removeProperty('--cn-look-base');
-    html.style.removeProperty('--cn-look-accent');
-  });
+  afterEach(reset);
 
   it("wears the user's clan on pages without one, and remembers it for the next start", () => {
     const theme = TestBed.inject(ClanTheme);
