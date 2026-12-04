@@ -1,13 +1,14 @@
-import { DestroyRef, inject, Injectable } from '@angular/core';
+import { DestroyRef, effect, inject, Injectable, untracked } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, RouterStateSnapshot, TitleStrategy } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
+import { SiteIdentity } from '../site/site-identity';
 
 /** Texts of the search results when a route has none (`seo.<page>.title` / `.description`). */
 const DEFAULT_SEO = 'seo.home';
 
 /**
- * Sets the document title as "<Page> · Crociata Nera" and the meta description.
+ * Sets the document title as "<Page> · <site name>" and the meta description.
  * The route `title` is a translation key. A public page meant for search engines also sets
  * `data: { seo: 'seo.<page>' }`: its `title` replaces the whole document title and its
  * `description` becomes the meta description (the other pages get the home page's one).
@@ -18,6 +19,7 @@ export class PageTitleStrategy extends TitleStrategy {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly translate = inject(TranslateService);
+  private readonly site = inject(SiteIdentity);
   private key: string | undefined;
   private seo: string | undefined;
 
@@ -25,6 +27,11 @@ export class PageTitleStrategy extends TitleStrategy {
     super();
     const sub = this.translate.onLangChange.subscribe(() => this.apply());
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+    // The name of the site arrives after the first page (and changes when renamed).
+    effect(() => {
+      this.site.name();
+      untracked(() => this.apply());
+    });
   }
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
@@ -39,8 +46,8 @@ export class PageTitleStrategy extends TitleStrategy {
       this.seo
         ? (this.translate.instant(`${this.seo}.title`) as string)
         : page
-          ? `${page} · Crociata Nera`
-          : 'Crociata Nera',
+          ? `${page} · ${this.site.name()}`
+          : this.site.name(),
     );
     const description = this.translate.instant(`${this.seo ?? DEFAULT_SEO}.description`) as string;
     this.meta.updateTag({ name: 'description', content: description });

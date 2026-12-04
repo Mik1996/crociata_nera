@@ -1,0 +1,169 @@
+@use 'variables' as *;
+@use 'color-palette' as palette;
+
+.settings {
+  display: grid;
+  gap: $space-s;
+}
+
+.intro,
+.hint {
+  margin: 0;
+}
+
+.hint {
+  font-size: var(--cn-fs-sm);
+}
+
+.field {
+  width: 100%;
+}
+
+.lookup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s;
+  align-items: center;
+}
+
+.lookup__field {
+  flex: 1 1 12rem;
+}
+
+.found {
+  display: flex;
+  gap: $space-m;
+  align-items: center;
+  padding: $space-s $space-m;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-l;
+  background: var(--cn-surface-2);
+
+  p {
+    margin: 0;
+  }
+}
+
+.found__badge {
+  width: 3rem;
+  height: 3rem;
+  object-fit: contain;
+}
+
+.found__name {
+  font-weight: 600;
+}
+
+.found__taken {
+  color: var(--cn-red-text);
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-m;
+}
+
+.color {
+  display: inline-flex;
+  gap: $space-s;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    width: 2.5rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid var(--cn-border);
+    border-radius: $radius-s;
+    background: none;
+    cursor: pointer;
+  }
+}
+
+.pictures {
+  margin-top: $space-l;
+  padding-top: $space-m;
+  border-top: 1px solid var(--cn-border);
+
+  h3 {
+    margin: 0 0 $space-xs;
+  }
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: $space-m;
+  margin: $space-m 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  // Name, picture, rule, then "Remove" at the bottom: aligned across the slots of a row.
+  grid-template-rows: auto auto 1fr auto;
+  gap: $space-xs;
+  justify-items: center;
+  text-align: center;
+}
+
+.slot__name {
+  font-weight: 600;
+}
+
+// Flex, not grid: the picture's percentage height must resolve against the box (a grid's `auto`
+// row would ignore it and let a tall picture grow out of the box).
+.slot__picture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border: 2px dashed var(--cn-border);
+  border-radius: $radius-l;
+  background: var(--cn-surface-2);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--cn-gold);
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  crn-icon {
+    font-size: 2rem;
+    color: var(--cn-text-muted);
+  }
+}
+
+// The crest in the same 2:3 box as the mascot, with some room around it: every slot alike.
+.slot--crest .slot__picture img {
+  padding: $space-m;
+  box-sizing: border-box;
+}
+
+.slot__picture--empty {
+  border-style: dashed;
+}
+
+.slot__busy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: palette.alpha(var(--cn-surface), 70%);
+}
+
+.slot__rule {
+  font-size: var(--cn-fs-xs);
+}

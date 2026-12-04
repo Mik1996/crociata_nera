@@ -18,22 +18,22 @@ describe('AuthPanel', () => {
     );
   });
 
-  it('places a Crusader on each side in the poses chosen by the page', async () => {
+  it('places a mascot on each side in the poses chosen by the page', async () => {
     const el = await render({ heading: 'Sign up', pose: 'oath', sidePose: 'heart' });
     expect(el.querySelector('.stage')?.classList).toContain('stage--hero');
-    const poses = [...el.querySelectorAll('crn-crusader')].map((c) => c.getAttribute('data-pose'));
+    const poses = [...el.querySelectorAll('crn-mascot')].map((c) => c.getAttribute('data-pose'));
     expect(poses).toEqual(['oath', 'heart']);
   });
 
   it('repeats the first pose on the right without a side pose', async () => {
     const el = await render({ heading: 'Sign in', pose: 'guard' });
-    const poses = [...el.querySelectorAll('crn-crusader')].map((c) => c.getAttribute('data-pose'));
+    const poses = [...el.querySelectorAll('crn-mascot')].map((c) => c.getAttribute('data-pose'));
     expect(poses).toEqual(['guard', 'guard']);
   });
 
-  it('has no Crusader without a pose', async () => {
+  it('has no mascot without a pose', async () => {
     const el = await render({ heading: 'Sign in' });
-    expect(el.querySelector('crn-crusader')).toBeNull();
+    expect(el.querySelector('crn-mascot')).toBeNull();
     expect(el.querySelector('.stage')?.classList).not.toContain('stage--hero');
   });
 });

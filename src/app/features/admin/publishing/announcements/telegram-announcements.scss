@@ -5,8 +5,11 @@
 }
 
 .views {
-  display: block;
   margin-bottom: $space-l;
+}
+
+.views__icon {
+  margin-inline-end: $space-s;
 }
 
 .count {

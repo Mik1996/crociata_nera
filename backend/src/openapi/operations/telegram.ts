@@ -42,7 +42,7 @@ const announcementPath = requestPart(z.object({ id: z.string() }), {
 
 /** Fields of a war call, as the body describes them. */
 const warCallFields = {
-  clanTag: { description: 'Clan of the Crusade the war is for: `#2J8JVVCLC` (Nera), `#2JU8RPR2G` (Rossa), `#2RRYUGQYJ` (d\'Oro).', example: '#2J8JVVCLC' },
+  clanTag: { description: 'Clan of the alliance the war is for (its tag).', example: '#2J8JVVCLC' },
   startsAt: { description: 'Start of the war search, ISO 8601 with offset (shown in the time of Italy).', example: '2026-12-06T20:00:00.000Z' },
   warType: { description: '`regular` (default) or `friendly`.', example: 'regular' },
   opponent: { description: `Opponent, at most ${WAR_CALL_OPPONENT_LIMIT} characters. Optional.`, example: 'Les Invincibles' },
@@ -157,7 +157,7 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     tag: 'Admin',
     summary: 'List the drafts of the Telegram announcements',
     description:
-      'The drafts prepared by the backend for every clan of the Crusade, and those being published, filtered, sorted and paged (newest first by default). Rows name the drafts only: `GET /admin/announcements/{id}` gives the caption and the pictures; the announcements published or discarded are in `GET /admin/announcements/history`. The query string is the one of every table (see the Tables tag). A draft is prepared when a month closes (wars, Raid Weekends and commendations of the month), a Clan War League season ends, a game season ends (donations), a record of the clan is beaten (perfect wars at every 25) or a member reaches a league higher than any before (Electro League 31 up to Legend League I, one draft per player) or a member ends a Legend League season in Legend League I among the first 10,000 of the world (trophies, world and country position); its figures follow the data until it is published.',
+      'The drafts prepared by the backend for every clan of the alliance, and those being published, filtered, sorted and paged (newest first by default). Rows name the drafts only: `GET /admin/announcements/{id}` gives the caption and the pictures; the announcements published or discarded are in `GET /admin/announcements/history`. The query string is the one of every table (see the Tables tag). A draft is prepared when a month closes (wars, Raid Weekends and commendations of the month), a Clan War League season ends, a game season ends (donations), a record of the clan is beaten (perfect wars at every 25) or a member reaches a league higher than any before (Electro League 31 up to Legend League I, one draft per player) or a member ends a Legend League season in Legend League I among the first 10,000 of the world (trophies, world and country position); its figures follow the data until it is published.',
     access: 'admin',
     rateLimit: ApiName.ADMIN,
     query: tableQueryPart(ANNOUNCEMENT_DRAFTS_TABLE, 'Drafts'),

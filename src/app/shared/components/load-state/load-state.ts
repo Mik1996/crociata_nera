@@ -12,7 +12,8 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL, ClanBadge } from '../../../core/api/clan-badge';
+import { ClanBadge } from '../../../core/api/clan-badge';
+import { SiteIdentity } from '../../../core/site/site-identity';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { isTranslatableError } from '../../../core/i18n/translatable-error';
 import { Connectivity } from '../../../core/pwa/connectivity';
@@ -52,16 +53,16 @@ export class LoadState {
   /** Already translated texts; when missing, the generic messages of the current language are used. */
   readonly loadingMessage = input<string>();
   readonly emptyMessage = input<string>();
-  /** Shown in the empty state only when neither the clan badge nor the clan logo loads. */
+  /** Shown in the empty state only when neither the clan badge nor the logo of the site loads. */
   readonly emptyIcon = input<IconName>('inbox');
   readonly retry = output<void>();
 
   private readonly language = inject(LanguageService);
 
-  /** The empty states show the clan badge, else the clan logo (the icon is the last fallback). */
+  /** The empty states show the clan badge, else the logo of the site (the icon is the last fallback). */
   protected readonly badgeUrl = inject(ClanBadge).url;
   protected readonly badgeFailed = signal(false);
-  protected readonly crestUrl = CLAN_CREST_URL;
+  protected readonly crestUrl = inject(SiteIdentity).logoUrl;
   protected readonly crestFailed = signal(false);
 
   constructor() {

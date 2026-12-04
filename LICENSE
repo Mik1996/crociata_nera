@@ -1,0 +1,16 @@
+Copyright (c) 2026 Michele Messina. All rights reserved.
+
+This repository is published for viewing only. No licence is granted to use, copy, modify, merge,
+publish, distribute, sublicense, sell or host this software or any part of it, nor to create works
+derived from it, without the prior written permission of the copyright holder.
+
+The rights GitHub's Terms of Service grant to its users (viewing this repository and forking it on
+GitHub) are not extended by this notice.
+
+Third-party components keep their own licences: the dependencies listed in package.json and
+backend/package.json, and the fonts and other files of third parties included in this repository.
+
+This site is fan content and is not affiliated with, endorsed, sponsored, or specifically approved by
+Supercell, and Supercell is not responsible for it. Clash of Clans names, pictures and data belong to
+Supercell and are used under Supercell's Fan Content Policy (www.supercell.com/fan-content-policy);
+they are not covered by this notice.

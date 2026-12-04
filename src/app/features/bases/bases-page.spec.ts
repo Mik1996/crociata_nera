@@ -110,6 +110,7 @@ describe('BasesPage', () => {
       vi.unstubAllGlobals();
       // The clan badge of the empty state comes from the public data of the clans: not under test.
       httpMock.match('/api/v1/welcome');
+      httpMock.match('/api/v1/site');
       httpMock.verify();
     });
 
@@ -212,11 +213,13 @@ describe('BasesPage', () => {
       const member = await render(['USER']);
       expect(member.el.querySelector('.make-pdf')).toBeNull();
       httpMock.match('/api/v1/welcome');
+      httpMock.match('/api/v1/site');
       TestBed.resetTestingModule();
 
       const leader = await render(['USER'], undefined, true);
       expect(leader.el.querySelector('.make-pdf')).toBeNull();
       httpMock.match('/api/v1/welcome');
+      httpMock.match('/api/v1/site');
       TestBed.resetTestingModule();
 
       const { el, fixture } = await render(['USER', 'ADMIN']);

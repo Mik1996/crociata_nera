@@ -19,7 +19,7 @@ application and in the suite itself.
   httpOnly, SameSite=Strict, path `/api/v1/auth`, Secure in production) with reuse detection. Email
   confirmation and password reset by emailed one-time links. First administrators via
   `ADMIN_EMAILS` once the address is confirmed.
-- **Access levels** — anonymous · signed-in · member of a clan of the Crusade (verified game account
+- **Access levels** — anonymous · signed-in · member of a clan of the alliance (verified game account
   in Nera, Rossa or d'Oro) · leader/co-leader · leader of Crociata Nera · administrator.
 - **Data** — MongoDB (Atlas `Prod` / `dev`). Game data synced by a scheduler from the Clash of Clans
   API (wars, CWL, raids, members, records, commendations, legends, announcement drafts).
@@ -91,9 +91,10 @@ tests, `sharp` of the backend (test pictures), `scripts/serve-prod.mjs` (now acc
 
 ## 4. Coverage matrix
 
-89 tests (45 P0 · 26 P1 · 15 P2 · 3 P3): security 36, auth 19, clan data 11, admin 8, account 6,
-experience 5, bases 4. 11 of them also run on Firefox and WebKit (`@cross`), 1 on a phone viewport
-(`@mobile`); no known bug is pinned at the moment (`@known-bug`). ✔ = covered, — = not applicable.
+172 tests (123 P0 · 31 P1 · 15 P2 · 3 P3): security 118 (the page access checks of
+`security/route-guards` are one test per kind of visitor and page), auth 19, clan data 12, admin 8,
+account 6, experience 5, bases 4. 33 of them also run on Firefox and WebKit (`@cross`), 1 on a phone
+viewport (`@mobile`); no known bug is pinned at the moment (`@known-bug`). ✔ = covered, — = not applicable.
 
 | Feature | Happy path | Negative / validation | Permissions | Persistence checked | Spec |
 |---|---|---|---|---|---|
@@ -104,9 +105,9 @@ experience 5, bases 4. 11 of them also run on Firefox and WebKit (`@cross`), 1 o
 | Email confirmation | ✔ link from the email, single use | ✔ forged token, old link after "send again", already confirmed | — | ✔ `emailVerified` | `auth/account-recovery` |
 | Password reset | ✔ email link → new password, every device signed out | ✔ single use, same answer for unknown addresses and no email sent | — | ✔ old password refused, new accepted | `auth/account-recovery` |
 | Password change | ✔ this device kept, others signed out | ✔ wrong current password; another device coming back does not sign this one out (BUG-01, fixed) | — | ✔ live sessions counted | `auth/account-recovery` |
-| Game accounts | ✔ link with token from the profile opens the clans' pages at once; unlink closes them | ✔ wrong token, unknown tag, invalid tag, game API unavailable, account outside the Crusade, account verified by another user | ✔ nobody unlinks someone else's account | ✔ | `account/linked-accounts` |
-| Authorization (API) | ✔ every operation, for each allowed caller: exact answer of a probe that changes nothing | ✔ all 80 operations × 7 callers (anonymous, outsider, member, sister clan member, leader, leader of Crociata Nera, administrator): exact 401/403 with the level's message key and no data | ✔ against `access-spec.ts`; the API's operations and documented levels must equal it | — | `security/authorization-matrix` |
-| Authorization (pages) | ✔ each level reaches its pages | ✔ redirects of signed-out users (with `returnUrl`), outsiders, members, leaders | ✔ sister clans | — | `security/route-guards` |
+| Game accounts | ✔ link with token from the profile opens the clans' pages at once; unlink closes them | ✔ wrong token, unknown tag, invalid tag, game API unavailable, account outside the alliance, account verified by another user | ✔ nobody unlinks someone else's account | ✔ | `account/linked-accounts` |
+| Authorization (API) | ✔ every operation, for each allowed caller: exact answer of a probe that changes nothing | ✔ all 80 operations × 7 callers (anonymous, outsider, member, allied clan member, leader, leader of Crociata Nera, administrator): exact 401/403 with the level's message key and no data | ✔ against `access-spec.ts`; the API's operations and documented levels must equal it | — | `security/authorization-matrix` |
+| Authorization (pages) | ✔ each level reaches its pages | ✔ redirects of signed-out users (with `returnUrl`), outsiders, members, leaders | ✔ allied clans | — | `security/route-guards` |
 | Tokens | ✔ | ✔ other secret, `alg: none`, tampered payload, wrong audience, malformed | ✔ demoted admin loses access with a live token; deleted user locked out | ✔ | `security/api-hardening` |
 | CSRF / CORS | ✔ | ✔ foreign `Origin` refused on cookie routes (session untouched); preflight only for the site | — | ✔ | `security/api-hardening` |
 | Rate limits | ✔ another address unaffected | ✔ 11th sign-in → 429 + `Retry-After` even with the right password; reset requests | — | — | `security/api-hardening` |
@@ -132,7 +133,7 @@ and logs) and on an outbound connection attempted by the stack.
 ## 5. Bugs found in the application
 
 While open, each bug had a `@known-bug` test asserting the exact wrong behaviour (README,
-"Conventions"). BUG-01 and BUG-02 are **fixed** (November 2026): their tests now check the correct
+"Conventions"). BUG-01 and BUG-02 are **fixed** (November 2026), BUG-03 too (December 2026): their tests now check the correct
 behaviour, and backend and frontend regression tests failed before the fix and pass after it.
 
 ### BUG-01 — Another device coming back after a password change signs out the device that changed it (fixed)
@@ -191,6 +192,23 @@ button carries the name/description; this also covers instance 3, which the e2e 
 e2e `admin/users-admin.spec.ts` and `admin/publishing.spec.ts` find the switches by their names.
 Not changed: the tooltip descriptions of the admin and lock switches (`matTooltip` on the host)
 still stay on the host element — a separate, minor point.
+
+### BUG-03 — Reloading a page in Firefox while its code downloads is cancelled (fixed)
+
+**Severity: low** (Firefox; the user presses reload, or leaves the page, while a page's code is still
+downloading: the browser does not go where the user asked).
+
+Root cause: leaving a page stops its downloads, the code of the page being opened included. The
+router's error handler (`reloadOnChunkLoadError`, `core/pwa/chunk-load-error.ts`) took that failed
+`import()` for a new deploy and called `location.assign()` on the page being left, which in Firefox
+cancels the navigation under way (`NS_BINDING_ABORTED`); the rejected navigation was also logged as
+an error. Found by `auth/session.spec.ts` "the session survives a reload…" on Firefox, about 2 runs
+in 10, once the stack served HTTPS.
+
+**Fix**: `watchPageExit` notes `beforeunload` (for 5 s: the user may stay) and `pagehide`; while the
+page is being left a failed download neither reloads nor is reported (`handleNavigationError`, with
+the router's `resolveNavigationPromiseOnError`; other navigation errors still reach `ErrorHandler`).
+Regression tests: frontend `chunk-load-error.spec.ts`; the e2e test passes 10 runs in 10 on Firefox.
 
 ### OBS-01 — Users table once showed rows contradicting its filter (not reproduced)
 
@@ -251,7 +269,7 @@ made again.
 | Caddy: security headers, CSP, `X-Forwarded-For` overwrite (the rate limits rely on it), 410 on `/api/coc` | The stack serves the build with `scripts/serve-prod.mjs`, not Caddy; the tests depend on choosing their own `X-Forwarded-For` | review of `deploy/Caddyfile`; post-deploy health check. Recommended: a post-deploy smoke check that a forged `X-Forwarded-For` does not reset the sign-in limit |
 | Real Clash of Clans payload drift | The fake API is built from the documented format | backend schemas tolerate unknown fields; production logs |
 | Visual regressions | Out of scope for a functional suite; the site's look changes often | manual browser check (CLAUDE.md) |
-| Firefox/WebKit on CI | Kept off CI to keep the pipeline fast; run locally with `test:e2e:cross` | 11 `@cross` journeys pass locally on both |
+| Firefox/WebKit on CI | Kept off CI to keep the pipeline fast; run locally with `test:e2e:cross` | the 33 `@cross` tests pass locally on both (the stack serves HTTPS: WebKit keeps no `Secure` cookie over HTTP) |
 | Native programs started by the stack's servers, the stack's orchestrator | The network guard covers Node's network APIs; the orchestrator must download MongoDB on a new machine | none needed today: the servers start no native program |
 
 ## 8. Recommendations

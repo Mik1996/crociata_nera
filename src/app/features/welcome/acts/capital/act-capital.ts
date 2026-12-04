@@ -5,7 +5,7 @@ import { LocalNumberPipe } from '../../../../core/i18n/locale-pipes';
 import { Clan } from '../../../../core/models';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { ScrollyCounter } from '../../../../shared/scrolly/scrolly-counter';
-import { Crusader } from '../../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { ActHeading } from '../act-heading/act-heading';
 
 /**
@@ -17,11 +17,11 @@ const DEPTHS = [-1, 0.6, -0.75, 1, 0.8, -0.6, 0.95, -0.85];
 /**
  * Act II, the capital: the camera glides over the Clan Capital, the Capital Hall rises and the
  * districts fly in around it like floating islands, each at its own depth; then league and
- * points. The Crusader, hand on heart, swears loyalty to it.
+ * points. The mascot, hand on heart, swears loyalty to it.
  */
 @Component({
   selector: 'crn-act-capital',
-  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Crusader, ScrollyCounter],
+  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Mascot, ScrollyCounter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [{ directive: ScrollyAct, inputs: ['actId', 'actLabel', 'actLength'] }],
   templateUrl: './act-capital.html',

@@ -13,7 +13,7 @@ export class PlayerRecordsService {
   private readonly url = `${this.baseUrl}/players`;
   private readonly currentCommendationsUrl = `${this.baseUrl}/commendations/current`;
 
-  /** The commendations held now by the players of the clans of the Crusade. */
+  /** The commendations held now by the players of the clans of the alliance. */
   getCurrentCommendations(): Observable<CurrentCommendations> {
     return this.http
       .get<BaseResult<CurrentCommendations>>(this.currentCommendationsUrl, {

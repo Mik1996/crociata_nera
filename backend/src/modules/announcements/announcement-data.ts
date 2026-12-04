@@ -1,4 +1,4 @@
-import { CRUSADE_CLAN_NAMES, periodSuffix, primaryClanTag } from '@/lib/coc/crusade-clans';
+import { clanName as registryClanName, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
 import {
   COMMENDATION_TYPES,
@@ -133,7 +133,7 @@ export interface WarSide {
   attacks: number;
 }
 
-/** The result of a war of a clan of the Crusade. */
+/** The result of a war of a clan of the alliance. */
 export interface WarData extends ClanPart {
   kind: 'war';
   warKey: string;
@@ -151,7 +151,7 @@ export interface WarData extends ClanPart {
   bestAttackers: { name: string; stars: number; destruction: number; attacks: number; averageTime?: number | null }[];
 }
 
-/** A Raid Weekend of a clan of the Crusade. */
+/** A Raid Weekend of a clan of the alliance. */
 export interface RaidData extends ClanPart {
   kind: 'raid';
   startTime: string;
@@ -178,7 +178,7 @@ export interface RaidData extends ClanPart {
 export interface LineupPlayer {
   name: string;
   townHallLevel: number | null;
-  /** Clan of the Crusade the player is in now (they may have to move to the clan of the CWL). */
+  /** Clan of the alliance the player is in now (they may have to move to the clan of the CWL). */
   clanTag: string;
 }
 
@@ -190,11 +190,11 @@ export interface LineupData extends ClanPart {
   reserves: LineupPlayer[];
 }
 
-/** A clan of the Crusade that reached a new level. */
+/** A clan of the alliance that reached a new level. */
 export interface ClanLevelData extends ClanPart {
   kind: 'clanLevel';
   level: number;
-  /** Badge of the clan in the game (from the game's servers); `null` when unknown: the crest of the Crusade instead. */
+  /** Badge of the clan in the game (from the game's servers); `null` when unknown: the crest of the alliance instead. */
   badgeUrl: string | null;
 }
 
@@ -230,7 +230,7 @@ export type AnnouncementData =
   | WarCallData;
 
 export function clanName(clanTag: string): string {
-  return CRUSADE_CLAN_NAMES[clanTag] ?? clanTag;
+  return registryClanName(clanTag);
 }
 
 /** The commendations awarded in some periods, grouped by commendation (catalogue order). */
@@ -401,7 +401,7 @@ export async function buildCwlData(clanTag: string, season: string): Promise<Cwl
  * (totals saved before the clan was tracked count for the main clan). `null` when nobody donated there.
  */
 export async function buildDonationsData(clanTag: string, season: string): Promise<DonationsData | null> {
-  const clanFilter = clanTag === primaryClanTag() ? { $in: [clanTag, null] } : clanTag;
+  const clanFilter = clanTag === untaggedClanTag() ? { $in: [clanTag, null] } : clanTag;
   const totals = await DonationTotalModel.find({ season, clanTag: clanFilter, donations: { $gt: 0 } })
     .sort({ donations: -1, playerName: 1 })
     .lean();

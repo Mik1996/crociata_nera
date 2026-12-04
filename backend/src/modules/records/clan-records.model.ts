@@ -20,7 +20,7 @@ const leagueRecordSchema = new Schema(
 );
 
 /**
- * All-time records of a clan of the Crusade, one document per clan. The main clan is seeded with the
+ * All-time records of a clan of the alliance, one document per clan. The main clan is seeded with the
  * records known before the backend tracked them (`INITIAL_CLAN_RECORDS`), the other clans with
  * nothing (`EMPTY_CLAN_RECORDS`: their first read sets every record); then improved by the sync whenever the Clash of
  * Clans API shows a better value; a record never gets worse.

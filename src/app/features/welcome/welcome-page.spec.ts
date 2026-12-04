@@ -1,10 +1,12 @@
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catchError, forkJoin, map, Observable, of, throwError } from 'rxjs';
-import { CLAN_CRESTS } from '../../core/api/clan-badge';
+import { demoClans, demoSite } from '../../core/mock/demo-clans';
 import { CocApiService } from '../../core/api/coc-api';
 import { APP_CONFIG, AppConfig } from '../../core/config/app-config';
 import { Clan, ClanRanks, ClanRecords } from '../../core/models';
+import DEMO_TEXTS from '../../core/mock/demo-texts.json';
+import { useSiteTexts } from '../../testing/i18n';
 import { WelcomePage } from './welcome-page';
 
 const clan: Clan = {
@@ -37,7 +39,7 @@ const clan: Clan = {
 const roster = (count: number): Clan['members'] =>
   Array.from({ length: count }, (_, i) => ({
     tag: `#P${i}`,
-    name: `Crusader ${i}`,
+    name: `Mascot ${i}`,
     role: 'member' as const,
     townHall: 17,
     expLevel: 200,
@@ -60,7 +62,7 @@ describe('WelcomePage', () => {
     data: Clan,
     ranks: ClanRanks = { local: 12, global: null },
     clanRecords: Observable<ClanRecords> = of(records),
-    sisterClan: (tag: string) => Observable<Clan> = (tag) =>
+    alliedClan: (tag: string) => Observable<Clan> = (tag) =>
       of({
         ...clan,
         tag,
@@ -73,25 +75,29 @@ describe('WelcomePage', () => {
         {
           provide: CocApiService,
           useValue: {
-            // The backend leaves out a sister clan that cannot be read.
+            // The backend leaves out an allied clan that cannot be read.
             getWelcome: () =>
               forkJoin(
                 ['#2JU8RPR2G', '#2RRYUGQYJ'].map((tag) =>
-                  sisterClan(tag).pipe(catchError(() => of(null))),
+                  alliedClan(tag).pipe(catchError(() => of(null))),
                 ),
               ).pipe(
-                map((sisters) => ({
+                map((alliedClans) => ({
                   clan: data,
-                  sisters: sisters.filter((c): c is Clan => c !== null),
+                  alliedClans: alliedClans.filter((c): c is Clan => c !== null),
                   ranks,
                 })),
               ),
             getClanRecords: () => clanRecords,
+            getClans: () => of(demoClans({ tag: data.tag, name: data.name })),
+            getSite: () => of(demoSite(data.name)),
           },
         },
         { provide: APP_CONFIG, useValue: { clanTag: '#2J8JVVCLC' } as AppConfig },
       ],
     });
+    // Crociata Nera's own words, as the demo and the production site have them.
+    useSiteTexts(DEMO_TEXTS, { site: data.name, mainClan: data.name });
     const fixture = TestBed.createComponent(WelcomePage);
     await fixture.whenStable();
     // The engine numbers the acts after the first render.
@@ -115,8 +121,8 @@ describe('WelcomePage', () => {
       'annals',
       'code',
       'code-scroll',
-      'sister-red',
-      'sister-gold',
+      'allied-red',
+      'allied-gold',
       'legion',
       'call',
     ]);
@@ -137,30 +143,30 @@ describe('WelcomePage', () => {
     expect(el.querySelector('#army .act-heading__kicker')!.textContent).toContain('Atto I');
     expect(el.querySelector('#legion .act-heading__kicker')!.textContent).toContain('Atto VIII');
     expect(el.querySelector('#call .act-heading__kicker')!.textContent).toContain('Atto IX');
-    // The Black Crusader changes pose from act to act.
-    const poses = Array.from(el.querySelectorAll('crn-crusader')).map((c) =>
+    // The main mascot changes pose from act to act.
+    const poses = Array.from(el.querySelectorAll('crn-mascot')).map((c) =>
       c.getAttribute('data-pose'),
     );
     expect(poses).toEqual(['stand', 'guard', 'heart', 'fist', 'oath', 'stand', 'stand']);
-    // The call gathers the three Crusaders of the Crusade in one picture.
+    // The call gathers the three mascots of the alliance in one picture.
     expect(el.querySelector<HTMLImageElement>('#call .call__figures')!.getAttribute('src')).toBe(
       'images/crusader/crusader-trio-800.webp',
     );
     expect(
-      el.querySelector<HTMLImageElement>('#prologue crn-crusader img')!.getAttribute('src'),
+      el.querySelector<HTMLImageElement>('#prologue crn-mascot img')!.getAttribute('src'),
     ).toBe('images/crusader/crusader-stand-640.webp');
   });
 
-  it('presents the sister clans like the prologue, each with its Crusader and a link to the game', async () => {
+  it('presents the allied clans like the prologue, each with its mascot and a link to the game', async () => {
     const el = await render(clan);
 
-    const red = el.querySelector('#sister-red')!;
-    expect(red.querySelector('crn-clan-hero')!.classList).toContain('clan-hero--red');
+    const red = el.querySelector('#allied-red')!;
+    expect(red.querySelector('crn-clan-hero')!.classList).toContain('cn-look--red');
     expect(red.querySelector('h2.clan-name .clan-name__metal')!.textContent!.trim()).toBe(
       'Crociata Rossa',
     );
     expect(red.querySelector('.hero__kicker')!.textContent).toContain('Atto VI · Clan gemello');
-    expect(red.querySelector<HTMLImageElement>('crn-crusader img')!.getAttribute('src')).toBe(
+    expect(red.querySelector<HTMLImageElement>('crn-mascot img')!.getAttribute('src')).toBe(
       'images/crusader/crusader-red-stand-640.webp',
     );
     const cta = red.querySelector<HTMLAnchorElement>('.hero__cta')!;
@@ -169,23 +175,23 @@ describe('WelcomePage', () => {
     );
     expect(cta.target).toBe('_blank');
 
-    const gold = el.querySelector('#sister-gold')!;
+    const gold = el.querySelector('#allied-gold')!;
     expect(gold.querySelector('.hero__kicker')!.textContent).toContain('Atto VII');
-    expect(gold.querySelector<HTMLImageElement>('crn-crusader img')!.getAttribute('src')).toBe(
+    expect(gold.querySelector<HTMLImageElement>('crn-mascot img')!.getAttribute('src')).toBe(
       'images/crusader/crusader-gold-stand-640.webp',
     );
     // Only Crociata Nera has the page title.
     expect(el.querySelectorAll('h1')).toHaveLength(1);
   });
 
-  it('leaves out a sister clan that cannot be read', async () => {
+  it('leaves out an allied clan that cannot be read', async () => {
     const el = await render(clan, undefined, undefined, (tag) =>
       tag === '#2JU8RPR2G'
         ? throwError(() => new Error('offline'))
         : of({ ...clan, tag, name: "Crociata d'Oro" }),
     );
-    expect(el.querySelector('#sister-red')).toBeNull();
-    expect(el.querySelector('#sister-gold .hero__kicker')!.textContent).toContain('Atto VI');
+    expect(el.querySelector('#allied-red')).toBeNull();
+    expect(el.querySelector('#allied-gold .hero__kicker')!.textContent).toContain('Atto VI');
     expect(el.querySelector('#call .act-heading__kicker')!.textContent).toContain('Atto VIII');
   });
 
@@ -220,7 +226,7 @@ describe('WelcomePage', () => {
   it('falls back to the clan logos when the badges fail to load', async () => {
     const el = await render(clan);
     const heroBadges = () =>
-      ['#prologue', '#sister-red', '#sister-gold'].map((act) =>
+      ['#prologue', '#allied-red', '#allied-gold'].map((act) =>
         el.querySelector<HTMLImageElement>(`${act} .badge-stage__badge`)!,
       );
     heroBadges().forEach((badge) => badge.dispatchEvent(new Event('error')));
@@ -230,15 +236,12 @@ describe('WelcomePage', () => {
     );
     await TestBed.inject(ApplicationRef).whenStable();
 
-    // Each clan of the Crusade has its own crowned helmet.
-    expect(heroBadges().map((badge) => badge.getAttribute('src'))).toEqual([
-      CLAN_CRESTS.black,
-      CLAN_CRESTS.red,
-      CLAN_CRESTS.gold,
-    ]);
+    // Each clan of the alliance has its own crowned helmet.
+    const crests = ['black', 'red', 'gold'].map((look) => `images/clan-crest-${look}.webp`);
+    expect(heroBadges().map((badge) => badge.getAttribute('src'))).toEqual(crests);
     expect(
       cards().map((c) => c.querySelector('.enlist__clan-badge')?.getAttribute('src') ?? null),
-    ).toEqual([CLAN_CRESTS.black, CLAN_CRESTS.red, CLAN_CRESTS.gold]);
+    ).toEqual(crests);
   });
 
   it('shows the districts of the capital around the Capital Hall, each with its name and level', async () => {
@@ -418,14 +421,14 @@ describe('WelcomePage', () => {
 
   it('keeps recruitment open while at least one of the three clans has a free spot', async () => {
     const full = roster(50);
-    const fullSister = (tag: string) => of({ ...clan, tag, name: tag, members: full });
+    const fullAllied = (tag: string) => of({ ...clan, tag, name: tag, members: full });
 
     const open = await render({ ...clan, members: full });
     expect(open.querySelector('.recruit__title')!.textContent).toContain('Unisciti a noi');
     expect(open.querySelector('.recruit__kicker')!.textContent).toContain('Reclutamento aperto');
 
     TestBed.resetTestingModule();
-    const closed = await render({ ...clan, members: full }, undefined, undefined, fullSister);
+    const closed = await render({ ...clan, members: full }, undefined, undefined, fullAllied);
     const kicker = closed.querySelector('.recruit__kicker')!;
     expect(kicker.textContent).toContain('Reclutamento chiuso');
     expect(kicker.classList).toContain('recruit__kicker--closed');
@@ -439,7 +442,11 @@ describe('WelcomePage', () => {
       'Crociata Rossa',
       "Crociata d'Oro",
     ]);
-    expect(cards.map((c) => c.getAttribute('data-order'))).toEqual(['black', 'red', 'gold']);
+    expect(cards.map((c) => [...c.classList].find((name) => name.startsWith('cn-look--')))).toEqual([
+      'cn-look--black',
+      'cn-look--red',
+      'cn-look--gold',
+    ]);
     expect(cards.map((c) => c.querySelector<HTMLAnchorElement>('.enlist__cta')!.href)).toEqual([
       'https://link.clashofclans.com/it?action=OpenClanProfile&tag=%232J8JVVCLC',
       'https://link.clashofclans.com/it?action=OpenClanProfile&tag=%232JU8RPR2G',

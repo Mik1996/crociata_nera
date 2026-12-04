@@ -1,15 +1,15 @@
 import { Types } from 'mongoose';
 import { UserRole } from '@/lib/auth/user-role';
 import { fetchClan } from '@/lib/coc/coc-client';
-import { crusadeClanTags, primaryClanTag } from '@/lib/coc/crusade-clans';
+import { allianceClanTags, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { PublicUser, toPublicUser, UserDocument, UserModel } from '@/modules/auth/user.model';
 import { ClanRosterModel } from './clan-roster.model';
 
 /**
- * Members of the clans of the Crusade (with a verified linked account) see the whole site;
+ * Members of the clans of the alliance (with a verified linked account) see the whole site;
  * everybody else only the public pages.
  */
-export { CRUSADE_CLAN_TAGS, crusadeClanTags } from '@/lib/coc/crusade-clans';
+export { allianceClanTags } from '@/lib/coc/alliance-clans';
 
 /** How long a member list read from the Clash of Clans API is trusted. */
 export const ROSTER_TTL_MS = 5 * 60_000;
@@ -17,11 +17,11 @@ export const ROSTER_TTL_MS = 5 * 60_000;
 const RETRY_AFTER_FAILURE_MS = 60_000;
 
 interface Members {
-  /** Every member of the clans of the Crusade (upper case). */
+  /** Every member of the clans of the alliance (upper case). */
   tags: Set<string>;
-  /** Leaders and co-leaders of the clans of the Crusade (upper case). */
+  /** Leaders and co-leaders of the clans of the alliance (upper case). */
   leaderTags: Set<string>;
-  /** The leader (role `leader`, not co-leaders) of the main clan, Crociata Nera (upper case). */
+  /** The leader (role `leader`, not co-leaders) of the main clan (upper case). */
   chiefTags: Set<string>;
 }
 
@@ -38,58 +38,58 @@ let cache: MemberCache | null = null;
 let loading: Promise<Members> | null = null;
 
 /**
- * Tags (upper case) of the current members of the clans of the Crusade. Each clan's list is read
+ * Tags (upper case) of the current members of the clans of the alliance. Each clan's list is read
  * from the Clash of Clans API at most every {@link ROSTER_TTL_MS} and saved: when the API cannot be
  * reached, the last saved list is used, so members are not locked out by an outage.
  */
-export async function crusadeMemberTags(): Promise<Set<string>> {
-  return (await crusadeMembers()).tags;
+export async function allianceMemberTags(): Promise<Set<string>> {
+  return (await allianceMembers()).tags;
 }
 
-/** Tags (upper case) of the leaders and co-leaders of the clans of the Crusade; same cache as {@link crusadeMemberTags}. */
-export async function crusadeLeaderTags(): Promise<Set<string>> {
-  return (await crusadeMembers()).leaderTags;
+/** Tags (upper case) of the leaders and co-leaders of the clans of the alliance; same cache as {@link allianceMemberTags}. */
+export async function allianceLeaderTags(): Promise<Set<string>> {
+  return (await allianceMembers()).leaderTags;
 }
 
-/** Tag (upper case) of the leader of the main clan, in a set (empty while unknown); same cache as {@link crusadeMemberTags}. */
-export async function crusadeChiefTags(): Promise<Set<string>> {
-  return (await crusadeMembers()).chiefTags;
+/** Tag (upper case) of the leader of the main clan, in a set (empty while unknown); same cache as {@link allianceMemberTags}. */
+export async function allianceChiefTags(): Promise<Set<string>> {
+  return (await allianceMembers()).chiefTags;
 }
 
-function crusadeMembers(): Promise<Members> {
+function allianceMembers(): Promise<Members> {
   if (cache && Date.now() < cache.expiresAt) return Promise.resolve(cache);
   loading ??= loadMembers().finally(() => (loading = null));
   return loading;
 }
 
-/** Signed-in user with full access: administrator, or owner of a verified account in a clan of the Crusade. */
+/** Signed-in user with full access: administrator, or owner of a verified account in a clan of the alliance. */
 export async function hasClanAccess(user: { roles: readonly string[]; playerTags: readonly string[] }): Promise<boolean> {
   if (user.roles.includes(UserRole.ADMIN)) return true;
   if (!user.playerTags.length) return false;
-  const members = await crusadeMemberTags();
+  const members = await allianceMemberTags();
   return user.playerTags.some((tag) => members.has(tag.toUpperCase()));
 }
 
 /**
  * Signed-in user who leads a clan (exports the CWL line-up): administrator, or owner of a verified
- * account that is leader or co-leader of a clan of the Crusade.
+ * account that is leader or co-leader of a clan of the alliance.
  */
 export async function hasLeaderAccess(user: { roles: readonly string[]; playerTags: readonly string[] }): Promise<boolean> {
   if (user.roles.includes(UserRole.ADMIN)) return true;
   if (!user.playerTags.length) return false;
-  const leaders = await crusadeLeaderTags();
+  const leaders = await allianceLeaderTags();
   return user.playerTags.some((tag) => leaders.has(tag.toUpperCase()));
 }
 
 /**
  * Signed-in user who decides the CWL line-up (closes and reopens the selections, excludes players):
- * administrator, or owner of the verified account that is the leader of the main clan, Crociata Nera
- * (co-leaders and the leaders of the sister clans do not).
+ * administrator, or owner of the verified account that is the leader of the main clan
+ * (co-leaders and the leaders of the allied clans do not).
  */
 export async function hasChiefAccess(user: { roles: readonly string[]; playerTags: readonly string[] }): Promise<boolean> {
   if (user.roles.includes(UserRole.ADMIN)) return true;
   if (!user.playerTags.length) return false;
-  const chiefs = await crusadeChiefTags();
+  const chiefs = await allianceChiefTags();
   return user.playerTags.some((tag) => chiefs.has(tag.toUpperCase()));
 }
 
@@ -129,7 +129,7 @@ export function resetClanAccessCache(): void {
 }
 
 async function loadMembers(): Promise<Members> {
-  const clanTags = crusadeClanTags();
+  const clanTags = allianceClanTags();
   const saved = new Map(
     (await ClanRosterModel.find({ clanTag: { $in: clanTags } }).lean()).map((roster) => [roster.clanTag, roster]),
   );

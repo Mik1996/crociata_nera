@@ -1,4 +1,4 @@
-import { CRUSADE_CLAN_NAMES } from '@/lib/coc/crusade-clans';
+import { clanName } from '@/lib/coc/alliance-clans';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
 import { SelectionRow, SelectionStatus } from './cwl-selection.rules';
 import { getCwlSelection } from './cwl-selection.service';
@@ -14,7 +14,7 @@ export const CWL_SELECTION_TABLE = defineTable<SelectionRow>(
     name: {
       label: "the player's name or tag, or the name of their clan",
       filter: 'text',
-      value: (p) => [p.name, p.tag, CRUSADE_CLAN_NAMES[p.clanTag] ?? p.clanTag],
+      value: (p) => [p.name, p.tag, clanName(p.clanTag)],
       sort: (p) => p.name,
     },
     status: { label: 'the place in the line-up', filter: 'select', options: SELECTION_STATUSES, sort: true },

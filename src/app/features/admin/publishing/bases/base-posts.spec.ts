@@ -5,20 +5,19 @@ describe('BasePosts', () => {
   let httpMock: HttpTestingController;
 
   async function render(initial = status) {
-    const rendered = await renderPublishingPage(undefined, initial);
+    const rendered = await renderPublishingPage('channels', initial);
     httpMock = rendered.httpMock;
     return rendered;
   }
 
   afterEach(() => httpMock.verify());
 
-  it('shows how the posts stand on the bases tab, without managing the channels', async () => {
+  it('shows how the posts stand on the Telegram page', async () => {
     const { el } = await render();
     const bases = el.querySelector('crn-base-posts')!;
     expect(bases.textContent).toContain('12');
     expect(bases.textContent).toContain('Basi TH19 in attesa: 3');
     expect(bases.textContent).toContain('Bad Request: wrong file');
-    expect(bases.querySelector('crn-select, mat-slide-toggle')).toBeNull();
   });
 
   it('retries the failed posts', async () => {

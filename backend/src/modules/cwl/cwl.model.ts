@@ -19,7 +19,7 @@ const leagueWarSchema = new Schema(
  */
 const cwlSeasonSchema = new Schema(
   {
-    /** Season, `YYYY-MM`: one document per clan of the Crusade and season. */
+    /** Season, `YYYY-MM`: one document per clan of the alliance and season. */
     season: { type: String, required: true },
     clanTag: { type: String, required: true },
     /** `preparation`, `inWar` or `ended`. */

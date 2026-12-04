@@ -40,10 +40,10 @@ Minimums: `MIN_WARS = 3`, `PERFECT_MIN_ATTACKS = 4`, `CWL_MIN_ATTACKS = 3`.
 | `chiefHunter` | each ended regular war | 3★ on the enemy map position 1 (`CHIEF_POSITION`): the first one, or a repeat when the clan already had `teamSize × 3` stars before it (attacks replayed by `order`); one per player and war | one-off, sapphire | 95000029 |
 | `fortress` | each ended regular war | attacked ≥ 2 times, best attack received < 3★ | one-off, emerald | 95000030 |
 | `perfectWar` | each ended regular war | ≥ 1 attack and every attack made three-star, in a war won (`victory`) with `teamSize × 3` stars | one-off, pearl | 95000031 |
-| `legendTop` | processed Legend League season (whole Crusade) | final world rank ≤ 10 000 (`LegendSeasons.results`; the season the tracking started from gets its results read late from the final ranking, `resultsReadLateAt`, and its period is checked again); backend only, the frontend has no Legend results | one-off, obsidian | 95000032 |
+| `legendTop` | processed Legend League season (whole alliance) | final world rank ≤ 10 000 (`LegendSeasons.results`; the season the tracking started from gets its results read late from the final ranking, `resultsReadLateAt`, and its period is checked again); backend only, the frontend has no Legend results | one-off, obsidian | 95000032 |
 
 Period keys: `war:<warKey>`, `legends:<seasonId>` (no clan suffix), `month:YYYY-MM`, `raid:<startTime ISO>`, `cwl:YYYY-MM`, `donations:YYYY-MM`, plus
-`@<clanTag>` for sister clans. A month closes ≥ 3 h after its end (`MONTH_CLOSE_GRACE_MS`) and only when
+`@<clanTag>` for allied clans. A month closes ≥ 3 h after its end (`MONTH_CLOSE_GRACE_MS`) and only when
 no war ending in it is still open; raids when ended with members saved; CWL when the season is ended.
 `donor` is awarded live during the season, tiers only go up, frozen at season end. A war closes as soon
 as it is saved as ended (a war saved without members closes with no awards). A war period keeps the `kinds` it was

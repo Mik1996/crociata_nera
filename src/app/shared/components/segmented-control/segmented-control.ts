@@ -1,12 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input, model } from '@angular/core';
+import { SiteClan } from '../../../core/clans/site-clan';
+import { ClanLook } from '../../directives/clan-look';
 import { Icon } from '../icon/icon';
 import { IconName } from '../icon/icon-names';
-
-/**
- * Colour of the chosen segment: `gold` (default) or the colours of a clan of the Crusade (the fill
- * of its buttons, as `crn-tag`'s clan tones).
- */
-export type SegmentTone = 'gold' | 'clan-black' | 'clan-red' | 'clan-gold';
 
 /** One choice of a `crn-segmented-control`: the label is shown as it is (already translated). */
 export interface SegmentOption<T> {
@@ -15,17 +11,21 @@ export interface SegmentOption<T> {
   /** Shown instead of `label` when the control is narrow (phones); the full label stays for screen readers. */
   shortLabel?: string;
   icon?: IconName;
-  tone?: SegmentTone;
+  /**
+   * The colours of a clan of the alliance for the chosen segment (the fill of its buttons, as
+   * `crn-tag`'s `clan` tone); gold without it.
+   */
+  look?: Pick<SiteClan, 'look' | 'colors'>;
 }
 
 /**
  * A few mutually exclusive choices side by side, the chosen one filled (e.g. the clan of the
- * Crusade a page shows). A radio group for assistive technologies: one tab stop, arrow keys move
+ * alliance a page shows). A radio group for assistive technologies: one tab stop, arrow keys move
  * the choice. Bind `[value]` and `(valueChange)`, or `[(value)]`; `label` names the group.
  */
 @Component({
   selector: 'crn-segmented-control',
-  imports: [Icon],
+  imports: [ClanLook, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'radiogroup', '[attr.aria-label]': 'label()' },
   templateUrl: './segmented-control.html',

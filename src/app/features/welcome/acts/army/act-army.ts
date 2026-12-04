@@ -4,7 +4,7 @@ import { Clan, ClanRanks } from '../../../../core/models';
 import { LocalNumberPipe } from '../../../../core/i18n/locale-pipes';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { ScrollyCounter } from '../../../../shared/scrolly/scrolly-counter';
-import { Crusader } from '../../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { ActHeading } from '../act-heading/act-heading';
 
 /** Clan size limit in Clash of Clans. */
@@ -26,12 +26,12 @@ export interface ArmyStat {
 
 /**
  * Act I, the army: the clan in numbers (members, wars won, win streak, clan points, rankings) on
- * banners that drop one after the other while the numbers count up, with the Crusader on guard
+ * banners that drop one after the other while the numbers count up, with the mascot on guard
  * in front of his army.
  */
 @Component({
   selector: 'crn-act-army',
-  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Crusader, ScrollyCounter],
+  imports: [TranslatePipe, LocalNumberPipe, ActHeading, Mascot, ScrollyCounter],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [{ directive: ScrollyAct, inputs: ['actId', 'actLabel', 'actLength'] }],
   templateUrl: './act-army.html',

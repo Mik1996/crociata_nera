@@ -35,7 +35,7 @@ const WAR_END_TOLERANCE_MS = 60 * 1000;
  * 3. completes ended wars with the war log (final stars, destruction, result, clan XP).
  *
  * Every step is idempotent: running it twice, or from two instances, gives the same data.
- * Runs for one clan: the main one (`CLAN_TAG`) unless another clan of the Crusade is given.
+ * Runs for one clan: the main one (`CLAN_TAG`) unless another clan of the alliance is given.
  */
 export async function syncWars(now = new Date(), clanTag: string | null = env().CLAN_TAG ?? null): Promise<WarSyncReport> {
   const report: WarSyncReport = {

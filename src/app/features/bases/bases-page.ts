@@ -139,7 +139,7 @@ export class BasesPage {
   protected readonly collapsed = signal<ReadonlySet<number>>(new Set());
 
   /**
-   * The linked accounts in a clan of the Crusade, with their town hall: read only to pick the
+   * The linked accounts in a clan of the alliance, with their town hall: read only to pick the
    * default filter (no request without linked accounts).
    */
   private readonly memberships = rxResource({

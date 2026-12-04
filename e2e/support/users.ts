@@ -13,14 +13,14 @@ import {
 /**
  * What a test user can reach:
  * - `none`: signed in, no game account linked (only the profile and public pages);
- * - `outside`: a verified game account that is not in a clan of the Crusade (same as `none`);
+ * - `outside`: a verified game account that is not in a clan of the alliance (same as `none`);
  * - `member`: elder/member of Crociata Nera (the clans' pages);
- * - `sister`: member of Crociata Rossa or Crociata d'Oro (the clans' pages too);
- * - `leader`: co-leader of a clan of the Crusade (also exports the CWL line-up);
+ * - `allied`: member of Crociata Rossa or Crociata d'Oro (the clans' pages too);
+ * - `leader`: co-leader of a clan of the alliance (also exports the CWL line-up);
  * - `chief`: the leader of Crociata Nera (also decides the CWL line-up). One account only: one test
  *   at a time can use it.
  */
-export type Access = 'none' | 'outside' | 'member' | 'sister' | 'leader' | 'chief';
+export type Access = 'none' | 'outside' | 'member' | 'allied' | 'leader' | 'chief';
 
 export interface UserOptions {
   access?: Access;
@@ -61,6 +61,8 @@ export async function newApiClient(
 ): Promise<ApiClient> {
   const context = await playwrightRequest.newContext({
     baseURL: FRONTEND_URL,
+    // The stack's certificate is self-signed (e2e/stack/config.mjs).
+    ignoreHTTPSErrors: true,
     extraHTTPHeaders: { 'x-forwarded-for': ip },
   });
   contexts.push(context);

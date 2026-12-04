@@ -1,6 +1,6 @@
 ---
 name: crn-base-arsenal
-description: Rules and code map of the Crociata Nera base arsenal — defense bases by town hall level from in-game layout links, screenshots re-encoded as WebP in MongoDB, clan castle troops, member proposals with admin moderation (PENDING/APPROVED/REJECTED), the bases PDF, and the Telegram post of every published base in the channel of its town hall. Use when changing anything about bases, proposals, moderation, base images, clan castle capacity, the bases page, the Publishing → bases/channels tabs, or base posts on Telegram.
+description: Rules and code map of the Crociata Nera base arsenal — defense bases by town hall level from in-game layout links, screenshots re-encoded as WebP in MongoDB, clan castle troops, member proposals with admin moderation (PENDING/APPROVED/REJECTED), the bases PDF, and the Telegram post of every published base in the channel of its town hall. Use when changing anything about bases, proposals, moderation, base images, clan castle capacity, the bases page, the admin pages /admin/bases and /admin/telegram, or base posts on Telegram.
 ---
 
 # Base arsenal
@@ -51,7 +51,7 @@ hall or be removed. Bot off without `TELEGRAM_BOT_TOKEN`.
 | Frontend data | `src/app/core/backend/defense-bases.service.ts` (+ `core/mock/mock-defense-bases.service.ts`) |
 | Arsenal page | `src/app/features/bases/` (`bases-page`, `base-arsenal`, `components/`: form, image, delete dialogs, clan castle picker, my proposals, rejection reason) |
 | Bases PDF (admins) | `features/bases/pdf/` + `components/bases-pdf-editor.ts` (`PdfToolkit`) |
-| Moderation & posts | `src/app/features/admin/publishing/bases/` (`base-moderation`, `proposal-decision-dialog`, `base-posts`, `proposal-telegram`), channels tab `publishing/channels/` |
+| Moderation & posts | `src/app/features/admin/publishing/bases/` (`base-moderation`, `proposal-decision-dialog`, `base-posts`, `proposal-telegram`; page `base-proposals-page`), Telegram page `publishing/channels/` (`telegram-page`, `telegram-bot`) |
 
 ## When changing it
 

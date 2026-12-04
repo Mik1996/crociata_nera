@@ -79,7 +79,7 @@
             [source]="ranking"
             [columns]="columns"
             [caption]="'statistics.ranking' | translate: { period: periodLabel(period()) }"
-            [filters]="rankingFilters"
+            [filters]="rankingFilters()"
             matSort
             matSortActive="averageStarsPerWar"
             matSortDirection="desc"
@@ -136,9 +136,7 @@
                 }}</span>
               </th>
               <td mat-cell *matCellDef="let r">
-                <crn-tag [tone]="clanTone(r.clanTag)" appearance="solid">
-                  {{ clanNames.get(r.clanTag) ?? r.clanTag }}
-                </crn-tag>
+                <crn-clan-tag [clanTag]="r.clanTag" />
               </td>
             </ng-container>
 
@@ -335,7 +333,7 @@
             [columns]="warColumns"
             [caption]="'statistics.periodWars' | translate: { n: periodData()?.wars?.length ?? 0 }"
             [pageSize]="25"
-            [filters]="warFilters"
+            [filters]="warFilters()"
           >
             <ng-container matColumnDef="date">
               <th mat-header-cell *matHeaderCellDef>{{ 'common.date' | translate }}</th>
@@ -344,9 +342,7 @@
             <ng-container matColumnDef="clan">
               <th mat-header-cell *matHeaderCellDef>{{ 'players.clan' | translate }}</th>
               <td mat-cell *matCellDef="let w">
-                <crn-tag [tone]="clanTone(w.clanTag)" appearance="solid">
-                  {{ clanNames.get(w.clanTag) ?? w.clanTag }}
-                </crn-tag>
+                <crn-clan-tag [clanTag]="w.clanTag" />
               </td>
             </ng-container>
             <ng-container matColumnDef="opponent">

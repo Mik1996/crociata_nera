@@ -19,16 +19,17 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, filter, forkJoin, map, of } from 'rxjs';
-import { CLAN_CREST_URL, ClanBadge } from '../core/api/clan-badge';
+import { ClanBadge } from '../core/api/clan-badge';
 import { CocApiService } from '../core/api/coc-api';
 import { guestRedirect, needsSignIn, returnUrlParams } from '../core/backend/auth.guards';
 import { AuthService } from '../core/backend/auth.service';
 import { PendingPublications } from '../core/backend/pending-publications';
 import { APP_CONFIG } from '../core/config/app-config';
+import { SiteIdentity } from '../core/site/site-identity';
 import { LanguageService } from '../core/i18n/language.service';
 import { LanguageCode } from '../core/i18n/languages';
 import { Connectivity } from '../core/pwa/connectivity';
-import { ThemeService } from '../core/theme/theme.service';
+import { ClanTheme } from '../core/theme/clan-theme';
 import { Alert } from '../shared/components/alert/alert';
 import { Avatar } from '../shared/components/avatar/avatar';
 import { Icon } from '../shared/components/icon/icon';
@@ -56,7 +57,7 @@ interface MenuGroup {
 /**
  * Main layout: header with the clan name, side navigation and content.
  * The side navigation is always there: signed out it only offers the public pages and the
- * settings (theme and language).
+ * settings (language).
  */
 @Component({
   selector: 'crn-shell',
@@ -86,17 +87,19 @@ export class Shell {
   /** Absent while signed out (the navigation is not rendered). */
   private readonly sidenav = viewChild(MatSidenav);
 
-  protected readonly clanName = this.config.clanName;
+  /** The name of the site (SiteIdentity): the brand of the header. */
+  protected readonly siteName = inject(SiteIdentity).name;
   protected readonly clanTag = this.config.clanTag;
   protected readonly useMock = this.config.useMockApi;
 
-  /** Official clan badge (badgeUrls.large); if missing or failing to load, the clan logo is shown. */
+  /** Official clan badge (badgeUrls.large); if missing or failing to load, the logo of the site is shown. */
   protected readonly badgeUrl = inject(ClanBadge).url;
   protected readonly badgeFailed = signal(false);
-  protected readonly crestUrl = CLAN_CREST_URL;
+  protected readonly crestUrl = inject(SiteIdentity).logoUrl;
 
   protected readonly language = inject(LanguageService);
-  protected readonly theme = inject(ThemeService);
+  /** The accents of the site follow the clan the page shows (created with the shell). */
+  private readonly clanTheme = inject(ClanTheme);
   protected readonly auth = inject(AuthService);
   /** What waits on the Publications page: the badge next to "Publications" (administrators). */
   protected readonly pendingPublications = inject(PendingPublications);
@@ -108,7 +111,7 @@ export class Shell {
   private readonly api = inject(CocApiService);
 
   /**
-   * The clans' pages are only for administrators and members of the clans of the Crusade (always
+   * The clans' pages are only for administrators and members of the clans of the alliance (always
    * open with mock data).
    */
   private readonly clanAccess = computed(() => this.useMock || this.auth.hasClanAccess());
@@ -238,7 +241,7 @@ export class Shell {
   /**
    * With access to the clans' pages: the clans' groups (battle first), then the public pages
    * (welcome, join us) under their own label. Without it (signed out, or not in a clan of the
-   * Crusade): only the public pages. Settings are always at the bottom.
+   * alliance): only the public pages. Settings are always at the bottom.
    */
   protected readonly menu = computed((): MenuGroup[] => {
     if (!this.clanAccess()) return [{ items: this.publicItems }];
@@ -247,9 +250,10 @@ export class Shell {
       ...this.clanMenu
         .map((group) => ({ ...group, items: group.items.filter((i) => leader || !i.leader) }))
         .filter((group) => group.items.length > 0),
-      { label: 'nav.group.crusade', items: this.publicItems },
+      { label: 'nav.group.alliance', items: this.publicItems },
     ];
   });
+
   protected readonly settingsItem: MenuItem = {
     path: '/settings',
     label: 'nav.settings',

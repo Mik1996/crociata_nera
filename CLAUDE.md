@@ -39,8 +39,8 @@ cd backend && npm run typecheck && npm test        # backend type check + tests 
 
 npm run typecheck:e2e                              # e2e type check (tests, support, stack scripts)
 npm run e2e:build && npm run test:e2e              # end-to-end (Playwright) on an isolated stack: production
-                                                   # builds, MongoDB in memory, fake CoC API, SMTP sink, no
-                                                   # outbound network (e2e/README.md)
+                                                   # builds over HTTPS (self-signed), MongoDB in memory, fake
+                                                   # CoC API, SMTP sink, no outbound network (e2e/README.md)
 npm run test:e2e:cross                             # the @cross journeys on Firefox and WebKit (local only)
 ```
 
@@ -94,8 +94,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Selector prefix `crn` (Crociata Nera): components `crn-xxx`, directives `[crnXxx]` (set in `angular.json`).
 - Prettier: `printWidth` 100, single quotes, Angular parser for HTML. The user's editor formats on
   save, so diffs often contain formatting changes.
-- Colours: the **only** place with colour literals is `src/styles/_color-palette.scss` (theme tokens
-  per theme + identity tokens, grouped by meaning). Elsewhere use `var(--cn-*)`, and
+- Colours: the **only** place with colour literals is `src/styles/_color-palette.scss` (the iron theme's
+  tokens, the clan accents `theme-accents-*`, identity tokens, grouped by meaning). Elsewhere use `var(--cn-*)`, and
   `@use 'color-palette' as palette;` + `palette.alpha(var(--cn-x), 30%)` for transparency; TS reads
   tokens with `cssColor()` (`src/app/shared/styles/css-color.ts`). `npm run lint:colors` (in CI) fails
   on any other literal.
@@ -169,6 +169,12 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   (`paintIronPlate`, PDF fonts, 3D medal from `MedalSnapshots.still`), square 1080 or story 1080×1920. Used by
   "Share" in the commendation dialog, only for the signed-in user's own earned medals
   (`CommendationShareDialog`: Web Share API with caption, download, copy caption).
+- One theme (iron); its accents follow the clan of the data shown (`ClanTheme`, `core/theme/clan-theme.ts`):
+  the clan registered by the page (`injectShownClan` does it; elsewhere `wearShownClan(clan)`), else the user's
+  `PreferredClan`, else black. `<html class="cn-look--…">` lays `theme-accents-<look>` over the iron tokens (header,
+  buttons, frames, active menu item, stat tiles) and gives the page scenes the `--cn-look-*` tokens; an inline
+  script of `index.html` puts the last look back before the app starts (CSP hash). Surfaces, text and charts do not
+  change: check new accents with `?clan=red|gold` too.
 - Pages filling the viewport use `host: { class: 'page--fill' }` and a `.page__scroll` area with
   `crnScrollFade` (scrollbars are hidden site-wide; the fade bands hint at more content).
 - Empty/loading/error states: `<crn-load-state>` (shows the clan badge in empty states, `ClanBadge`).
@@ -205,6 +211,14 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   and of the Swagger UI page (`backend/src/app/api/v1/docs/route.ts`) are allowed by sha256 hash: changing
   them (even whitespace) means updating the hash (README "Content Security Policy"). A new external host
   (images, fonts, scripts) must be added to the policy too.
+- Administration (`features/admin/`, `adminGuard` on the `/admin` parent route, for administrators only, reached from
+  "Administration" of the account menu with the count of `PendingPublications`; not in the side navigation): `/admin` "To
+  do" (what waits: proposals, drafts, Telegram problems, each a link; then every page), `/admin/users`, `/admin/clans`,
+  `/admin/site` (asks before leaving with unsaved changes, `unsavedChangesGuard`), `/admin/bases` (proposals,
+  `?status=`), `/admin/announcements` (`?view=drafts|history|settings`, one level of tabs), `/admin/telegram` (channels,
+  base posts, bot details folded). `/admin/publishing?tab=` (the old page with tabs) redirects to them. Admin pages use
+  `<crn-page-header compact>` and a `.cn-page-lead` line; actions of a row go in a "⋮" menu with written-out entries
+  (`menu-danger` for destructive ones, `matMenuItemIcon` on the icons); a role change is confirmed.
 - Check visual changes in a real browser before declaring them done (mock server
   `npm run start:mock` for public pages; pages needing a session cannot be seen in mock mode).
 
@@ -226,12 +240,54 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   is unreachable (guards wait), then retries in the background.
 - Scheduler (`backend/src/lib/scheduler/war-sync-scheduler.ts`) syncs wars, CWL, raids and
   commendations. Commendations are awarded once per closed period and frozen.
-- Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the Crusade: `<crn-clan-switch>`
-  writes `?clan=black|red|gold` in the address; without it the user's own clan (`PreferredClan`: first of Nera, Rossa,
-  d'Oro with a verified account, from `/auth/me/memberships`; Nera for the others; the pages wait for it,
-  `injectShownClan`), so links to a given clan always carry it (`crusadeClanQuery`, backend `clanPageParam`); the war
-  detail without it is Nera's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
-  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover all three clans; the CWL selection is Nera's only.
+- Clan pages (dashboard, current war, war history and detail, CWL, Raid Weekend) show one clan of the alliance: `<crn-clan-switch>`
+  writes `?clan=<slug>` in the address (the clan's slug; `black|red|gold` for the demo's clans); without it the user's own
+  clan (`PreferredClan`: first active clan, in order, with a verified account, from `/auth/me/memberships`; the main clan
+  for the others; the pages wait for it, `injectShownClan`), so links to a given clan always carry it
+  (`AllianceClans.query`, backend `clanPageParam`); the war detail without it is the main clan's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
+  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover every clan, archived ones too; the CWL selection is Nera's only.
+- Clans of the alliance: the main clan is `CLAN_TAG`; the others are in the `Clans` collection
+  (`modules/clans/clan.model.ts`: tag, name, slug = `?clan=` of the pages, look, order, `active`/`archived`, roles
+  such as `cwlOverflow`, `trackedSince`, `legacy`), read by the registry of `lib/coc/alliance-clans.ts`
+  (`ensureClanRegistry` once per process, `reloadClanRegistry` after a change; synchronous readers). An archived
+  clan keeps its data (history, statistics, its pages) but is no longer read, gives no access and gets no
+  announcements; the main clan is never archived. The `legacy` clan (Crociata Nera) owns the data saved before the
+  site followed more clans: periods without `@<tag>`, documents without `clanTag`, the initial records.
+  `migrateAllianceClans` registered the main clan and Rossa/d'Oro (where the site saved their data) with their crests
+  and Crusaders from `public/`. Administrators manage them on `/admin/clans` (`/api/v1/admin/clans*`,
+  `modules/clans/clans.service.ts`): add (tag read in the game, followed from now: `trackedSince`, months closed before
+  are never awarded), slug, look (`black|red|gold` or `custom` with `colors` base/accent), roles, order, archive,
+  restore (followed again from now), at most `MAX_ACTIVE_CLANS` (6) active. Pictures per slot (`crest`, mascot poses
+  `stand|guard|heart|fist|oath`): transparent PNG/WebP, re-encoded by `sharp` (`clan-image.ts`: crest 128/256/512 longest
+  side, mascot 360/640/1024 wide, 2:3) into `ClanImages` (MongoDB), public `GET /clan-images/{key}/{variant}` (random
+  key, immutable cache). The name follows the game (`refreshClanName` in `syncMembers`).
+- The frontend reads the clans once from the public `GET /clans` (`AllianceClans`, `core/clans/alliance-clans.ts`:
+  `all`/`active`/`main`/`names`, `byTag`/`bySlug`/`query`, `refresh()` after a change on `/admin/clans`; until then, or
+  when unreachable, only the main clan of `APP_CONFIG` without pictures; `SiteClan` with `crest` and `mascot` pictures
+  per pose, `mascotPicture` falls back to `stand`). Mock mode and the demo: `core/mock/demo-clans.ts`. Colours of a clan:
+  `[crnClanLook]="clan"` (`shared/directives/clan-look.ts`) puts the `--cn-look-*` tokens of its look on an element
+  (`clan-looks` mixin of `_color-palette.scss`: presets `black|red|gold`, `custom` derived from `--cn-look-base`/`-accent`
+  with `color-mix`); `crn-tag tone="clan"`, segments with `look`, `.cn-clan-cta`, `<crn-clan-tag [clanTag]>`, the
+  welcome scenes and the recruitment cards read them. `<crn-mascot [clan]>` draws a clan's mascot (the main one by
+  default; nothing without pictures).
+- Identity of the site (`modules/site/`, one `SiteIdentity` document): name, short name, pictures `logo` (WebP
+  128/256/512 + PNG icons `png-32|180|192|512`, `mask-192|512` drawn by `sharp`) and `group` (WebP 480/800/1200), in
+  `ClanImages`; domain = host of `APP_URL`. Public `GET /site`, `GET /site/manifest` (the Web App Manifest: the
+  `<link rel="manifest">` of `index.html`, scope `/`), admin `PATCH /admin/site`, `PUT|DELETE /admin/site/images/{slot}`
+  (page `/admin/site`). Without a document the site is named after the main clan; `migrateSiteIdentity` imported Crociata
+  Nera's. Backend readers: email subjects and header, OpenAPI title, announcement captions and pictures (`{site}` in
+  `announcement-texts.ts` becomes `siteDomain()`). Frontend: `SiteIdentity` (`core/site/`: `name`/`shortName`/`domain`/
+  `logoUrl`/`group`, build pictures as fallback, favicon links set at runtime): header, tab title, empty states, PDFs,
+  share cards, the welcome page's group picture, file names.
+- Texts of the site: `public/i18n/*.json` are neutral (no clan names). Every translation may use `{{site}}`, `{{clans}}`,
+  `{{clansOr}}` (active clans, `Intl.ListFormat`), `{{mainClan}}`, `{{allianceOf}}` (key `site.allianceOf`) without
+  the page passing them (`SiteTextParser`, `core/i18n/site-text-parser.ts`; the page's params win). The keys in
+  `SITE_TEXT_KEYS` (`core/site/site-texts.ts` = `backend/src/modules/site/site-texts.ts`, checked by `test/site.test.ts`)
+  are rewritten per language by administrators (`SiteIdentity.texts`, "Texts" of `/admin/site`) and laid over the
+  files by `SiteTextsLoader`; Crociata Nera's are in `texts-before-identity.json` (imported once) = `core/mock/demo-texts.json`
+  (the demo). Never write a clan's name in a translation: use a parameter or a site text.
+  Announcements say `{allianceOf}` too (`announcement-texts.ts`), from the site's `site.allianceOf` as last read
+  (`loadedSiteText`, kept in memory from startup).
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
@@ -247,7 +303,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `ImageStore` interface; max 400 bases for the free cluster). `GET /base-images/{key}/{variant}` is
   public: the key is random and changes with the image, so responses are cached as immutable.
 - Telegram (`backend/src/modules/telegram/`, off without `TELEGRAM_BOT_TOKEN`): every published base is
-  posted in the channel bound to its town hall (`TelegramChats`, set in the Channels tab of `/admin/publishing`), picture as JPEG,
+  posted in the channel bound to its town hall (`TelegramChats`, set on the Telegram page `/admin/telegram`), picture as JPEG,
   Italian caption (troops in English, author = linked account with the highest role, then town hall,
   chosen once) and a "copy base" button. `requestBasePostSync()` (called after every change of the
   arsenal and every 5 min) compares each base with its `TelegramBasePosts` record and sends, edits,
@@ -256,7 +312,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   a rebound one gets them moved in. A `locked` chat cannot change town hall or purpose or be removed. The
   `announcements` chat (`purpose`, one only) never gets a town hall nor bases. Direction is
   always site → Telegram. Announcements (`backend/src/modules/announcements/`): after every sync the
-  scheduler prepares drafts for each clan of the Crusade (closed month with its Raid Weekends, CWL
+  scheduler prepares drafts for each clan of the alliance (closed month with its Raid Weekends, CWL
   season, donation season, beaten record; perfect wars every 25, main clan only; a member's league
   never reached before, Electro 31 to Legend I, Legend I at every arrival, one draft per player,
   `PlayerLeagueBests`; large badges in `public/game/league-tiers/large/`; a member ending a Legend League
@@ -265,7 +321,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `AnnouncementBaselines.kindsSince`; a clan reaching a new level, read with its records (`ClanRecords.clanLevel`, picture: its game badge `badgeUrl`),
   one open draft per clan, the first time starting from the lowest level of its wars of the last 14 days,
   `AnnouncementBaselines.clanLevel`; opponent badges read from `api-assets.clashofclans.com` only), published or
-  discarded by administrators in the Announcements tab of `/admin/publishing` (site only, no Telegram buttons;
+  discarded by administrators on `/admin/announcements` (site only, no Telegram buttons;
   views `?view=`: drafts and history as backend tables, a draft opened in a dialog, bulk discard, settings),
   where a switch per kind turns its drafts on or off (`AnnouncementSettings`, `announcement-settings.service.ts`:
   what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). War calls (`warCall`, `war-call.service.ts`) are written by
@@ -277,8 +333,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   pictures come in the language of the page (`?lang=`, words in `announcement-texts.ts` for it/en/es) and
   a post goes out in it; a published one keeps its `language`. Captions end with hashtags (kind and clan,
   base posts `#TH17`); `announcementLink` gives the page of the site an announcement leads to (main clan:
-  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=black|red|gold`; none without an `https` `APP_URL`):
-  the "crociatanera.it" of the caption links it, and a single picture gets an "Open on the site" button
+  `/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages with `?clan=<slug>`; none without an `https` `APP_URL`):
+  the domain of the caption (host of `APP_URL`) links it, and a single picture gets an "Open on the site" button
   (albums cannot have buttons). Pictures are
   SVG drawn on the server in the PDFs' iron look (`image/`, colours copied from `--cn-pdf-*`, kept equal by
   `test/announcement-theme.test.ts`), text
@@ -320,6 +376,15 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   uses `test`. To bring `dev` back to the state of `Prod` (all but the arsenal, Telegram, users and
   sessions): `backend/scripts/copy-prod-to-dev.mjs` (skill `crn-copy-prod-to-dev`, plan first, `--apply`).
 - Production VPS: `ssh -i ~/.ssh/crociata_vps root@217.61.63.44`, app in `~/crociata_nera/deploy`.
+- Reusable installation (README "Nuova installazione"): the repository's own data are the demo (Crociata Nera); an
+  installation is `deploy/.env` (`DOMAIN`, required `CLAN_TAG`, `STACK_NAME` = compose project, images and volumes,
+  never changed once running; `SITE_NAME|TITLE|DESCRIPTION` written into `environment.ts` and `index.html`, `DOMAIN` and
+  `SECURITY_CONTACT` into `robots.txt`, `sitemap.xml`, `security.txt` (left out without a contact on another domain) by
+  `scripts/apply-install.mjs` in `web.Dockerfile`) plus the GitHub variable `SITE_URL` (deploy and uptime checks,
+  required in a fork) and what administrators set on the site. Code and translations never name a clan. Another
+  `CLAN_TAG` than the demo's builds with `demoIdentity: false`: the build's crest (`SiteIdentity.crest`: logo
+  fallback, clans without a crest; backend `DEFAULT_CRESTS` for announcements) is a neutral shield, no group picture,
+  and the icons of `public/` are swapped for `scripts/neutral-identity/` (`npm run neutral-identity` redraws them).
   Claude cannot SSH into it: give the user the commands to run there.
 
 ## Rules

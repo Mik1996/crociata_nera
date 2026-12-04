@@ -68,7 +68,7 @@ lives in memory, so a restart is a complete reset.
 `e2e/stack/start-stack.mjs` (started by Playwright's `webServer`, or by `npm run e2e:stack`):
 
 ```
-browser ──► frontend :4410 (dist/, served as by Caddy) ──/api/v1──► backend :3110 (next start)
+browser ──► frontend https://localhost:4410 (dist/, served as by Caddy) ──/api/v1──► backend :3110 (next start)
                                                                       │
                      MongoDB in memory ◄──────────────────────────────┤
                      fake Clash of Clans API  :4610/v1 ◄──────────────┤
@@ -86,6 +86,10 @@ tests ──► control API :4610/__e2e (accounts, mailbox, game data, read-only
   reaches MongoDB through the **real synchronisation** (`POST /cron/war-sync`, run once per war
   with the fake `currentwar` switched in between); the built-in scheduler is off
   (`WAR_SYNC_INTERVAL_MINUTES=0`), so nothing changes under the tests.
+- **HTTPS** as in production: the stack makes a self-signed certificate for `localhost` at every start
+  (`openssl`, in `e2e/.artifacts/stack/tls/`), the browsers and API clients of the tests accept it
+  (`ignoreHTTPSErrors`). Needed by WebKit, which keeps no `Secure` cookie (the refresh cookie) over
+  plain HTTP, not even on localhost. With `npm run e2e:stack` the browser asks once to accept it.
 - **Logs** of the backend and frontend servers: `e2e/.artifacts/stack/*.log`.
 
 ### Isolation guarantees
@@ -153,7 +157,7 @@ test('a member sees the players @P1', async ({ page, users, signIn }) => {
 
 - **`users.create({ access, admin, verified })`** — a new user through the real API: sign-up,
   optional email confirmation through the link of the received email, game account linked with the
-  in-game token check. `access`: `none` (default), `outside`, `member`, `sister`, `leader`, `chief` (the leader of
+  in-game token check. `access`: `none` (default), `outside`, `member`, `allied`, `leader`, `chief` (the leader of
   Crociata Nera: one account, so one test at a time).
   `admin: true` uses an address of `ADMIN_EMAILS` (see "Administrators" below). Returns
   `{ id, email, username, password, tag, playerName, api }`; `api` is signed in as the user.

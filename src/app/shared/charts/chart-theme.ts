@@ -1,5 +1,4 @@
 import type { ChartDataset, ChartOptions } from 'chart.js';
-import { ThemeName } from '../../core/theme/themes';
 import { cssColor, cssColorAlpha } from '../styles/css-color';
 
 /**
@@ -22,11 +21,8 @@ export interface ChartChrome {
   tooltipText: string;
 }
 
-/**
- * Chart colours of the theme currently applied to the document. The `theme` argument is not read:
- * it makes callers recompute (e.g. in a `computed`) when the theme changes.
- */
-export function chartChrome(_theme: ThemeName): ChartChrome {
+/** Chart colours of the theme, read from the document (they do not follow the clan's accents). */
+export function chartChrome(): ChartChrome {
   return {
     series1: canvasColor(cssColor('--cn-chart-series-1')),
     series1Fill: canvasColor(cssColorAlpha('--cn-chart-series-1', 0.2)),

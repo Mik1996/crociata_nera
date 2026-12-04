@@ -366,7 +366,7 @@ export function buildGameData(now = new Date()) {
       );
     }
   }
-  // Players outside the Crusade: linking them gives no access to the clans' pages.
+  // Players outside the alliance: linking them gives no access to the clans' pages.
   for (let i = 0; i < 12; i++) {
     const m = member(
       `#OUTSIDE${String(i).padStart(2, '0')}`,

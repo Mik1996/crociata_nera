@@ -5,7 +5,12 @@
 
 const port = (name, fallback) => Number(process.env[name] ?? fallback);
 
-/** Frontend (production build + /api/v1 proxy, as Caddy in production). */
+/**
+ * Frontend (production build + /api/v1 proxy, as Caddy in production), over HTTPS as in production
+ * with a self-signed certificate made by the stack at start-up (the browsers and API clients of the
+ * tests accept it: `ignoreHTTPSErrors`). WebKit keeps no `Secure` cookie, such as the refresh cookie,
+ * over plain HTTP, not even on localhost.
+ */
 export const FRONTEND_PORT = port('E2E_FRONTEND_PORT', 4410);
 /** Backend (`next start`, production build). */
 export const BACKEND_PORT = port('E2E_BACKEND_PORT', 3110);
@@ -14,11 +19,11 @@ export const FAKES_PORT = port('E2E_FAKES_PORT', 4610);
 /** SMTP sink: every email the backend sends lands here, nothing leaves the machine. */
 export const SMTP_PORT = port('E2E_SMTP_PORT', 4625);
 
-export const FRONTEND_URL = `http://localhost:${FRONTEND_PORT}`;
+export const FRONTEND_URL = `https://localhost:${FRONTEND_PORT}`;
 export const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 export const FAKES_URL = `http://127.0.0.1:${FAKES_PORT}`;
 
-/** Main clan (`CLAN_TAG`) and the sister clans of the Crusade, as in the backend. */
+/** Main clan (`CLAN_TAG`) and the allied clans of the alliance, as in the backend. */
 export const CLANS = {
   nera: '#2J8JVVCLC',
   rossa: '#2JU8RPR2G',

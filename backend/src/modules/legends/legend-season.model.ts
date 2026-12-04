@@ -9,12 +9,12 @@ const rankedSchema = new Schema(
   { _id: false },
 );
 
-/** A member of the Crusade who ended the season among the first 10,000 of the world in Legend League I. */
+/** A member of the alliance who ended the season among the first 10,000 of the world in Legend League I. */
 const resultSchema = new Schema(
   {
     tag: { type: String, required: true },
     name: { type: String, required: true },
-    /** Clan of the Crusade the player is in. */
+    /** Clan of the alliance the player is in. */
     clanTag: { type: String, required: true },
     /** World position at the end of the season (1–10,000). */
     rank: { type: Number, required: true },

@@ -4,7 +4,7 @@ import { env } from '@/lib/config/env';
 import { RaidSeasonModel } from './raid.model';
 
 /**
- * Saved Raid Weekends of a clan of the Crusade (the main one, `CLAN_TAG`, by default), most recent first, in the format of the Clash
+ * Saved Raid Weekends of a clan of the alliance (the main one, `CLAN_TAG`, by default), most recent first, in the format of the Clash
  * of Clans API. With none saved yet (new installation), the weekends the API lists (it has the
  * members of the one in progress only); none when it cannot be read either.
  */

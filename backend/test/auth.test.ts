@@ -7,6 +7,7 @@ import { GET as me } from '@/app/api/v1/auth/me/route';
 import { UserModel } from '@/modules/auth/user.model';
 import { hashRefreshToken } from '@/lib/auth/tokens';
 import { SessionModel } from '@/modules/auth/session.model';
+import { env, resetEnvCache } from '@/lib/config/env';
 import { call } from './helpers';
 
 const account = { email: 'Alice@Example.com', username: 'Alice', password: 'secret123', repeatPassword: 'secret123' };
@@ -30,7 +31,20 @@ describe('sign-up', () => {
     expect(cookie).toContain('Path=/api/v1/auth');
 
     const stored = await UserModel.findOne({ email: 'alice@example.com' }).select('+passwordHash');
-    expect(stored!.passwordHash).toMatch(/^\$2[aby]\$12\$/);
+    // bcrypt with the configured cost (PASSWORD_HASH_COST, 4 in the tests, 12 by default).
+    expect(stored!.passwordHash).toMatch(/^\$2[aby]\$04\$/);
+  });
+
+  it('hashes passwords with bcrypt cost 12 unless PASSWORD_HASH_COST lowers it', () => {
+    const lowered = process.env.PASSWORD_HASH_COST;
+    delete process.env.PASSWORD_HASH_COST;
+    resetEnvCache();
+    try {
+      expect(env().PASSWORD_HASH_COST).toBe(12);
+    } finally {
+      process.env.PASSWORD_HASH_COST = lowered;
+      resetEnvCache();
+    }
   });
 
   it('returns field messages for invalid input', async () => {

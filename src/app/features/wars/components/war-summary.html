@@ -14,7 +14,7 @@
 
 <div class="scoreboard">
   @if (scenic()) {
-    <crn-crusader class="figure crusader--soft" pose="fist" sizes="12rem" />
+    <crn-mascot class="figure mascot--soft" pose="fist" sizes="12rem" />
   }
   @for (side of [w.clan, w.opponent]; track side.tag; let isOpponent = $last) {
     <section

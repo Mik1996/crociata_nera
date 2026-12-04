@@ -11,13 +11,13 @@ import {
 } from '../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../../core/backend/cwl-selection.service';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Legend } from '../../../shared/components/legend/legend';
 import { LegendItem } from '../../../shared/components/legend-item/legend-item';
-import { crusadeClanNames } from '../../../shared/components/table/clan-tables';
 import { TownHallIcon } from '../../../shared/game/town-hall-icon';
 
 export interface SelectionDecisionData {
@@ -101,13 +101,10 @@ export class SelectionDecisionDialog {
   /** Starters the line-up must have (the size picked with the switch of the page). */
   protected readonly requiredStarters = this.data.starters ?? 15;
 
-  private readonly clanNames = crusadeClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
+  private readonly clans = inject(AllianceClans);
 
   protected clanName(tag: string): string {
-    return this.clanNames.get(tag) ?? tag;
+    return this.clans.names().get(tag) ?? tag;
   }
 
   protected pick(tag: string, place: CwlLineupStatus): void {

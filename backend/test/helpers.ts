@@ -1,6 +1,6 @@
 import { POST as signUp } from '@/app/api/v1/auth/sign-up/route';
 import type { BaseResult } from '@/lib/http/base-result';
-import { crusadeClanTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
+import { allianceClanTags, resetClanAccessCache } from '@/modules/access/clan-access.service';
 import { ClanRosterModel } from '@/modules/access/clan-roster.model';
 import { UserModel } from '@/modules/auth/user.model';
 import { assertContract } from './contract';
@@ -108,17 +108,17 @@ export function cocWar(overrides: Record<string, unknown> = {}) {
 }
 
 /**
- * Saves the member lists of the clans of the Crusade as just read from the API, so that access
+ * Saves the member lists of the clans of the alliance as just read from the API, so that access
  * checks need no Clash of Clans call. `members` go in the first clan (Crociata Nera), `leaders`
  * (leaders and co-leaders, also members) and `chiefs` (its leader, also a leader) too.
  */
-export async function seedCrusadeRosters(
+export async function seedAllianceRosters(
   members: string[] = [],
   leaders: string[] = [],
   chiefs: string[] = [],
 ): Promise<void> {
   await Promise.all(
-    crusadeClanTags().map((clanTag, index) =>
+    allianceClanTags().map((clanTag, index) =>
       ClanRosterModel.updateOne(
         { clanTag },
         {
@@ -146,8 +146,8 @@ export async function memberToken(username = 'member', ip?: string): Promise<str
   });
   const playerTag = `#M${username.toUpperCase().replace(/[^A-Z0-9]/g, '')}`;
   await UserModel.updateOne({ email: `${username}@x.io` }, { $set: { playerTags: [playerTag] } });
-  const saved = await ClanRosterModel.findOne({ clanTag: crusadeClanTags()[0] }).lean();
-  await seedCrusadeRosters(
+  const saved = await ClanRosterModel.findOne({ clanTag: allianceClanTags()[0] }).lean();
+  await seedAllianceRosters(
     [...(saved?.memberTags ?? []), playerTag],
     saved?.leaderTags ?? [],
     saved?.chiefTags ?? [],

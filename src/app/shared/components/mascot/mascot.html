@@ -1,0 +1,16 @@
+@if (picture(); as picture) {
+  <div class="mascot__glow"></div>
+  <img
+    class="mascot__figure"
+    [src]="picture.src"
+    [srcset]="picture.srcset"
+    [sizes]="sizes()"
+    alt=""
+    [width]="picture.width"
+    [height]="picture.height"
+    [attr.loading]="priority() ? 'eager' : 'lazy'"
+    [attr.fetchpriority]="priority() ? 'high' : null"
+    decoding="async"
+  />
+  <div class="mascot__fog"></div>
+}

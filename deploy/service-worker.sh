@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Emergency switch of the service worker (offline cache) in the visitors' browsers.
-# Usage, on the VPS:  ~/crociata_nera/deploy/service-worker.sh off|on|status
+# Usage, on the VPS:  <repository>/deploy/service-worker.sh off|on|status
 #
 #   off     at once, on the running site: the service worker is replaced by Angular's safety worker,
 #           which unregisters itself and deletes its caches at the next visit of each browser.

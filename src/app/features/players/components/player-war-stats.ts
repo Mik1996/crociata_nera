@@ -4,13 +4,12 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
 import { APP_CONFIG } from '../../../core/config/app-config';
-import { crusadeClanQuery } from '../../../core/config/sister-clans';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
 import { GAME_ICONS } from '../../../core/game/game-assets';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { PlayerStats } from '../../../core/models';
 import { PlayerService } from '../../../core/services/player.service';
-import { ThemeService } from '../../../core/theme/theme.service';
 import { efficiency } from '../../../core/utils/war-stats';
 import {
     barSeries,
@@ -22,8 +21,8 @@ import {
 import { ChartCanvas } from '../../../shared/charts/chart-canvas';
 import { KpiCard } from '../../../shared/components/kpi-card/kpi-card';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
-import { crusadeClanNames, playerWarsFilters } from '../../../shared/components/table/clan-tables';
-import { crusadeTagTone, Tag } from '../../../shared/components/tag/tag';
+import { playerWarsFilters } from '../../../shared/components/table/clan-tables';
+import { ClanTag } from '../../../shared/components/clan-tag/clan-tag';
 import { serverTable } from '../../../shared/components/table/server-table';
 import { Table } from '../../../shared/components/table/table';
 
@@ -41,7 +40,7 @@ import { Table } from '../../../shared/components/table/table';
     ChartCanvas,
     KpiCard,
     ResultBadge,
-    Tag,
+    ClanTag,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './player-war-stats.html',
@@ -51,7 +50,6 @@ export class PlayerWarStats {
   protected readonly GAME_ICONS = GAME_ICONS;
 
   private readonly language = inject(LanguageService);
-  private readonly theme = inject(ThemeService);
 
   /** War stats of the player over the analysed window. */
   readonly stats = input.required<PlayerStats>();
@@ -69,15 +67,13 @@ export class PlayerWarStats {
     'averageDestruction',
   ];
   private readonly config = inject(APP_CONFIG);
-  /** Names of the clans of the Crusade by tag: the wars may be of any of them. */
-  protected readonly clanNames = crusadeClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
-  protected readonly filters = playerWarsFilters(this.clanNames);
-  protected readonly clanTone = crusadeTagTone;
-  /** Query parameters of the page of a war of a clan of the Crusade. */
-  protected readonly clanQuery = crusadeClanQuery;
+  /** The clans of the alliance: the wars may be of any of them. */
+  private readonly clans = inject(AllianceClans);
+  protected readonly filters = computed(() => playerWarsFilters(this.clans.names()));
+  /** Query parameters of the page of a war of a clan of the alliance. */
+  protected clanQuery(tag: string): Record<string, string> {
+    return this.clans.query(tag);
+  }
   private readonly players = inject(PlayerService);
   /** The player's wars, most recent first, filtered, sorted and paged by the backend. */
   protected readonly wars = serverTable({
@@ -91,8 +87,8 @@ export class PlayerWarStats {
     ),
   );
 
-  /** Chart colours of the current theme. */
-  private readonly chrome = computed(() => chartChrome(this.theme.current()));
+  /** Chart colours of the theme. */
+  private readonly chrome = computed(() => chartChrome());
 
   protected readonly starsOptions = computed(() =>
     baseChartOptions<'bar'>(this.chrome(), { min: 0, max: 6, legend: false }),

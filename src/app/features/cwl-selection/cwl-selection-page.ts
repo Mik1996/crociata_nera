@@ -25,6 +25,7 @@ import {
 } from '../../core/backend/backend-api.types';
 import { backendErrors } from '../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate, LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
@@ -40,7 +41,7 @@ import { PdfButton } from '../../shared/components/pdf-button/pdf-button';
 import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
-import { crusadeClanNames, selectionFilters } from '../../shared/components/table/clan-tables';
+import { selectionFilters } from '../../shared/components/table/clan-tables';
 import { serverTable } from '../../shared/components/table/server-table';
 import { Table } from '../../shared/components/table/table';
 import { Tag, TagTone } from '../../shared/components/tag/tag';
@@ -97,13 +98,13 @@ const PART_MAX_POINTS: Partial<Record<keyof CwlScoreBreakdown, number>> = {
 };
 
 /**
- * Ranking of the members of the clans of the Crusade (Crociata Nera, Rossa and d'Oro) for the CWL
+ * Ranking of the members of the clans of the alliance for the CWL
  * line-up, read by every member of the clans (their own accounts highlighted): always
  * sorted from the best, the 15 starters glow blue and the 3 reserves green. The backend computes
- * the scores; the page explains the rules. Administrators and the leader of Crociata Nera can exclude
+ * the scores; the page explains the rules. Administrators and the leader of the main clan can exclude
  * players, who stay in the ranking marked as excluded; leaders and co-leaders also export the line-up.
  * One selection per CWL season: the open one counts down to the sign-ups (first day of its month)
- * until an administrator or the leader of Crociata Nera closes it (or its CWL starts), then its
+ * until an administrator or the leader of the main clan closes it (or its CWL starts), then its
  * ranking is frozen and the next season opens; the selector shows the closed ones.
  */
 /** Colour of the line-up status tags (excluded players get their own, with the reason). */
@@ -166,7 +167,7 @@ export class CwlSelectionPage {
   protected readonly isOpen = computed(() => this.selection()?.state === 'open');
   /**
    * Every member reads the page; the backend says who may do more (and refuses the others anyway):
-   * close, reopen and exclude (administrators and the leader of Crociata Nera), download and share
+   * close, reopen and exclude (administrators and the leader of the main clan), download and share
    * the line-up (administrators, leaders and co-leaders). Everything with mock data (demo).
    */
   protected readonly canManage = computed(() => this.selection()?.permissions.manage ?? false);
@@ -275,19 +276,17 @@ export class CwlSelectionPage {
       t: (key, params) => this.language.t(key, params),
       locale: this.language.current(),
       clanName: (tag) => this.clanName(tag),
+      mainClan: this.clans.main().name,
       roleKey: (role) => this.roleLabel(role),
       cwlSeason: this.cwlSeasonLabel(),
     });
   });
 
-  /** Names of the clans of the Crusade: the clan of each player and of their last CWL. */
-  private readonly clanNames = crusadeClanNames({
-    tag: this.config.clanTag,
-    name: this.config.clanName,
-  });
+  /** Names of the clans of the alliance: the clan of each player and of their last CWL. */
+  private readonly clans = inject(AllianceClans);
 
   protected clanName(tag: string): string {
-    return this.clanNames.get(tag) ?? tag;
+    return this.clans.names().get(tag) ?? tag;
   }
 
   protected roleLabel(role: string | null): string | null {

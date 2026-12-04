@@ -6,7 +6,7 @@ import { ScrollyRoot } from '../../../../shared/scrolly/scrolly-root';
 import { ClanHero } from '../clan-hero/clan-hero';
 
 /**
- * Prologue: Crociata Nera itself, with the Black Crusader ({@link ClanHero}); the call to action
+ * Prologue: the main clan itself, with the main mascot ({@link ClanHero}); the call to action
  * jumps to the last act, the one to join the clan.
  */
 @Component({

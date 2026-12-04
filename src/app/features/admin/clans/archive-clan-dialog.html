@@ -1,0 +1,10 @@
+<crn-confirm-dialog
+  danger
+  [title]="'clansAdmin.archiveDialog.title' | translate: { name: data.clan.name }"
+  [confirmLabel]="'clansAdmin.actions.archive' | translate"
+  [busy]="busy()"
+  [errors]="errors()"
+  (confirm)="submit()"
+>
+  <p class="text">{{ 'clansAdmin.archiveDialog.text' | translate: { name: data.clan.name } }}</p>
+</crn-confirm-dialog>

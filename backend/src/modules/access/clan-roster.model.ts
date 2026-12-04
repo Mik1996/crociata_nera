@@ -1,7 +1,7 @@
 import { InferSchemaType, model, models, Model, Schema } from 'mongoose';
 
 /**
- * Last member list read of a clan of the Crusade. Kept so that access to the site survives a
+ * Last member list read of a clan of the alliance. Kept so that access to the site survives a
  * backend restart while the Clash of Clans API is unreachable.
  */
 const clanRosterSchema = new Schema(

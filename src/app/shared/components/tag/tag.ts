@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { crusadeOrderOf } from '../../../core/config/sister-clans';
 
 /** Colour of a tag (meaning, not hue): every tone works with every appearance. */
 export type TagTone =
@@ -10,19 +9,13 @@ export type TagTone =
   | 'me'
   | 'starter'
   | 'reserve'
-  // The clans of the Crusade, in their own colours (`solid`: the fill of their buttons).
-  | 'clan-black'
-  | 'clan-red'
-  | 'clan-gold';
+  // A clan of the alliance in its own colours (`solid`: the fill of its buttons): the `--cn-look-*`
+  // tokens of `[crnClanLook]` on the tag (`crn-clan-tag` does it).
+  | 'clan';
 /** `outline`: coloured text and edge; `solid`: filled; `soft`: tinted background, coloured edge. */
 export type TagAppearance = 'outline' | 'solid' | 'soft';
 /** `s`: small caps label inside rows; `m`: states next to titles; `l`: badges in banners. */
 export type TagSize = 's' | 'm' | 'l';
-
-/** Tone of the tag of a clan of the Crusade: its own colours. */
-export function crusadeTagTone(clanTag: string): TagTone {
-  return `clan-${crusadeOrderOf(clanTag)}`;
-}
 
 /**
  * Short label in a pill: states ("Ongoing", "Ended"), flags ("New"), roles, "You".

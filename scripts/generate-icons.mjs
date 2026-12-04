@@ -14,6 +14,7 @@ const NAMES = [
   'add_link',
   'add_photo_alternate',
   'admin_panel_settings',
+  'archive',
   'arrow_back',
   'arrow_downward',
   'arrow_forward',
@@ -97,6 +98,7 @@ const NAMES = [
   'sports_esports',
   'tag',
   'trending_down',
+  'unarchive',
   'verified',
   'visibility',
   'visibility_off',
@@ -104,6 +106,11 @@ const NAMES = [
   'warning_amber',
   'wifi_off',
   'workspace_premium',
+  'more_vert',
+  'task_alt',
+  'web',
+  'diversity_3',
+  'restart_alt',
 ];
 
 const require = createRequire(import.meta.url);

@@ -40,7 +40,7 @@ export class CurrentWarPage {
   protected readonly GAME_ICONS = GAME_ICONS;
 
   private readonly wars = inject(WarService);
-  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=<slug>`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: nothing is read before. */
   protected readonly clan = injectShownClan(this.clanParam);

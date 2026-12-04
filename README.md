@@ -34,7 +34,7 @@ Inoltre:
 - accessibilità di base: link "Vai al contenuto", focus visibile, etichette ARIA, stato non affidato al solo colore, palette dei grafici verificata per contrasto e daltonismo;
 - layout responsive: menu laterale fisso su desktop, a scomparsa su mobile; tabelle con scorrimento orizzontale;
 - interfaccia in **italiano, inglese e spagnolo**, con selettore della lingua nell'header (vedi [Lingue](#lingue));
-- **tema chiaro e scuro**: di default segue il sistema, si cambia dal menu accanto alle lingue (vedi [Temi](#temi)).
+- **colori del clan**: gli accenti del sito seguono il clan di cui si guardano i dati (vedi [Temi](#temi)).
 
 ## Requisiti
 
@@ -123,7 +123,7 @@ src/
     │   ├── mock/                 Generatore di dati mock deterministico
     │   ├── services/             WarService (guerre), PlayerService (membri e statistiche), HistoryService (storico mensile)
     │   ├── utils/                Calcolo statistiche (war-stats), ordinamento e ricerca
-    │   ├── theme/                ThemeService e definizione dei temi
+    │   ├── theme/                ClanTheme: i colori del clan mostrato
     │   └── i18n/                 Lingue, LanguageService, pipe localNumber/localDate, titolo pagina e paginatore tradotti
     ├── shared/
     │   ├── components/           LoadState, KpiCard, ResultBadge, Stars, PageHeader
@@ -284,22 +284,27 @@ segnaposto.
 
 ## Temi
 
-Lo stile riprende l'interfaccia di Clash of Clans: pannelli con contorno scuro spesso e smusso in rilievo, titoli nel
-font Clash, pulsanti verdi "da gioco", voce di menu attiva come pulsante dorato. Sono disponibili un tema **chiaro**
-(pannelli pergamena con contorno marrone, come le finestre informative del gioco) e uno **scuro** (pannelli blu
-ardesia, come i menu notturni), entrambi con oro per titoli e valori. Al primo accesso si usa il tema del sistema operativo e lo si segue se cambia; scegliendo un tema dal
-menu nell'header (pallino bianco = Chiaro, pallino nero = Scuro) la scelta viene ricordata nel browser.
+Il sito ha un solo tema, **Ferro** (lo stile della pagina di benvenuto): piastre di ferro nero con filo e borchie
+d'oro, bagliore di brace in fondo alla pagina, oro per titoli e valori. I suoi **accenti seguono il clan** di cui la
+pagina mostra i dati: intestazione (bordo, nome del sito e suo bagliore), pulsanti, cornici e borchie delle card con
+una leggera tinta, voce attiva del menu, riquadri delle statistiche e scene delle testate (braci, bagliori, cielo e
+mascotte del clan).
 
-- I colori sono variabili CSS (`--cn-*`) definite per i due temi in `src/styles.scss`; il tema attivo è
-  `<html data-theme="light|dark">`, impostato da `ThemeService` (`core/theme/`) e, prima dell'avvio dell'app, da
-  un piccolo script in `index.html` per evitare il lampeggio del tema sbagliato.
-- Angular Material segue il tema tramite `color-scheme`; i grafici ricevono i colori di assi, griglia e tooltip dal
-  tema corrente (`CHART_CHROME` in `shared/charts/chart-theme.ts`) e si ridisegnano al cambio.
-- Il passaggio da un tema all'altro è una dissolvenza ease-out di 300 ms su tutta la pagina (View Transitions API).
-  Non c'è animazione se il browser non la supporta o se l'utente ha attivato "riduci movimento".
-- Contrasti verificati: i testi sono almeno 4,5:1 su tutti i fondi del proprio tema, icone e bordi almeno 3:1;
-  i colori delle serie dei grafici superano i controlli di contrasto e daltonismo su entrambi i fondi. Un audit
-  axe-core (`color-contrast`) su tutte le pagine non segnala problemi in nessuno dei due temi.
+- Quale clan: quello della pagina (`?clan=`, il selettore del clan: plancia, guerra corrente, storico e dettaglio
+  delle guerre, CWL, Raid Weekend); nelle pagine senza clan il clan dell'utente (il primo clan attivo con un suo
+  account verificato); per tutti gli altri il clan principale, cioè il nero.
+- I look: **nero** (ferro e oro, quello del tema), **rosso** (lacca rossa con bordi d'oro), **oro** (foglia d'oro con
+  scritte scure) e **personalizzato** (i due colori scelti in `/admin/clans`, scuriti verso il nero perché le
+  scritte chiare restino leggibili su qualunque colore).
+- I colori sono variabili CSS (`--cn-*`) in `src/styles/_color-palette.scss`: `theme-tokens-iron` (il tema, con gli
+  accenti del nero) e `theme-accents-red|gold|custom`, applicati da `src/styles.scss` a `<html class="cn-look--…">`.
+  La classe la mette `ClanTheme` (`core/theme/clan-theme.ts`) e, prima dell'avvio dell'app, un piccolo script in
+  `index.html` con i colori dell'ultima visita (localStorage `crociata-nera.look`), per evitare il lampeggio.
+- Il cambio di clan è una dissolvenza ease-out di 300 ms su tutta la pagina (View Transitions API); niente animazione
+  se il browser non la supporta o se l'utente ha attivato "riduci movimento". Mentre il clan si sta ancora leggendo
+  restano i colori di prima.
+- Cambiano solo gli accenti: fondi, testi, titoli in oro, colori dei risultati e grafici restano quelli del tema.
+  Contrasti verificati per ogni look: testi sui pulsanti e sulla voce attiva almeno 4,5:1, bordi e cornici almeno 3:1.
 
 ## Configurazione
 
@@ -311,8 +316,8 @@ Le opzioni sono in `src/environments/environment*.ts` (interfaccia `AppConfig`):
 | --- | --- | --- |
 | `useMockApi` | `true` = dati mock, `false` = chiamate HTTP al backend | `false` (`true` solo in `environment.mock.ts`) |
 | `backendBaseUrl` | URL base del **backend** (`backend/`: tutti i dati e gli account) | `/api/v1` |
-| `clanTag` | Tag del clan, con `#` | `#2J8JVVCLC` |
-| `clanName` | Nome mostrato nell'header | `Crociata Nera` |
+| `clanTag` | Tag del clan principale, con `#` (in produzione: `CLAN_TAG` di `deploy/.env`) | `#2J8JVVCLC` |
+| `clanName` | Nome mostrato finché non arriva l'identità del sito (in produzione: `SITE_NAME`) | `Crociata Nera` |
 | `mockLatencyMs` | Latenza simulata del mock (ms) | `500` dev / `300` prod |
 | `statsWindow` | Numero di guerre usate per le statistiche dei giocatori | `20` |
 
@@ -349,7 +354,7 @@ Le variabili del backend (chiave dell'API, MongoDB, JWT, email) sono in `backend
     si torna lì. Vale anche per il 404 e per i link diretti.
   - La guardia aspetta che all'avvio venga ripristinata la sessione dal cookie, così chi ha già fatto login non viene
     rimandato indietro.
-  - Senza login l'header mostra solo tema, lingua e "Accedi"; la navigazione laterale è nascosta e l'avviso della Fan
+  - Senza login l'header mostra solo lingua e "Accedi"; la navigazione laterale è nascosta e l'avviso della Fan
     Content Policy appare in fondo alla pagina.
   - Se la sessione finisce (logout, scadenza o revoca), si torna alla pagina di benvenuto.
   - Con i dati mock (`start:mock`) non c'è backend: tutte le pagine restano aperte e quelle di accesso non si
@@ -360,7 +365,8 @@ Le variabili del backend (chiave dell'API, MongoDB, JWT, email) sono in `backend
 - **Account:**
   - `/profile`: dati dell'account, conferma dell'email, collegamento di uno o più account di gioco (fino a 10, ciascuno verificato con il token API mostrato nel gioco, in Impostazioni → Altre impostazioni: chi non è il proprietario dell'account non può leggerlo) e cambio password;
   - `/forgot-password`, `/reset-password` e `/verify-email`: pagine pubbliche raggiunte dai link delle email;
-  - `/admin`: elenco utenti, ruolo amministratore e account di gioco collegati (verificati o no; l'admin può solo scollegarli, uno alla volta); protetta da `adminGuard`.
+  - `/admin`: elenco utenti, ruolo amministratore e account di gioco collegati (verificati o no; l'admin può solo scollegarli, uno alla volta); protetta da `adminGuard`;
+  - `/admin/clans`: i clan seguiti dal sito (vedi [Clan dell'alleanza](#clan-dellalleanza)), per gli amministratori.
 
   Profilo e amministrazione si aprono dal menu account nell'header.
 - **Storico e statistiche:** arrivano dal backend (`/api/v1/wars/archive`, `/api/v1/history`), cioè dalle guerre
@@ -455,6 +461,61 @@ minimo di guerre e nascondere gli ex membri.
 Il sito e il backend girano sulla VPS dietro Caddy, che serve l'app e inoltra `/api/v1` al backend: vedi
 [Pubblicazione](#pubblicazione-vps). La chiave API deve autorizzare l'IP pubblico della VPS.
 
+## Clan dell'alleanza
+
+Il **clan principale** è `CLAN_TAG` (impostazione del backend): è sempre seguito, sempre primo e non si archivia. Gli
+altri clan si gestiscono dalla pagina **Clan** (`/admin/clans`, menu account → Clan, solo amministratori):
+
+- **Aggiungi clan:** si scrive il tag e si cerca il clan nel gioco (nome, livello, membri); poi si sceglie
+  l'indirizzo delle sue pagine (`?clan=…`, proposto dal nome), i colori (Nero, Rosso, Oro oppure due colori propri:
+  quello del clan e quello dei dettagli) e se è il clan della "Lega degli esclusi" (chi resta fuori dalla formazione
+  CWL gioca la Lega lì). Il sito lo segue **da quel momento**: guerre, Lega, Raid, membri e donazioni vengono salvati,
+  i suoi membri ottengono l'accesso, i periodi chiusi da allora hanno medaglie e annunci; quello che si era chiuso
+  prima no. Al massimo 6 clan seguiti insieme, il principale compreso.
+- **Immagini:** lo stemma e la mascotte in cinque pose (in piedi, in guardia, mano sul cuore, pugno alzato,
+  giuramento), PNG o WebP con **sfondo trasparente**: lo stemma di qualsiasi forma con il lato lungo di almeno 256 px,
+  la mascotte in proporzione 2:3 larga almeno 640 px (meglio 1024 × 1536). Il browser le rimpicciolisce, il backend le
+  ricodifica in WebP in tre misure e le salva su MongoDB (collezione `ClanImages`, pubbliche su
+  `/api/v1/clan-images/{chiave}/{misura}`, chiave nuova a ogni immagine). Senza stemma il sito usa quello del gioco;
+  senza una posa usa la mascotte in piedi; senza mascotte in piedi non ne mostra.
+- **Ordine:** le frecce spostano i clan dopo il principale (selettore dei clan, pagina di benvenuto, tabelle).
+- **Dove si vedono:** il sito legge i clan da `GET /api/v1/clans` (pubblico: nome, indirizzo, colori, immagini) a ogni
+  visita; il selettore dei clan, i tag della colonna "Clan", la pagina di benvenuto e "Unisciti a noi" usano colori,
+  stemma e mascotte di ciascuno. Una modifica fatta su `/admin/clans` si vede subito in quella scheda, nelle altre alla
+  prossima apertura.
+- **Archivia:** il sito smette di seguire il clan (non lo legge più, i suoi membri perdono l'accesso se non sono in
+  un altro clan, niente annunci) ma ne **conserva i dati**: storico, statistiche e le sue pagine restano. **Ripristina**
+  lo segue di nuovo da quel momento: ciò che si è chiuso mentre era archiviato non viene premiato né annunciato.
+
+Il nome di ogni clan si aggiorna da solo con quello del gioco. Al primo avvio dopo l'aggiornamento il backend registra
+il clan principale e Crociata Rossa e d'Oro (dove il sito ne aveva già salvato i dati) con stemmi e Crusader presi dai
+file del sito.
+
+## Identità del sito
+
+La pagina **Identità** (`/admin/site`, menu account → Identità del sito, solo amministratori) decide come si presenta
+il sito:
+
+- **Nome** e **nome breve:** intestazione, titolo delle pagine nel browser, oggetto e intestazione delle email, PDF,
+  card da condividere, documentazione dell'API e nome dell'app installata (il nome breve va sotto l'icona).
+- **Logo:** PNG o WebP trasparente con il lato lungo di almeno 256 px. Il backend ne ricava le misure per le pagine e le
+  icone PNG: quella della scheda del browser (32 px), quella della schermata Home di iOS (180 px, su sfondo scuro) e
+  quelle dell'app installata (192 e 512 px, anche "maskable" con il margine richiesto da Android). Compare nei PDF,
+  nelle card da condividere, nel pannello di accesso e dove manca lo stemma del gioco.
+- **Mascotte insieme:** PNG o WebP trasparente largo almeno 800 px, nella scena del richiamo della pagina di benvenuto.
+- **Testi:** le parole che raccontano l'alleanza (titoli e descrizioni per i motori di ricerca, gruppo del menu,
+  pagina di benvenuto, regole del clan, come si chiama l'alleanza dopo "di"), in ogni lingua. Un campo vuoto usa il
+  testo neutro dei file di traduzione, mostrato in grigio; **Salva i testi** salva tutte le lingue insieme.
+
+L'**indirizzo** stampato su PDF, card e annunci Telegram è quello di `APP_URL`. Il manifest dell'app viene dal backend
+(`/api/v1/site/manifest`, con nome e icone del logo). Senza immagini il sito usa quelle incluse nella build; al primo
+avvio dopo l'aggiornamento il backend ha importato nome, elmo coronato con le sue icone e i tre Crusader di Crociata
+Nera, e poi i suoi testi (`backend/src/modules/site/texts-before-identity.json`, gli stessi della demo).
+
+I file di traduzione sono neutri e usano parametri compilati dal sito in ogni testo: `{{site}}` (nome del sito),
+`{{clans}}` e `{{clansOr}}` (i clan attivi, "A, B e C" / "A, B o C"), `{{mainClan}}` (il clan principale) e
+`{{allianceOf}}` (il testo "Dopo «di»", "dell'alleanza" se non riscritto).
+
 ## Telegram
 
 Ogni base pubblicata nell'arsenale (caricata da un amministratore o proposta e approvata) viene pubblicata dal
@@ -462,9 +523,9 @@ bot nel canale Telegram del suo municipio, con l'immagine, il castello del clan,
 in gioco del suo villaggio di grado più alto) e il pulsante **Copia la base**. Modificare o eliminare la base
 sul sito modifica o elimina anche il post. La direzione è sempre sito → Telegram.
 
-- **Canali**: in **Amministrazione → Pubblicazioni**, tab **Canali** (`/admin/publishing?tab=channels`), si
-  sceglie il municipio di ogni canale. Nel tab **Basi** ogni proposta mostra il canale in cui uscirà e, una
-  volta approvata, lo stato del suo post.
+- **Canali**: in **Amministrazione → Telegram** (`/admin/telegram`) si sceglie il municipio di ogni canale. In
+  **Amministrazione → Basi proposte** (`/admin/bases`) ogni proposta mostra il canale in cui uscirà e, una volta
+  approvata, lo stato del suo post.
   Un canale compare lì quando il bot ne diventa amministratore (con il permesso di pubblicare). Se il bot lo
   era già prima, basta pubblicare un messaggio nel canale, oppure aggiungerlo con il suo `@username`.
 - **Municipio senza canale** (es. TH19): il bot non può creare canali. La base resta "in attesa" e parte
@@ -488,6 +549,52 @@ Configurazione:
 In sviluppo si usa **un altro bot** (es. *Crociata Nera Dev*) con canali di prova. Senza
 `TELEGRAM_WEBHOOK_SECRET` il backend legge gli aggiornamenti con `getUpdates`, e un bot ha un solo webhook:
 usare in locale il bot di produzione gli toglierebbe il webhook.
+
+## Nuova installazione (un'altra alleanza)
+
+Il sito non è legato a Crociata Nera: clan, nome, logo, immagini e testi stanno nel database e si cambiano dalle
+pagine di amministrazione. Nel repository restano solo i dati della **demo** (`npm run start:mock`, test ed e2e), che
+è Crociata Nera. Per mettere online il sito di un'altra alleanza:
+
+1. **Cosa serve:**
+   - una VPS con IP fisso e Docker;
+   - un dominio che punti al suo IP (anche `www`);
+   - un database MongoDB (Atlas va bene, anche il cluster gratuito) con l'IP della VPS autorizzato;
+   - una chiave dell'API di Clash of Clans creata per quell'IP;
+   - facoltativi: un server SMTP per le email e un bot Telegram per basi e annunci.
+2. **Il codice:** una copia del repository (fork) sulla VPS, come in [Pubblicazione](#pubblicazione-vps).
+3. **`deploy/.env`** (modello: `deploy/.env.example`):
+
+   | Impostazione | Cosa mettere |
+   | --- | --- |
+   | `DOMAIN` | il dominio, senza `www` |
+   | `CLAN_TAG` | il tag del clan principale (gli altri si aggiungono dal sito) |
+   | `COC_API_TOKEN`, `DATABASE_URL`, `JWT_SECRET` | chiave dell'API, stringa di connessione **con il nome del database**, segreto generato con `openssl rand -base64 48` |
+   | `ADMIN_EMAILS` | le email che diventano amministratori alla registrazione |
+   | `SECURITY_CONTACT` | email (o indirizzo https) per le segnalazioni di sicurezza, scritto in `/.well-known/security.txt`; senza, il file non viene pubblicato |
+   | `SITE_NAME`, `SITE_TITLE`, `SITE_DESCRIPTION` | ciò che il browser mostra prima che risponda il backend: titolo della scheda, anteprime dei link, motori di ricerca senza JavaScript (applicati alla build da `scripts/apply-install.mjs`) |
+   | `MAIL_FROM`, `SMTP_*`, `TELEGRAM_*` | facoltativi |
+
+   `STACK_NAME` dà il nome a container, immagini e volumi: su una VPS nuova si può scegliere, su una già avviata non
+   va più cambiato.
+4. **Avvio:** `deploy/deploy.sh`. Al primo avvio il backend registra il clan principale e dà al sito il suo nome, con
+   i testi neutri dei file di traduzione. La build (`scripts/apply-install.mjs`) mette il dominio in `robots.txt`,
+   `sitemap.xml` e `security.txt` e, con un `CLAN_TAG` diverso da quello della demo, sostituisce l'elmo e i Crociati
+   con uno scudo neutro (logo, favicon, icone dell'app, clan senza stemma, annunci) e toglie la foto di gruppo della
+   pagina di benvenuto, finché gli amministratori non caricano le loro.
+5. **Sul sito**, registrati con una delle email di `ADMIN_EMAILS`, poi dal menu dell'account:
+   - **Clan** (`/admin/clans`): aggiungi gli altri clan dell'alleanza (tag, slug, colori, stemma e pose della
+     mascotte, ruoli come "qui gioca la CWL chi resta fuori");
+   - **Sito** (`/admin/site`): nome, logo (da cui escono favicon e icone dell'app), mascotte insieme e
+     **Testi**: come si chiama l'alleanza ("dell'alleanza" → "della Crociata"), titoli e descrizioni per i motori di
+     ricerca, la pagina di benvenuto e le regole, in ogni lingua;
+   - **Telegram** (`/admin/telegram`): canali Telegram, se il bot è attivo.
+6. **Nel fork**:
+   - in GitHub, la variabile `SITE_URL` (Settings → Secrets and variables → Actions → Variables) per i controlli di
+     deploy e uptime (obbligatoria: senza, falliscono), e i secret `VPS_*` del deploy automatico;
+   - questo README, se serve.
+
+Resta obbligatoria la nota della Fan Content Policy di Supercell a piè di pagina, ed è vietato monetizzare il sito.
 
 ## Pubblicazione (VPS)
 
@@ -517,7 +624,7 @@ cartella `deploy/` contiene tutto quello che serve:
 ```bash
 git clone https://github.com/Mik1996/crociata_nera.git ~/crociata_nera
 cd ~/crociata_nera/deploy
-cp .env.example .env && nano .env      # compila COC_API_TOKEN, DATABASE_URL e JWT_SECRET (openssl rand -base64 48)
+cp .env.example .env && nano .env      # compila DOMAIN, CLAN_TAG, COC_API_TOKEN, DATABASE_URL e JWT_SECRET (openssl rand -base64 48)
 ./deploy.sh
 ```
 
@@ -548,7 +655,8 @@ dipendenze di produzione (`npm audit --omit=dev --audit-level=high`), per ora se
 GitHub Actions, raggruppate. Su `master`, se entrambi i job passano:
 - si collega alla VPS ed esegue `deploy.sh`, passandogli lo sha del commit appena testato: viene pubblicato
   esattamente quel commit, anche se nel frattempo `master` è andato avanti;
-- poi controlla `https://crociatanera.it/api/v1/health`.
+- poi controlla `/api/v1/health` all'indirizzo della variabile `SITE_URL` del repository (`https://crociatanera.it` se
+  manca in questo repository; in un fork è obbligatoria).
 
 La chiave SSH usata da GitHub Actions è dedicata e, sul server, può lanciare solo `deploy.sh` (`command="…"` in
 `authorized_keys`): lo sha passato come comando ssh arriva a `deploy.sh` in `SSH_ORIGINAL_COMMAND`, che accetta solo
@@ -660,7 +768,8 @@ qualcosa non risponde, GitHub manda un'email di "workflow fallito".
   una pagina vuota ("soft 404"). Una nuova pagina pubblica che legge un'altra rotta la aggiunge qui;
 - `sitemap.xml`: le pagine pubbliche (benvenuto e "Unisciti"); una nuova pagina pubblica va aggiunta qui. Per
   seguirne l'indicizzazione, il sito va registrato in [Google Search Console](https://search.google.com/search-console);
-- `.well-known/security.txt` (RFC 9116): contatto per segnalare vulnerabilità e lingue. **`Expires` va spostato
+- `.well-known/security.txt` (RFC 9116): contatto per segnalare vulnerabilità e lingue (su un'altra installazione
+  dominio e contatto vengono da `DOMAIN` e `SECURITY_CONTACT`, vedi [Nuova installazione](#nuova-installazione-unaltra-alleanza)). **`Expires` va spostato
   avanti ogni anno** (al massimo di un anno): scaduto, il file non vale più. Il workflow di uptime fallisce da 30
   giorni prima della scadenza.
 
@@ -693,8 +802,8 @@ bloccherebbe Google Fonts e le immagini di Clash of Clans), `X-Permitted-Cross-D
 `Report-Only`**: i browser segnalano nella console (DevTools) quello che bloccherebbero, ma non bloccano niente. Le
 politiche sono due: una per il sito e una per Swagger UI (`/api/v1/docs`, che carica i suoi file da `cdn.jsdelivr.net`).
 
-Quella del sito ammette: i file del sito; i due script inline dell'`index.html` costruito, per hash (lo script del tema
-di `src/index.html` e quello che la build di Angular aggiunge per caricare gli stili); gli stili inline (li inseriscono
+Quella del sito ammette: i file del sito; i due script inline dell'`index.html` costruito, per hash (lo script dei colori
+del clan di `src/index.html` e quello che la build di Angular aggiunge per caricare gli stili); gli stili inline (li inseriscono
 Angular e la build, che incorpora anche il CSS di Google Fonts) e `fonts.googleapis.com`; i font di `fonts.gstatic.com`;
 le immagini del sito, `data:`, `blob:` (anteprime degli screenshot delle basi, medaglie 3D) e
 `api-assets.clashofclans.com` (stemmi, leghe, etichette); le chiamate a `/api/v1` e ai font (il service worker li

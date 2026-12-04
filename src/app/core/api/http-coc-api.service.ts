@@ -5,7 +5,9 @@ import { TableQuery } from '../../shared/components/table/table-filters';
 import { TablePage, TableParams, tableQueryParams } from '../../shared/components/table/table-page';
 import { BaseResult } from '../backend/backend-api.types';
 import { APP_CONFIG } from '../config/app-config';
+import { ClanImageKey, ClanLook, clanPicture, MASCOT_POSES, MascotPose, SiteClan } from '../clans/site-clan';
 import { cacheFor, noCache } from '../http/http-cache';
+import { BackendSite, SiteInfo, siteInfo } from '../site/site-info';
 import {
   LatestLegendSeason,
     Clan,
@@ -81,6 +83,19 @@ const DONATION_SEASONS = 12;
 /** Saved wars requested for the history (the war log covers older ones). */
 const ARCHIVE_LIMIT = 60;
 
+/** A clan of `GET /clans` as the backend gives it. */
+interface BackendClan {
+  tag: string;
+  name: string;
+  slug: string;
+  look: ClanLook;
+  colors: { base: string; accent: string } | null;
+  status: 'active' | 'archived';
+  main: boolean;
+  badgeUrl: string | null;
+  images: Record<'crest' | MascotPose, ClanImageKey | null>;
+}
+
 /** Cache duration per kind of data (the others use the 15-minute default). */
 const CACHE = {
   /** Attacks arrive continuously during the battle day. */
@@ -130,6 +145,38 @@ export class HttpCocApiService extends CocApiService {
     );
   }
 
+  getClans(): Observable<SiteClan[]> {
+    const url = (key: string) => (variant: string) =>
+      `${this.config.backendBaseUrl}/clan-images/${encodeURIComponent(key)}/${variant}`;
+    return this.get<BackendClan[]>('/clans').pipe(
+      map((clans) =>
+        clans.map((c) => ({
+          tag: c.tag,
+          name: c.name,
+          slug: c.slug,
+          look: c.look,
+          colors: c.colors,
+          archived: c.status === 'archived',
+          main: c.main,
+          badgeUrl: c.badgeUrl,
+          crest: c.images.crest ? clanPicture(c.images.crest, 'crest', url(c.images.crest.key)) : null,
+          mascot: Object.fromEntries(
+            MASCOT_POSES.flatMap((pose) => {
+              const image = c.images[pose];
+              return image ? [[pose, clanPicture(image, 'mascot', url(image.key))!]] : [];
+            }),
+          ),
+        })),
+      ),
+    );
+  }
+
+  getSite(): Observable<SiteInfo> {
+    const url = (key: string, variant: string) =>
+      `${this.config.backendBaseUrl}/clan-images/${encodeURIComponent(key)}/${variant}`;
+    return this.get<BackendSite>('/site').pipe(map((site) => siteInfo(site, url)));
+  }
+
   getClan(clanTag?: string): Observable<Clan> {
     return this.get<CocClan>('/clan', { params: this.clanParam(clanTag), context: CACHE.clan }).pipe(
       map(mapClan),
@@ -141,8 +188,8 @@ export class HttpCocApiService extends CocApiService {
       context: CACHE.clan,
     }).pipe(
       map(({ clans, ranks }) => {
-        const [clan, ...sisters] = clans.map(mapClan);
-        return { clan: clan!, sisters, ranks };
+        const [clan, ...alliedClans] = clans.map(mapClan);
+        return { clan: clan!, alliedClans, ranks };
       }),
     );
   }
@@ -294,7 +341,7 @@ export class HttpCocApiService extends CocApiService {
   }
 
   getPlayerStats(tag: string): Observable<PlayerStats | null> {
-    // 404 = not in any clan of the Crusade.
+    // 404 = not in any clan of the alliance.
     return this.getOrNull<MemberStatsRow & { history: WarPerformance[] }>(
       `/players/${encodeURIComponent(tag)}/stats`,
       { context: CACHE.currentWar },

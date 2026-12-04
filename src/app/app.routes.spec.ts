@@ -77,14 +77,14 @@ describe('app routes', () => {
   });
 
   it.each(['/dashboard', '/current-war', '/cwl', '/raids', '/wars/123', '/players/%23ABC', '/statistics'])(
-    'sends signed-in users outside the clans of the Crusade from %s to their profile',
+    'sends signed-in users outside the clans of the alliance from %s to their profile',
     async (url) => {
       await signedInAt(url, { clanAccess: false });
       expect(TestBed.inject(Router).url).toBe('/profile');
     },
   );
 
-  it('opens the profile to signed-in users outside the clans of the Crusade', async () => {
+  it('opens the profile to signed-in users outside the clans of the alliance', async () => {
     const harness = await signedInAt('/profile', { clanAccess: false });
     expect(TestBed.inject(Router).url).toBe('/profile');
     expect(harness.routeNativeElement?.tagName.toLowerCase()).toBe('crn-profile-page');

@@ -39,7 +39,10 @@ SERVICES=(backend web)
 KEEP_IMAGE_TAGS=3
 BUILD_TAG_PATTERN='^[0-9]{14}-[0-9a-f]{12}$'
 
-image_of() { echo "crociata-nera-$1"; }
+# Name of the stack (STACK_NAME of deploy/.env, as docker-compose.yml names its images and volumes).
+stack_name() { setting STACK_NAME crociata-nera; }
+
+image_of() { echo "$(stack_name)-$1"; }
 
 new_build_tag() { echo "$(date -u +%Y%m%d%H%M%S)-$(git -C .. rev-parse --short=12 HEAD)"; }
 

@@ -9,7 +9,7 @@ export interface MemberDonations {
   tag: string;
   name: string;
   donations: number;
-  /** Clan of the Crusade the member is in. */
+  /** Clan of the alliance the member is in. */
   clanTag?: string;
 }
 
@@ -62,9 +62,9 @@ export async function currentSeason(now: Date): Promise<{ season: string; startT
  * in an earlier season: the counter was reset at the season end, even if it has grown past it since):
  * - counter >= last read: donated `counter - last`;
  * - counter < last read: the counter was reset in between, donated `counter` (since the reset).
- * Players no longer in the clans of the Crusade get their last read set to 0, so what they
+ * Players no longer in the clans of the alliance get their last read set to 0, so what they
  * donate after coming back is counted from zero (except those in `keep`: in a clan that could not
- * be read, their counter is unknown). Moving to another clan of the Crusade resets the counter too:
+ * be read, their counter is unknown). Moving to another clan of the alliance resets the counter too:
  * the next read is lower, so it counts from zero. The last read is updated only if nobody else changed it meanwhile,
  * so two concurrent runs never count the same troops twice.
  *
@@ -152,7 +152,7 @@ export async function listDonationSeasons(limit: number, now = new Date()): Prom
 
 /**
  * A season with its totals: of every player (`donor` commendations, across the clans of the
- * Crusade), or only of those who last donated in one clan (the pages show the main clan).
+ * alliance), or only of those who last donated in one clan (the pages show the main clan).
  */
 async function seasonRecord(
   s: { season: string; startTime: Date; endTime: Date },

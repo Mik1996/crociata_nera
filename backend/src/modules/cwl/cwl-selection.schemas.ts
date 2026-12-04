@@ -4,7 +4,7 @@ import { playerTag } from '@/modules/auth/auth.schemas';
 import { MONTH_REGEX } from '@/modules/wars/history.service';
 import { LINEUP_SIZES } from './cwl-selection.rules';
 
-/** Most reserves of a line-up picked by hand: every member of the three clans of the Crusade. */
+/** Most reserves of a line-up picked by hand: every member of the three clans of the alliance. */
 const MAX_RESERVES = 150;
 
 export const MAX_EXCLUSION_REASON_LENGTH = 200;

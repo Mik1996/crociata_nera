@@ -1,0 +1,127 @@
+@use 'variables' as *;
+@use 'color-palette' as palette;
+
+.block {
+  margin-bottom: $space-xl;
+}
+
+.block__title {
+  margin: 0 0 $space-m;
+  font-size: var(--cn-fs-lg);
+}
+
+.tasks,
+.sections {
+  display: grid;
+  gap: $space-m;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sections {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+
+  li {
+    display: flex;
+  }
+}
+
+// A thing waiting: the whole card is the link to where it is done.
+.task {
+  display: flex;
+  gap: $space-m;
+  align-items: center;
+  padding: $space-m $space-l;
+  color: inherit;
+  text-decoration: none;
+  border-inline-start: 0.25rem solid var(--cn-gold);
+  transition: background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: palette.alpha(var(--cn-gold), 8%);
+  }
+}
+
+.task--warning {
+  border-inline-start-color: var(--cn-red-text);
+}
+
+.task__icon {
+  flex: none;
+  color: var(--cn-gold);
+  font-size: 1.75rem;
+}
+
+.task--warning .task__icon {
+  color: var(--cn-red-text);
+}
+
+.task__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: $space-xs;
+  min-width: 0;
+}
+
+.task__title {
+  font-weight: 600;
+}
+
+.task__count {
+  margin-inline-end: $space-xs;
+  color: var(--cn-gold);
+  font-size: var(--cn-fs-lg);
+  font-weight: 800;
+}
+
+.task__go {
+  flex: none;
+  color: var(--cn-text-muted);
+}
+
+.done {
+  display: flex;
+  gap: $space-m;
+  align-items: center;
+  margin: 0;
+  padding: $space-m $space-l;
+}
+
+.done__icon {
+  color: var(--cn-win);
+}
+
+.section {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: $space-xs $space-m;
+  align-items: center;
+  padding: $space-m $space-l;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: palette.alpha(var(--cn-gold), 8%);
+  }
+}
+
+.section__icon {
+  grid-row: span 2;
+  color: var(--cn-gold);
+  font-size: 1.75rem;
+}
+
+.section__title {
+  font-family: var(--cn-font-heading);
+  font-weight: 700;
+}
+
+.section__text {
+  font-size: var(--cn-fs-sm);
+}

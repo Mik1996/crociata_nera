@@ -1,5 +1,5 @@
 # Public entry point: HTTPS certificates (Let's Encrypt) are obtained and renewed by Caddy.
-# DOMAIN comes from deploy/.env (e.g. crociatanera.it).
+# DOMAIN comes from deploy/.env (e.g. example.com).
 
 www.{$DOMAIN} {
 	redir https://{$DOMAIN}{uri} permanent
@@ -41,7 +41,7 @@ www.{$DOMAIN} {
 	# and the one Angular's build adds to load the styles without blocking the page (changes only
 	# with Angular). Recompute them from dist/crociata_nera/browser/index.html (see the README).
 	@not_docs not path /api/v1/docs
-	header @not_docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-sM2lxRb7I6NiqTZOiV6naujZdoP+QMJelf0qs7NM3co=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://api-assets.clashofclans.com; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header @not_docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-IO6ygLxCxs4mpU84EwIGOGFrOODpO9/cU+1rVCoik/w=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://api-assets.clashofclans.com; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 	# Swagger UI (backend/src/app/api/v1/docs/route.ts): files from cdn.jsdelivr.net and an inline
 	# script whose hash is KEPT IN SYNC with the PAGE of route.ts.
 	header /api/v1/docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-ubKP1QM/6hG5F/i8a7NRS8sCRYEY9XSR20i7TyNoK6k='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://validator.swagger.io; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"

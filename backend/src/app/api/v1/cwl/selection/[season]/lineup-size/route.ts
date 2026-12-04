@@ -7,7 +7,7 @@ import { lineupSizeSchema, selectionPathSchema } from '@/modules/cwl/cwl-selecti
 import { setLineupSize } from '@/modules/cwl/cwl-selection.service';
 
 /**
- * `PUT /api/v1/cwl/selection/{season}/lineup-size` (administrators and the leader of Crociata Nera):
+ * `PUT /api/v1/cwl/selection/{season}/lineup-size` (administrators and the leader of the main clan):
  * picks the size of the line-up of the open selection, `{ starters: 15 }` (3 reserves) or
  * `{ starters: 30 }` (5 reserves); the ranking follows at once.
  */

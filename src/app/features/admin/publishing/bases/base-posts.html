@@ -1,13 +1,7 @@
 @if (state.data(); as s) {
   <section class="cn-card cn-section" aria-labelledby="posts-title">
     <h2 id="posts-title">{{ 'telegramAdmin.posts.title' | translate }}</h2>
-    <p class="cn-muted intro">
-      {{ 'telegramAdmin.posts.intro' | translate }}
-      <a routerLink="." [queryParams]="{ tab: 'channels', status: null }">{{
-        'publishing.tabs.channels' | translate
-      }}</a
-      >.
-    </p>
+    <p class="cn-muted intro">{{ 'telegramAdmin.posts.intro' | translate }}</p>
     <ul class="counts">
       <li>
         <span class="counts__value cn-num">{{ s.basePosts.sent }}</span>

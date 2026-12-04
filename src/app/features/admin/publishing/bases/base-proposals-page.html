@@ -1,0 +1,14 @@
+<div crnScrollFade class="page__scroll page__scroll--bleed">
+  <crn-page-header
+    flush
+    compact
+    scene="candle"
+    [kicker]="'kicker.admin' | translate"
+    [title]="'nav.baseProposals' | translate"
+  />
+
+  <div class="page__body">
+    <p class="cn-page-lead">{{ 'baseModeration.lead' | translate }}</p>
+    <crn-base-moderation [status]="status()" />
+  </div>
+</div>

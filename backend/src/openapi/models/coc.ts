@@ -89,20 +89,20 @@ export const CocPlayer = model(
 
 export const Membership = model(
   'Membership',
-  "A linked account that is in a clan of the Crusade now.",
+  "A linked account that is in a clan of the alliance now.",
   z.strictObject({
     tag: tag('Player.'),
     name: z.string().describe('In-game name.'),
     role: z.enum(['leader', 'coLeader', 'elder', 'member']).describe('Role in the clan.'),
     townHallLevel: z.number().int().nullable().describe('Town hall level; null when unknown.'),
-    clanTag: tag('Clan of the Crusade the account is in.'),
+    clanTag: tag('Clan of the alliance the account is in.'),
     clanName: z.string().describe('Name of that clan.'),
   }),
 );
 
 const WelcomeClan = model(
   'WelcomeClan',
-  'A clan of the Crusade as the welcome page shows it: the public fields of `GET /clans/{tag}`, the members by name and role only.',
+  'A clan of the alliance as the welcome page shows it: the public fields of `GET /clans/{tag}`, the members by name and role only.',
   z.looseObject({
     ...clanShape,
     memberList: z
@@ -115,7 +115,7 @@ export const Welcome = model(
   'Welcome',
   'Public data of the welcome page, the "Join us" page and the badge in the header.',
   z.strictObject({
-    clans: z.array(WelcomeClan).describe('The clans of the Crusade, the main one first (a clan that cannot be read is left out).'),
+    clans: z.array(WelcomeClan).describe('The clans of the alliance, the main one first (a clan that cannot be read is left out).'),
     ranks: z
       .strictObject({
         local: z.number().int().nullable().optional().describe("Position in the country's trophy ranking; `null` beyond the top 200; missing when unknown."),

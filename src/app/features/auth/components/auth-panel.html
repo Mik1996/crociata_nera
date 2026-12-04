@@ -1,8 +1,8 @@
 <div class="stage" [class.stage--hero]="!!pose()">
   @if (pose(); as heroPose) {
     <div class="stage__hero">
-      <crn-crusader
-        class="crusader--soft"
+      <crn-mascot
+        class="mascot--soft"
         [pose]="heroPose"
         [priority]="true"
         sizes="(min-width: 50rem) 16rem, 13rem"
@@ -11,7 +11,16 @@
   }
   <section class="panel cn-card" [attr.aria-labelledby]="'auth-heading'">
     <header class="panel__banner">
-      <img class="panel__emblem" [src]="crest" alt="" width="351" height="512" />
+      @let emblem = crest();
+      <img
+        class="panel__emblem"
+        [src]="emblem.src"
+        [attr.srcset]="emblem.srcset"
+        sizes="8rem"
+        alt=""
+        [width]="emblem.width"
+        [height]="emblem.height"
+      />
       <h1 id="auth-heading" class="panel__heading">{{ heading() }}</h1>
     </header>
     <div class="panel__body">
@@ -26,7 +35,7 @@
   </section>
   @if (pose()) {
     <div class="stage__hero stage__hero--right">
-      <crn-crusader class="crusader--soft" [pose]="rightPose()!" sizes="16rem" />
+      <crn-mascot class="mascot--soft" [pose]="rightPose()!" sizes="16rem" />
     </div>
   }
 </div>

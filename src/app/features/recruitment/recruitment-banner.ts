@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CRESTS } from '../../core/api/clan-badge';
-import { LoadedSisterClan } from '../../core/api/sister-clans';
-import { CrusadeOrder } from '../../core/config/sister-clans';
+import { LoadedAlliedClan } from '../../core/api/allied-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
+import { SiteClan } from '../../core/clans/site-clan';
 import { clanProfileLink } from '../../core/game/clan-link';
 import { townHallImage } from '../../core/game/units';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Clan } from '../../core/models';
 import { Icon } from '../../shared/components/icon/icon';
+import { ClanLook } from '../../shared/directives/clan-look';
+import { SiteIdentity } from '../../core/site/site-identity';
 
 /** Clan size limit in Clash of Clans. */
 const MAX_MEMBERS = 50;
@@ -15,7 +17,15 @@ const MAX_MEMBERS = 50;
 /** One clan that recruits: open spots, requirements and the in-game link. */
 interface Enlistment {
   clan: Clan;
-  order: CrusadeOrder;
+  /** The clan of the alliance: its colours and crest. */
+  site: SiteClan;
+  /** Crest shown while the official badge is missing or fails to load. */
+  crest: string;
+  /**
+   * Place among the cards side by side: the main clan in the middle, the others alternately on its
+   * right and on its left (stacked, the order of the alliance stays, which is the reading order).
+   */
+  order: number;
   openSlots: number;
   townHallImage?: string;
   joinUrl: string;
@@ -24,27 +34,27 @@ interface Enlistment {
 let nextId = 0;
 
 /**
- * Recruitment pitch and one card per clan of the Crusade (Crociata Nera first, then the sister
- * clans): open spots, requirements and the official in-game link that opens the clan profile.
+ * Recruitment pitch and one card per clan of the alliance (the main clan first, then the allied
+ * clans, each in its colours): open spots, requirements and the official in-game link that opens the clan profile.
  * Used on the welcome page and on the "Join us" page.
  */
 @Component({
   selector: 'crn-recruitment-banner',
-  imports: [Icon, TranslatePipe],
+  imports: [ClanLook, Icon, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recruitment-banner.html',
   styleUrl: './recruitment-banner.scss',
 })
 export class RecruitmentBanner {
-  /** Crociata Nera. */
+  /** The main clan. */
   readonly clan = input.required<Clan>();
-  /** Sister clans, in display order (those that could not be read are missing). */
-  readonly sisters = input<readonly LoadedSisterClan[]>([]);
+  /** Allied clans, in display order (those that could not be read are missing). */
+  readonly alliedClans = input<readonly LoadedAlliedClan[]>([]);
 
   private readonly language = inject(LanguageService);
-
-  /** Logos of the clans, shown while their official badge is missing or fails to load. */
-  protected readonly crests = CLAN_CRESTS;
+  private readonly clans = inject(AllianceClans);
+  /** Crest of a clan without one of its own. */
+  private readonly buildCrest = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: a clan falls back to its logo, left out if that fails too. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());
@@ -58,14 +68,20 @@ export class RecruitmentBanner {
 
   protected readonly enlistments = computed<Enlistment[]>(() => {
     const language = this.language.current();
-    const card = (clan: Clan, order: CrusadeOrder): Enlistment => ({
+    const main = this.clans.main();
+    const card = (clan: Clan, site: SiteClan, index: number): Enlistment => ({
       clan,
-      order,
+      site,
+      crest: site.crest?.src ?? this.buildCrest,
+      order: index === 0 ? 0 : index % 2 === 1 ? index : -index,
       openSlots: Math.max(0, MAX_MEMBERS - clan.members.length),
       townHallImage: clan.requiredTownHall ? townHallImage(clan.requiredTownHall) : undefined,
       joinUrl: clanProfileLink(clan.tag, language),
     });
-    return [card(this.clan(), 'black'), ...this.sisters().map((s) => card(s.clan, s.sister.order))];
+    return [
+      card(this.clan(), main, 0),
+      ...this.alliedClans().map((s, i) => card(s.clan, s.allied, i + 1)),
+    ];
   });
 
   /** Recruitment is open while at least one of the clans has a free spot. */

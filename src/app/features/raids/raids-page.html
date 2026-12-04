@@ -22,11 +22,11 @@
   </crn-page-header>
 
   <div class="page__body">
-    @if (crusadeClan(); as c) {
+    @if (allianceClan(); as c) {
       <crn-clan-switch [clan]="c" />
     }
     <crn-load-state
-      [loading]="!crusadeClan() || raids.isLoading()"
+      [loading]="!allianceClan() || raids.isLoading()"
       [error]="raids.error()"
       [empty]="!weekend()"
       emptyIcon="castle"

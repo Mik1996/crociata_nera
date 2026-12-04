@@ -88,6 +88,8 @@ describe('BasesPdfEditor', () => {
 
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
+    // The name of the site (brand and file name), read by SiteIdentity: not under test.
+    httpMock.match('/api/v1/site');
     httpMock.verify();
     URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = revokeObjectURL;

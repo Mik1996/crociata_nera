@@ -4,13 +4,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { GAME_ICONS } from '../../core/game/game-assets';
-import { crusadeClanOf, crusadeClanQuery } from '../../core/config/sister-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate } from '../../core/i18n/locale-pipes';
 import { WarService } from '../../core/services/war.service';
+import { wearShownClan } from '../../core/theme/clan-theme';
 import { computeWarKpi } from '../../core/utils/war-stats';
-import { injectCrusadeClans } from '../../shared/components/clan-switch/clan-switch';
 import { Icon } from '../../shared/components/icon/icon';
 import { KpiCard } from '../../shared/components/kpi-card/kpi-card';
 import { LoadState } from '../../shared/components/load-state/load-state';
@@ -50,15 +50,26 @@ export class WarDetailPage {
 
   /** Route parameter `:id` (bound automatically by the router). */
   readonly id = input.required<string>();
-  private readonly clans = injectCrusadeClans();
-  /** Clan of the Crusade that played the war (`?clan=red|gold`; Crociata Nera without it). */
+  private readonly clans = inject(AllianceClans);
+  /** Clan of the alliance that played the war (`?clan=<slug>`; the main clan without it). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
-  protected readonly clan = computed(() => crusadeClanOf(this.clans, this.clanParam()));
+  /** `undefined` while the clans of the alliance are read to find the one asked. */
+  protected readonly clan = computed(() => {
+    const slug = this.clanParam();
+    if (!slug) return this.clans.main();
+    return this.clans.loaded() ? (this.clans.bySlug(slug) ?? this.clans.main()) : undefined;
+  });
   /** "Back" returns to the history of the same clan. */
-  protected readonly historyQuery = computed(() => crusadeClanQuery(this.clan().tag));
+  protected readonly historyQuery = computed(() => {
+    const clan = this.clan();
+    return clan ? this.clans.query(clan.tag) : {};
+  });
 
   protected readonly resource = rxResource({
-    params: () => ({ id: this.id(), clanTag: this.clan().tag }),
+    params: () => {
+      const clan = this.clan();
+      return clan ? { id: this.id(), clanTag: clan.tag } : undefined;
+    },
     stream: ({ params }) => this.wars.getWar(params.id, params.clanTag),
   });
   protected readonly war = computed(() =>
@@ -79,4 +90,8 @@ export class WarDetailPage {
     const w = this.war();
     return w?.hasDetails ? computeWarKpi(w) : null;
   });
+
+  constructor() {
+    wearShownClan(this.clan); // the site wears the colours of the clan that played the war
+  }
 }

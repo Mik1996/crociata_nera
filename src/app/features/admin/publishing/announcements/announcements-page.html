@@ -1,0 +1,15 @@
+<div crnScrollFade class="page__scroll page__scroll--bleed">
+  <crn-page-header
+    flush
+    compact
+    scene="candle"
+    [kicker]="'kicker.admin' | translate"
+    [title]="'nav.announcements' | translate"
+  />
+
+  <div class="page__body">
+    <p class="cn-page-lead">{{ 'announcementsAdmin.lead' | translate }}</p>
+    <crn-announcement-channel />
+    <crn-telegram-announcements [view]="view()" />
+  </div>
+</div>

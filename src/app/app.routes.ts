@@ -1,11 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import {
-  adminGuard,
-  authGuard,
-  clanGuard,
-  guestGuard,
-} from './core/backend/auth.guards';
+import { adminGuard, authGuard, clanGuard, guestGuard } from './core/backend/auth.guards';
+import { unsavedChangesGuard } from './core/utils/unsaved-changes';
 
 /**
  * Route `title`s are translation keys, resolved by `PageTitleStrategy`.
@@ -15,10 +11,34 @@ import {
  * welcome page, from which "Sign in" brings them back to the page they asked for.
  *
  * The clans' data (wars, CWL, raids, players, statistics, base arsenal) is further restricted by `clanGuard` to
- * administrators and members of Crociata Nera, Crociata Rossa or Crociata d'Oro with a verified
+ * administrators and members of a clan of the alliance with a verified
  * linked account; the other signed-in users only reach their profile. The backend enforces the
  * same rule on its data routes.
  */
+/**
+ * `/admin/publishing?tab=…` (the old page with three tabs) to the page that took the tab's place,
+ * keeping the view of the announcements and the filter of the proposals.
+ */
+export function publishingRedirect({
+  queryParams,
+}: {
+  queryParams: Record<string, string>;
+}): ReturnType<Router['createUrlTree']> {
+  const router = inject(Router);
+  switch (queryParams['tab']) {
+    case 'announcements':
+      return router.createUrlTree(['/admin/announcements'], {
+        queryParams: { view: queryParams['view'] },
+      });
+    case 'channels':
+      return router.createUrlTree(['/admin/telegram']);
+    default:
+      return router.createUrlTree(['/admin/bases'], {
+        queryParams: { status: queryParams['status'] },
+      });
+  }
+}
+
 export const routes: Routes = [
   {
     path: '',
@@ -148,42 +168,64 @@ export const routes: Routes = [
         title: 'nav.profile',
         loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
       },
+      // Administration: an overview of what waits, then one page per job (menu "Administration").
       {
         path: 'admin',
-        title: 'nav.admin',
         canActivate: [adminGuard],
-        loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
-      },
-      {
-        path: 'admin/publishing',
-        title: 'nav.publishing',
-        canActivate: [adminGuard],
-        loadComponent: () =>
-          import('./features/admin/publishing/publishing-page').then((m) => m.PublishingPage),
-      },
-      // Old addresses: base moderation and Telegram are tabs of the Publications page.
-      {
-        path: 'admin/bases',
-        redirectTo: ({ queryParams }) =>
-          inject(Router).createUrlTree(['/admin/publishing'], {
-            queryParams: { status: queryParams['tab'] },
-          }),
-      },
-      {
-        path: 'admin/telegram',
-        redirectTo: ({ queryParams }) =>
-          inject(Router).createUrlTree(['/admin/publishing'], {
-            queryParams: {
-              tab: queryParams['tab'] === 'announcements' ? 'announcements' : 'channels',
-            },
-          }),
-      },
-      {
-        path: 'admin/announcements',
-        redirectTo: () =>
-          inject(Router).createUrlTree(['/admin/publishing'], {
-            queryParams: { tab: 'announcements' },
-          }),
+        children: [
+          {
+            path: '',
+            title: 'nav.adminOverview',
+            loadComponent: () =>
+              import('./features/admin/overview/admin-overview-page').then(
+                (m) => m.AdminOverviewPage,
+              ),
+          },
+          {
+            path: 'users',
+            title: 'nav.users',
+            loadComponent: () =>
+              import('./features/admin/users/users-page').then((m) => m.UsersPage),
+          },
+          {
+            path: 'clans',
+            title: 'nav.clans',
+            loadComponent: () =>
+              import('./features/admin/clans/clans-page').then((m) => m.ClansPage),
+          },
+          {
+            path: 'site',
+            title: 'nav.site',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./features/admin/site/site-page').then((m) => m.SitePage),
+          },
+          {
+            path: 'bases',
+            title: 'nav.baseProposals',
+            loadComponent: () =>
+              import('./features/admin/publishing/bases/base-proposals-page').then(
+                (m) => m.BaseProposalsPage,
+              ),
+          },
+          {
+            path: 'announcements',
+            title: 'nav.announcements',
+            loadComponent: () =>
+              import('./features/admin/publishing/announcements/announcements-page').then(
+                (m) => m.AnnouncementsPage,
+              ),
+          },
+          {
+            path: 'telegram',
+            title: 'nav.telegram',
+            loadComponent: () =>
+              import('./features/admin/publishing/channels/telegram-page').then(
+                (m) => m.TelegramPage,
+              ),
+          },
+          // Old address: the three tabs of "Publications" are pages of their own now.
+          { path: 'publishing', redirectTo: publishingRedirect },
+        ],
       },
       {
         path: '**',

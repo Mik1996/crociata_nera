@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LocalDatePipe } from '../../../../core/i18n/locale-pipes';
 import { Alert } from '../../../../shared/components/alert/alert';
@@ -16,7 +15,7 @@ import { TelegramAdminState } from '../telegram-admin-state';
  */
 @Component({
   selector: 'crn-base-posts',
-  imports: [MatButtonModule, RouterLink, TranslatePipe, Alert, Icon, LocalDatePipe, Tag],
+  imports: [MatButtonModule, TranslatePipe, Alert, Icon, LocalDatePipe, Tag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './base-posts.html',
   styleUrl: './base-posts.scss',

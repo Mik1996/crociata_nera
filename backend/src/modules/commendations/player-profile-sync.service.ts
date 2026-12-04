@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { env } from '@/lib/config/env';
 import { CocApiError, fetchPlayer } from '@/lib/coc/coc-client';
 import { PlayerModel } from './player.model';
@@ -34,7 +35,7 @@ export async function syncPlayerProfiles(now = new Date()): Promise<ProfileSyncR
   const due = await PlayerModel.find({
     // The CWL line-up is of the main clan (players saved before the clan was tracked included).
     inClan: true,
-    clanTag: { $in: [env().CLAN_TAG ?? null, null] },
+    clanTag: { $in: [untaggedClanTag(), null] },
     $and: [
       { $or: [{ profileSyncedAt: null }, { profileSyncedAt: { $lt: new Date(now.getTime() - PROFILE_TTL_MS) } }] },
       { $or: [{ profileAttemptedAt: null }, { profileAttemptedAt: { $lte: new Date(now.getTime() - PROFILE_RETRY_MS) } }] },

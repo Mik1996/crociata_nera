@@ -1,6 +1,6 @@
-<section class="cn-card cn-section" [attr.aria-labelledby]="'latest-war-' + clan().order">
+<section class="cn-card cn-section" [attr.aria-labelledby]="'latest-war-' + clan().slug">
   <div class="section-header">
-    <h2 [id]="'latest-war-' + clan().order">
+    <h2 [id]="'latest-war-' + clan().slug">
       {{ (inProgress() ? 'dashboard.warInProgress' : 'dashboard.latestWar') | translate }}
     </h2>
     @if (war(); as w) {

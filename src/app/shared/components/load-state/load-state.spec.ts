@@ -1,7 +1,8 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
-import { CLAN_CREST_URL, ClanBadge } from '../../../core/api/clan-badge';
+import { ClanBadge } from '../../../core/api/clan-badge';
+import { DEMO_CREST } from '../../../core/site/site-info';
 import { errorMessage, LoadState } from './load-state';
 
 @Component({
@@ -71,7 +72,7 @@ describe('LoadState', () => {
     await f.whenStable();
     expect(text(f)).toContain('Vuoto!');
     const img = f.nativeElement.querySelector('.state--empty img') as HTMLImageElement;
-    expect(img.getAttribute('src')).toBe(CLAN_CREST_URL);
+    expect(img.getAttribute('src')).toBe(DEMO_CREST.src);
     expect(f.nativeElement.querySelector('.state--empty crn-icon')).toBeNull();
   });
 
@@ -86,7 +87,7 @@ describe('LoadState', () => {
 
     img.dispatchEvent(new Event('error'));
     await f.whenStable();
-    expect(img.getAttribute('src')).toBe(CLAN_CREST_URL);
+    expect(img.getAttribute('src')).toBe(DEMO_CREST.src);
 
     img.dispatchEvent(new Event('error'));
     await f.whenStable();

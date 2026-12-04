@@ -25,7 +25,7 @@ import { POST as linkPlayer } from '@/app/api/v1/auth/me/player/route';
 import { resetEnvCache } from '@/lib/config/env';
 import { sendMail } from '@/lib/mail/mailer';
 import { mockCocApi } from './coc-mock';
-import { call, seedCrusadeRosters } from './helpers';
+import { call, seedAllianceRosters } from './helpers';
 
 const account = { email: 'knight@crociata.it', username: 'Knight', password: 'secret123', repeatPassword: 'secret123' };
 const tokenFrom = (text: string) => /token=([\w%-]+)/.exec(text)![1]!;
@@ -91,8 +91,8 @@ describe('email verification', () => {
 });
 
 describe('profile', () => {
-  // #DEF456 plays in Crociata Nera; #ABC123 in no clan of the Crusade.
-  beforeEach(() => seedCrusadeRosters(['#DEF456']));
+  // #DEF456 plays in Crociata Nera; #ABC123 in no clan of the alliance.
+  beforeEach(() => seedAllianceRosters(['#DEF456']));
 
   /** Fake `verifytoken`: `good-token` is valid for every tag. */
   function mockVerifyToken() {

@@ -2,10 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { ChartData } from 'chart.js';
-import { CrusadeClan } from '../../../core/config/sister-clans';
+import { SiteClan } from '../../../core/clans/site-clan';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { WarService } from '../../../core/services/war.service';
-import { ThemeService } from '../../../core/theme/theme.service';
 import { clanTrend } from '../../../core/utils/war-stats';
 import { ChartCanvas } from '../../../shared/charts/chart-canvas';
 import {
@@ -21,7 +20,7 @@ import { LoadState } from '../../../shared/components/load-state/load-state';
 const CHART_WARS = 15;
 
 /**
- * Trend of the last wars of a clan of the Crusade (stars, attacks used, destruction): the clan
+ * Trend of the last wars of a clan of the alliance (stars, attacks used, destruction): the clan
  * chosen on the dashboard.
  */
 @Component({
@@ -34,9 +33,8 @@ const CHART_WARS = 15;
 export class ClanWarTrend {
   private readonly wars = inject(WarService);
   private readonly language = inject(LanguageService);
-  private readonly theme = inject(ThemeService);
 
-  readonly clan = input.required<CrusadeClan>();
+  readonly clan = input.required<SiteClan>();
 
   protected readonly history = rxResource({
     params: () => this.clan().tag,
@@ -50,8 +48,8 @@ export class ClanWarTrend {
     this.trend().map((p) => `${shortDateLabel(p.date, this.language.current())} · ${p.opponent}`),
   );
 
-  /** Chart colours of the current theme. */
-  private readonly chrome = computed(() => chartChrome(this.theme.current()));
+  /** Chart colours of the theme. */
+  private readonly chrome = computed(() => chartChrome());
 
   protected readonly starsOptions = computed(() => baseChartOptions(this.chrome(), { min: 0 }));
   protected readonly starsData = computed<ChartData<'line', number[]>>(() => ({

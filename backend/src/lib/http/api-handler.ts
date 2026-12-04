@@ -10,6 +10,7 @@ import { buildResult, MessageDescriptor } from './base-result';
 import { corsHeaders, isOriginAllowed } from './cors';
 import { MessageKey } from './message-key';
 import { consumeRateLimit } from './rate-limit';
+import { ensureClanRegistry } from '@/lib/coc/alliance-clans';
 
 /** Authenticated caller, from the access token. */
 export interface AuthUser {
@@ -47,17 +48,17 @@ export interface ApiHandlerOptions<A extends boolean> {
   roles?: UserRole[];
   /**
    * Requires full access to the site (implies `auth`): administrators, and users with a verified
-   * account currently in a clan of the Crusade. Use it on every route serving the clans' data.
+   * account currently in a clan of the alliance. Use it on every route serving the clans' data.
    */
   clanAccess?: boolean;
   /**
    * Requires access to the leaders' pages (implies `auth`): administrators, and users with a
-   * verified account that is leader or co-leader of a clan of the Crusade.
+   * verified account that is leader or co-leader of a clan of the alliance.
    */
   leaderAccess?: boolean;
   /**
    * Requires the power to decide the CWL line-up (implies `auth`): administrators, and the user with
-   * the verified account of the leader of the main clan, Crociata Nera.
+   * the verified account of the leader of the main clan.
    */
   chiefAccess?: boolean;
   /**
@@ -103,6 +104,8 @@ export function apiHandler<P extends object = object, T = unknown, A extends boo
         throwException(403, MessageKey.ORIGIN_NOT_ALLOWED);
       }
 
+      // The clans of the alliance: who has access, which `?clan=` exist (read once per process).
+      await ensureClanRegistry();
       const user = await authenticate(
         request,
         !!options.auth ||

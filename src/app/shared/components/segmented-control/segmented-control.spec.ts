@@ -8,8 +8,8 @@ import { SegmentedControl, SegmentOption } from './segmented-control';
 })
 class Host {
   options: SegmentOption<string>[] = [
-    { value: 'black', label: 'Nera', tone: 'clan-black' },
-    { value: 'red', label: 'Rossa', tone: 'clan-red' },
+    { value: 'black', label: 'Nera', look: { look: 'black', colors: null } },
+    { value: 'red', label: 'Rossa', look: { look: 'custom', colors: { base: '#aa2200', accent: '#ffcc00' } } },
     { value: 'gold', label: 'Oro' },
   ];
   value = signal('black');
@@ -31,7 +31,11 @@ describe('SegmentedControl', () => {
     expect(buttons.map((b) => b.textContent!.trim())).toEqual(['Nera', 'Rossa', 'Oro']);
     expect(buttons.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false']);
     expect(buttons.map((b) => b.tabIndex)).toEqual([0, -1, -1]);
-    expect(buttons[0]!.classList).toContain('segment--clan-black');
+    expect(buttons[0]!.classList).toContain('segment--clan');
+    expect(buttons[0]!.classList).toContain('cn-look--black');
+    // A clan's own colours, for the tokens of its look.
+    expect(buttons[1]!.classList).toContain('cn-look--custom');
+    expect(buttons[1]!.style.getPropertyValue('--cn-look-base')).toBe('#aa2200');
     expect(buttons[2]!.classList).toContain('segment--gold');
   });
 

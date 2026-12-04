@@ -258,7 +258,7 @@ describe('GET /docs', () => {
 
     const anonymous = await page();
     expect(anonymous.status).toBe(401);
-    expect(anonymous.headers.get('www-authenticate')).toBe('Basic realm="Crociata Nera API", charset="UTF-8"');
+    expect(anonymous.headers.get('www-authenticate')).toBe('Basic realm="API documentation", charset="UTF-8"');
 
     const wrong = await page(basic('Boss', 'wrong-password'));
     expect(wrong.status).toBe(401);

@@ -1,7 +1,9 @@
 # Production stack on the VPS. Start/update with ./deploy.sh (see README "Pubblicazione").
 # Only Caddy (web) is reachable from the internet; the backend stays on the internal network.
 
-name: crociata-nera
+# Name of the stack: its containers, images and volumes (certificates, archive) are named after it.
+# Never change it on an installation already running: its volumes would be left behind.
+name: ${STACK_NAME:-crociata-nera}
 
 x-logging: &logging
   driver: json-file
@@ -13,13 +15,20 @@ services:
   web:
     # Tagged per commit by deploy.sh, which points `current` at the deployed one (rollback.sh moves it
     # back). IMAGE_TAG is set only by deploy.sh while building.
-    image: crociata-nera-web:${IMAGE_TAG:-current}
+    image: ${STACK_NAME:-crociata-nera}-web:${IMAGE_TAG:-current}
     build:
       context: ..
       dockerfile: deploy/web.Dockerfile
       args:
         # 1 = service worker switched off in the browsers (emergency, see README "Service worker").
         SW_DISABLED: ${SW_DISABLED:-0}
+        # What the browser needs before the backend answers (scripts/apply-install.mjs).
+        CLAN_TAG: ${CLAN_TAG:?set CLAN_TAG in deploy/.env}
+        SITE_NAME: ${SITE_NAME:-}
+        SITE_TITLE: ${SITE_TITLE:-}
+        SITE_DESCRIPTION: ${SITE_DESCRIPTION:-}
+        DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+        SECURITY_CONTACT: ${SECURITY_CONTACT:-}
     restart: unless-stopped
     ports:
       - '80:80'
@@ -48,7 +57,7 @@ services:
     logging: *logging
 
   backend:
-    image: crociata-nera-backend:${IMAGE_TAG:-current}
+    image: ${STACK_NAME:-crociata-nera}-backend:${IMAGE_TAG:-current}
     build:
       context: ..
       dockerfile: deploy/backend.Dockerfile
@@ -57,7 +66,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/.env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
       FRONTEND_URL: https://${DOMAIN}
-      CLAN_TAG: ${CLAN_TAG:-#2J8JVVCLC}
+      CLAN_TAG: ${CLAN_TAG:?set CLAN_TAG in deploy/.env}
       COC_API_TOKEN: ${COC_API_TOKEN:?set COC_API_TOKEN in deploy/.env}
       WAR_SYNC_INTERVAL_MINUTES: ${WAR_SYNC_INTERVAL_MINUTES:-10}
       ACCESS_TOKEN_EXPIRES_IN: ${ACCESS_TOKEN_EXPIRES_IN:-15m}

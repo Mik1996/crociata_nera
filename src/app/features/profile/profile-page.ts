@@ -73,7 +73,7 @@ export class ProfilePage {
   protected readonly roleKey = roleKey;
 
   /**
-   * Which linked accounts are in a clan of the Crusade now, with name and role (asked again when
+   * Which linked accounts are in a clan of the alliance now, with name and role (asked again when
    * the accounts change); none when it cannot be read.
    */
   private readonly memberships = rxResource({

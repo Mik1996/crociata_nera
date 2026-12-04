@@ -29,17 +29,17 @@
         />
       }
       <crn-act-code actId="code" [actLabel]="'welcome.acts.code.title' | translate" />
-      @for (s of sisters(); track s.sister.tag) {
-        <crn-act-sister
-          [actId]="'sister-' + s.sister.order"
+      @for (s of alliedClans(); track s.allied.tag) {
+        <crn-act-allied
+          [actId]="'allied-' + s.allied.slug"
           [actLabel]="s.clan.name"
           [actLength]="2.2"
           [clan]="s.clan"
-          [sister]="s.sister"
+          [allied]="s.allied"
         />
       }
       <crn-act-legion actId="legion" [actLabel]="'welcome.acts.legion.title' | translate" [actLength]="2.6" [clans]="legion()" />
-      <crn-act-call actId="call" [actLabel]="'welcome.acts.call.title' | translate" [clan]="c" [sisters]="sisters()" />
+      <crn-act-call actId="call" [actLabel]="'welcome.acts.call.title' | translate" [clan]="c" [alliedClans]="alliedClans()" />
     }
   </crn-load-state>
 </div>

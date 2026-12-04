@@ -8,6 +8,7 @@ export const TEST_CONFIG: AppConfig = {
   backendBaseUrl: '/api/v1',
   clanTag: '#TEST',
   clanName: 'Crociata Nera',
+  demoIdentity: true,
   mockLatencyMs: 0,
   statsWindow: 20,
 };

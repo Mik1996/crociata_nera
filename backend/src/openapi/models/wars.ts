@@ -218,7 +218,7 @@ export const HistoryWar = model(
   'An ended war in the history.',
   z.strictObject({
     id: z.string().describe('War id (`warKey`).'),
-    clanTag: tag('The clan of the Crusade that played the war.'),
+    clanTag: tag('The clan of the alliance that played the war.'),
     endTime: dateTime('End of the war.'),
     opponent: z.string().describe('Opponent clan name.'),
     opponentTag: tag('Opponent clan.'),
@@ -241,7 +241,7 @@ export const HistoryPlayerStats = model(
     name: z.string().describe('Latest in-game name.'),
     townHall: z.number().int().describe('Latest town hall level.'),
     lastWar: dateTime('End of the last war played in the period.'),
-    clanTag: tag("The clan of the Crusade of the player's last war of the period."),
+    clanTag: tag("The clan of the alliance of the player's last war of the period."),
     wars: count('Wars played.'),
     attacksAvailable: count('Attacks available.'),
     attacksUsed: count('Attacks made.'),

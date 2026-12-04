@@ -113,7 +113,6 @@ crn-tag.mock-chip {
   display: flex;
   flex-direction: column;
 
-
   // Menu entries. Ferro: the active one is a crimson banner pointing at the page.
   // Acciaio: a raised gold button.
   a.mat-mdc-list-item {
@@ -286,11 +285,6 @@ crn-alert.offline-banner {
   }
 }
 
-.theme-picker .theme-picker__label {
-  margin-left: $space-s;
-  font-weight: 600;
-}
-
 .account .account__name {
   margin-left: $space-s;
   font-weight: 600;
@@ -339,16 +333,6 @@ crn-alert.offline-banner {
   text-transform: uppercase;
 }
 
-/* Colored dot of the theme (its color comes from `ThemeOption.swatch`). */
-.swatch {
-  display: inline-block;
-  vertical-align: middle;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  border: 1px solid var(--cn-outline);
-}
-
 .flag {
   display: inline-block;
   vertical-align: middle;
@@ -359,10 +343,9 @@ crn-alert.offline-banner {
   box-shadow: 0 0 0 1px var(--cn-flag-ring);
 }
 
-// Small screens (collapsible side navigation): theme and language live in Settings, and the
+// Small screens (collapsible side navigation): the language lives in Settings, and the
 // account / sign-in button is a round icon (its name stays in the aria-label).
 @media (max-width: 59.99rem) {
-  .theme-picker,
   .language {
     display: none;
   }
@@ -390,7 +373,6 @@ crn-alert.offline-banner {
 
 @media (max-width: 37.4988rem) {
   .language .language__code,
-  .theme-picker .theme-picker__label,
   .account .account__name,
   .mock-chip {
     display: none;

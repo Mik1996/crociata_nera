@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Updates the code, rebuilds the images one at a time (small VPS) and restarts the stack.
-# Usage, on the VPS:  ~/crociata_nera/deploy/deploy.sh [<commit sha>]
+# Usage, on the VPS:  <repository>/deploy/deploy.sh [<commit sha>]
 #   without a sha: the latest origin/master;
 #   with a sha (40 hex characters, a commit of origin/master): exactly that commit. GitHub Actions
 #   passes the commit it tested as the ssh command: its key is restricted to

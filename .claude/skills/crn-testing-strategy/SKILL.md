@@ -18,7 +18,7 @@ In order of value:
    (`crn-access-control` lists the levels). Ownership (another user's proposal → 404).
 3. **Idempotence / once-only** — run a sync twice, close a period twice, re-run a migration.
 4. **Edges** — empty data, CoC API errors (`mockCocApi` returning 403/404/429/503), private war log,
-   period boundaries (last day of month in Europe/Rome, Monday 05:00 UTC), sister clans (`@<tag>`
+   period boundaries (last day of month in Europe/Rome, Monday 05:00 UTC), allied clans (`@<tag>`
    periods), limits (`MAX_*` constants), invalid input (zod → `MessageKey`).
 5. **Frontend** — what the page shows for data, empty, loading, error; user actions calling the service;
    mappers of the CoC format; i18n keys present.
@@ -33,8 +33,8 @@ then one route test proving it is wired).
 - Call route handlers through `call(handler, { body, token, cookie, params, ip, method, headers })`
   (`test/helpers.ts`): it builds the `Request` and **checks the response against the OpenAPI document**
   (`test/contract.ts`). Always go through `call()` for routes, so the contract stays enforced.
-- Users: `memberToken(username)` (verified account in Crociata Nera); `seedCrusadeRosters(members, leaders)`
-  for leaders/sister clans. Administrators: each file has a local `adminToken()` helper (e.g.
+- Users: `memberToken(username)` (verified account in Crociata Nera); `seedAllianceRosters(members, leaders)`
+  for leaders/allied clans. Administrators: each file has a local `adminToken()` helper (e.g.
   `test/bases.test.ts`, `test/base-proposals.test.ts`, `test/announcements.test.ts`; `test/admin.test.ts`
   shows the `ADMIN_EMAILS` path) — reuse the one of the file you extend.
 - External APIs: `mockCocApi({ '/currentwar': { body: cocWar() }, '/warlog': { status: 403, body: {…} } })`
@@ -57,7 +57,7 @@ then one route test proving it is wired).
   `core/backend/auth.service.spec.ts`).
 - Components: `TestBed.createComponent`, `await fixture.whenStable()`, query the DOM by classes/roles;
   assert texts in Italian (default test language) only when the text is the point.
-- Admin publishing pages have shared helpers in `features/admin/publishing/publishing-testing.ts`.
+- The admin pages of bases, announcements and Telegram share helpers in `features/admin/publishing/publishing-testing.ts` (`renderPublishingPage('bases' | 'announcements' | 'channels')`).
 - Run: `npx ng test --watch=false --include <spec>`; all: `npx ng test --watch=false`.
 
 ## 4. End-to-end

@@ -15,8 +15,9 @@ Answer these questions first; ask the user only what the code and the defaults c
 
 - **Who sees it?** One of the access levels of `backend/src/openapi/operation.ts` (`public`, `user`,
   `clan`, `leader`, `admin`); details in the `crn-access-control` skill.
-- **Which clans?** The main clan (Crociata Nera, `CLAN_TAG`) only, or every clan of the Crusade
-  (`backend/src/lib/coc/crusade-clans.ts`: Nera, Rossa, d'Oro). Many features exist for the main clan only.
+- **Which clans?** The main clan (Crociata Nera, `CLAN_TAG`) only, or every clan of the alliance
+  (registry `Clans`, `backend/src/lib/coc/alliance-clans.ts`: active ones with `allianceClanTags()`, archived
+  ones too with `knownClanTags()`). Many features exist for the main clan only.
 - **Where does the datum come from?** Live from the Clash of Clans API through the backend
   (`lib/coc/live-coc.ts`), saved by the scheduler (wars, CWL, raids, donations, legends), or entered by
   users (bases, selections, exclusions). Never from the official API in the browser.
@@ -39,7 +40,7 @@ Search before designing; most features have a sibling to mirror:
 | Read-only page with a backend table | `features/raids/raids-page.*` + `backend/src/modules/raids/raid-members.table.ts` |
 | Page with admin actions and dialogs | `features/cwl-selection/` (+ `components/*-dialog.ts`) |
 | User-submitted content with moderation | `features/bases/` + `features/admin/publishing/bases/` |
-| Admin tab | `features/admin/publishing/publishing-page.*` tabs |
+| Admin page | a page under `features/admin/` (e.g. `publishing/channels/telegram-page.*`), its route under `/admin` in `app.routes.ts`, its entry in `adminMenu` (`layout/shell.ts`) and in the sections of `overview/admin-overview-page.ts` |
 | Data synced on a schedule | a module under `backend/src/modules/*/…-sync.service.ts` called by `lib/scheduler/war-sync-scheduler.ts` |
 | Live CoC datum in the official format | `GET /clan`, `/wars/current` (`modules/clan/clan-live.service.ts`) |
 | PDF of a table | `features/raids/raid-members-pdf.ts` (`TablePdf`) |
@@ -97,7 +98,7 @@ npm run lint:colors && npm run lint:units           # styles
 
 Tests to add are chosen with the `crn-testing-strategy` skill. Visual changes: check them in a real browser
 (`npm run start:mock` for public/mock-able pages, otherwise ask the user to look with the backend running),
-in both themes and at phone width.
+in the clan colours (`?clan=red|gold`) and at phone width.
 
 ## 6. Hand over
 

@@ -34,13 +34,13 @@ export interface BackendUser {
   players: LinkedPlayer[];
   emailVerified: boolean;
   /**
-   * Full access to the site: administrator, or a verified account currently in Crociata Nera,
-   * Crociata Rossa or Crociata d'Oro. Without it only the public pages are open.
+   * Full access to the site: administrator, or a verified account currently in a clan of the
+   * alliance. Without it only the public pages are open.
    */
   clanAccess: boolean;
   /**
    * Access to the leaders' pages (CWL line-up): administrator, or a verified account that is
-   * leader or co-leader of a clan of the Crusade.
+   * leader or co-leader of a clan of the alliance.
    */
   leaderAccess: boolean;
   createdAt: string;
@@ -136,7 +136,7 @@ export interface TimeRange {
 
 /**
  * `GET /api/v1/commendations/current`: the commendations held now by the players of the clans of
- * the Crusade (Crociata Nera, Rossa and d'Oro), saved when each period closed, with the periods.
+ * the alliance, saved when each period closed, with the periods.
  */
 export interface CurrentCommendations {
   month: string;
@@ -275,14 +275,14 @@ export interface CwlScoreBreakdown {
 }
 
 /**
- * A current member of a clan of the Crusade in the ranking for the CWL line-up
+ * A current member of a clan of the alliance in the ranking for the CWL line-up
  * (`GET /cwl/selection`).
  */
 export interface CwlSelectionPlayer {
   rank: number;
   tag: string;
   name: string;
-  /** Clan of the Crusade the player is in. */
+  /** Clan of the alliance the player is in. */
   clanTag: string;
   role: string | null;
   /** Home village league (`leagueTier`, higher id = higher league); `null` when unknown. */
@@ -294,7 +294,7 @@ export interface CwlSelectionPlayer {
   /** 0–100: the parts of `breakdown` added up, never below 0. */
   score: number;
   breakdown: CwlScoreBreakdown;
-  /** Regular wars of the window, in any clan of the Crusade. */
+  /** Regular wars of the window, in any clan of the alliance. */
   war: {
     wars: number;
     attacksUsed: number;
@@ -304,7 +304,7 @@ export interface CwlSelectionPlayer {
     /** 40, or 65 for who was not in the last CWL. */
     maxPoints: number;
   };
-  /** The last CWL, fought in any clan of the Crusade; `null` when not in its line-up. */
+  /** The last CWL, fought in any clan of the alliance; `null` when not in its line-up. */
   cwl: {
     clanTag: string;
     allAttacks: boolean;
@@ -346,7 +346,7 @@ export type CwlSelectionState = 'open' | 'closed';
 
 /**
  * The selection of a season for the CWL line-up: the ranking of the members of the clans of the
- * Crusade, best first, live while open and frozen once closed.
+ * alliance, best first, live while open and frozen once closed.
  */
 export interface CwlSelection {
   /** Season of the CWL the selection is for (`YYYY-MM`). */
@@ -355,7 +355,7 @@ export interface CwlSelection {
   /** First day of the season: the CWL sign-ups open then. */
   signupStart: string;
   closedAt: string | null;
-  /** Who closed it (administrator or leader of Crociata Nera); `null` while open or when closed automatically. */
+  /** Who closed it (administrator or leader of the main clan); `null` while open or when closed automatically. */
   closedBy: string | null;
   closedAutomatically: boolean;
   /** It can be opened again (its CWL has not started). */
@@ -367,7 +367,7 @@ export interface CwlSelection {
   reserves: number;
   maxTownHall: number | null;
   minEligibleTownHall: number | null;
-  /** Last ended CWL season of the clans of the Crusade (`YYYY-MM`); `null` if none. */
+  /** Last ended CWL season of the clans of the alliance (`YYYY-MM`); `null` if none. */
   cwlSeason: string | null;
   warWindow: { from: string; days: number; wars: number };
   players: CwlSelectionPlayer[];
@@ -375,7 +375,7 @@ export interface CwlSelection {
 
 /** What the caller may do on the CWL line-up besides reading it (worked out by the backend). */
 export interface CwlSelectionPermissions {
-  /** Close and reopen the selections, exclude players: administrators and the leader of Crociata Nera. */
+  /** Close and reopen the selections, exclude players: administrators and the leader of the main clan. */
   manage: boolean;
   /** Download and share the line-up (PDF, pictures): administrators, leaders and co-leaders. */
   export: boolean;
@@ -586,4 +586,59 @@ export interface AnnouncementHistoryRow extends AnnouncementSubject {
 /** Options of the filters of the history: the clans met in it. */
 export interface AnnouncementHistorySummary {
   clans: { tag: string; name: string }[];
+}
+
+/** Colours of a clan on the site: a preset drawn by hand, or `custom` from its two colours. */
+export type ClanLookName = 'black' | 'red' | 'gold' | 'custom';
+
+/** Pictures of a clan: its crest and its mascot in up to five poses. */
+export const CLAN_IMAGE_SLOTS = ['crest', 'stand', 'guard', 'heart', 'fist', 'oath'] as const;
+export type ClanImageSlot = (typeof CLAN_IMAGE_SLOTS)[number];
+
+/** A picture of a clan (WebP at `/clan-images/{key}/{variant}`), with the size of its largest variant. */
+export interface ClanImageRef {
+  key: string;
+  width: number;
+  height: number;
+}
+
+/** Duties of a clan beyond being followed: `cwlOverflow` takes the players left out of the CWL line-up. */
+export type ClanRoleName = 'cwlOverflow';
+
+/** A clan of the alliance as the administrators manage it (`/admin/clans`). */
+export interface AdminClan {
+  tag: string;
+  name: string;
+  slug: string;
+  look: ClanLookName;
+  colors: { base: string; accent: string } | null;
+  order: number;
+  status: 'active' | 'archived';
+  roles: ClanRoleName[];
+  trackedSince: string;
+  archivedAt: string | null;
+  legacy: boolean;
+  /** The main clan (`CLAN_TAG`): always first, never archived. */
+  main: boolean;
+  badgeUrl: string | null;
+  images: Record<ClanImageSlot, ClanImageRef | null>;
+}
+
+/** A clan of the game read live, before it is added. */
+export interface ClanLookup {
+  tag: string;
+  name: string;
+  clanLevel: number;
+  members: number;
+  badgeUrl: string | null;
+  /** Its state when it is already one of the site's clans. */
+  registered: 'active' | 'archived' | null;
+}
+
+/** Fields of a clan the administrators choose. */
+export interface ClanSettings {
+  slug: string;
+  look: ClanLookName;
+  colors: { base: string; accent: string } | null;
+  roles: ClanRoleName[];
 }

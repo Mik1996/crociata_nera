@@ -1,12 +1,13 @@
 // Scenic page header. The scenes are drawn with gradients and the pictures of the welcome page;
-// their colours are identity tokens, so they look the same in every theme.
+// their colours are identity tokens, lit by the clan the site wears (`--cn-look-*` on `<html>`, set by
+// ClanTheme): embers, the glow of the title and of the dusk, a tint of the sky.
 
 @use 'color-palette' as palette;
 @use 'variables' as *;
 @use 'layout';
 
 :host {
-  // Container of the title and of the Crusader: they follow the width of the header.
+  // Container of the title and of the mascot: they follow the width of the header.
   container-type: inline-size;
   position: relative;
   isolation: isolate;
@@ -42,6 +43,15 @@
 .scene {
   z-index: -2;
   background: var(--cn-welcome-night);
+}
+
+// The clan's tint over the sky (none for the black look), under the ruins and the fade.
+.scene__sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--cn-look-sky);
+  opacity: 0.7;
 }
 
 // Ruins on the horizon (dusk and war scenes).
@@ -99,8 +109,8 @@
   width: 0.1875rem;
   height: 0.1875rem;
   border-radius: 50%;
-  background: var(--cn-clan-black-ember-core);
-  box-shadow: 0 0 0.375rem 2px palette.alpha(var(--cn-clan-black-ember), 75%);
+  background: var(--cn-look-ember-core);
+  box-shadow: 0 0 0.375rem 2px palette.alpha(var(--cn-look-ember), 75%);
   animation: page-header-ember 7s ease-in-out infinite;
 
   &:nth-of-type(1) {
@@ -153,7 +163,7 @@
     background:
       radial-gradient(
         ellipse 55% 60% at 78% 110%,
-        palette.alpha(var(--cn-crusader-glow), 40%),
+        palette.alpha(var(--cn-look-halo), 40%),
         transparent 70%
       ),
       linear-gradient(
@@ -215,7 +225,7 @@
   }
 }
 
-// --- army: the crusaders at sunset ---
+// --- army: the warriors at sunset ---
 :host([data-scene='army']) .scene__sky {
   background:
     linear-gradient(
@@ -302,11 +312,12 @@
 }
 
 // ---------------------------------------------------------------------------
-// The Crusader, standing on the right behind the texts (wide headers only)
+// The mascot, standing on the right behind the texts (wide headers only)
 // ---------------------------------------------------------------------------
 
 .figure {
-  --crusader-fog: var(--cn-bg);
+  --mascot-fog: var(--cn-bg);
+  --mascot-glow: var(--cn-look-halo); // the light of the clan the site wears
   display: none;
   position: absolute;
   z-index: -1;
@@ -384,7 +395,7 @@
   color: transparent;
   text-shadow: none;
   filter: drop-shadow(0 0.1875rem 0 var(--cn-shadow))
-    drop-shadow(0 0 1rem #{palette.alpha(var(--cn-clan-black-ember), 45%)});
+    drop-shadow(0 0 1rem #{palette.alpha(var(--cn-look-ember), 45%)});
 }
 
 .subtitle {
@@ -418,6 +429,23 @@
 
   .title {
     font-size: clamp(1.5rem, 4.5cqi, 2.25rem);
+  }
+}
+
+// Phones: a lower header, so the data shows sooner (the host is the query container, hence a media query).
+@media (max-width: 37.49rem) {
+  :host {
+    gap: $space-m;
+    padding-top: calc(var(--cn-content-pad-top, 0rem) + #{$space-m});
+    padding-bottom: $space-l;
+  }
+
+  :host(.page-header--flush) {
+    padding-top: $space-l;
+  }
+
+  .subtitle {
+    font-size: var(--cn-fs-sm);
   }
 }
 

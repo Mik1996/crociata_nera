@@ -97,13 +97,13 @@ export class AuthService {
   readonly isMyPlayer = (tag: string): boolean => this.playerTags().has(tag.toUpperCase());
   readonly isAdmin = computed(() => this.user()?.roles?.includes('ADMIN') ?? false);
   /**
-   * Full access to the clans' pages: administrators and members of a clan of the Crusade with a
+   * Full access to the clans' pages: administrators and members of a clan of the alliance with a
    * verified linked account (worked out by the backend, which enforces it on every request).
    */
   readonly hasClanAccess = computed(() => this.isAdmin() || (this.user()?.clanAccess ?? false));
   /**
    * Access to the leaders' pages (CWL line-up): administrators, leaders and co-leaders of a clan
-   * of the Crusade (worked out and enforced by the backend).
+   * of the alliance (worked out and enforced by the backend).
    */
   readonly hasLeaderAccess = computed(() => this.isAdmin() || (this.user()?.leaderAccess ?? false));
 

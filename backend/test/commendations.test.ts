@@ -189,7 +189,7 @@ describe('commendation sync', () => {
     expect((await PlayerModel.findOne({ tag: '#AAA222' }))!.commendations[0]).toMatchObject({ id: '95000013', name: 'capitalRaider-bronze' });
   });
 
-  it('awards a Raid Weekend also to raiders now in another clan of the Crusade', async () => {
+  it('awards a Raid Weekend also to raiders now in another clan of the alliance', async () => {
     // #RED001 raided in Crociata Nera, then moved to Crociata Rossa: not in the member list anymore.
     mockCocApi({ [`/clans/%232J8JVVCLC`]: clanResponse });
     await RaidSeasonModel.create({
@@ -338,7 +338,7 @@ describe('commendation sync', () => {
     ]);
   });
 
-  it('awards legendTop once per processed Legend League season, for every clan of the Crusade', async () => {
+  it('awards legendTop once per processed Legend League season, for every clan of the alliance', async () => {
     mockCocApi({ [`/clans/%232J8JVVCLC`]: clanResponse });
     const season = { endTime: new Date('2026-10-26T05:00:00Z'), results: [{ tag: '#RED9', name: 'Red', clanTag: '#ROSSA', rank: 812, trophies: 6100 }] };
     await LegendSeasonModel.create({ seasonId: 'v2-2026-10-26T05:00:00Z', ...season, processedAt: NOW });

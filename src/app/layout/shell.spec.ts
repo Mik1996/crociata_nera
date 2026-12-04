@@ -51,7 +51,7 @@ describe('Shell', () => {
     const groups = Array.from(el.querySelectorAll('nav .nav-group')).map((h) =>
       h.textContent?.trim(),
     );
-    expect(groups).toEqual(['Battaglia', 'Il Clan', 'Arsenale', 'La Crociata']);
+    expect(groups).toEqual(['Battaglia', 'Il Clan', 'Arsenale', "L'alleanza"]);
     const items = Array.from(el.querySelectorAll('nav a [matListItemTitle]')).map((s) =>
       s.textContent?.trim(),
     );
@@ -169,6 +169,14 @@ describe('Shell', () => {
     expect(httpMock.match((r) => r.url.includes('%23OLD'))).toEqual([]);
     // The badge in the header comes from the public data of the clans: not under test.
     httpMock.match('/api/v1/welcome');
+    httpMock.match('/api/v1/site');
+    httpMock.match('/api/v1/clans');
+    // The clans of the accounts, for the colours of the site (ClanTheme): not under test.
+    httpMock.expectOne('/api/v1/auth/me/memberships').flush({
+      result: [],
+      messages: [],
+      status: { code: 200, name: 'HTTP_STATUS.OK' },
+    });
 
     el.querySelector<HTMLButtonElement>('button.account')!.click();
     fixture.detectChanges();
@@ -238,6 +246,8 @@ describe('Shell', () => {
     });
     fixture.detectChanges();
     httpMock.match('/api/v1/welcome');
+    httpMock.match('/api/v1/site');
+    httpMock.match('/api/v1/clans');
     const ok = (bases: number, announcements = 0) => ({
       result: { bases, announcements },
       messages: [],
@@ -249,7 +259,10 @@ describe('Shell', () => {
     // Shown on the account button at once, before the menu is opened.
     const button = fixture.nativeElement.querySelector('button.account') as HTMLElement;
     expect(button.querySelector('.account__badge')!.textContent!.trim()).toBe('3');
-    expect(button.getAttribute('aria-label')).toContain('3 pubblicazioni da revisionare');
+    expect(button.getAttribute('aria-label')).toContain('3 cose da decidere');
+    // The administration stays out of the navigation: its pages are reached from the account menu.
+    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
+    expect(nav.querySelector('a[href^="/admin"]')).toBeNull();
 
     fixture.nativeElement.querySelector('button.account').click();
     fixture.detectChanges();
@@ -257,10 +270,10 @@ describe('Shell', () => {
     httpMock.expectOne('/api/v1/admin/publishing/pending-count').flush(ok(4));
     fixture.detectChanges();
     await fixture.whenStable();
-    const entry = document.querySelector<HTMLAnchorElement>('a[href="/admin/publishing"]')!;
+    const entry = document.querySelector<HTMLAnchorElement>('.account-menu a[href="/admin"]')!;
     const badge = entry.querySelector('.menu-badge')!;
     expect(badge.textContent!.trim()).toBe('4');
-    expect(badge.getAttribute('aria-label')).toBe('4 pubblicazioni da revisionare');
+    expect(badge.getAttribute('aria-label')).toBe('4 cose da decidere');
 
     // Nothing left to review: no badge.
     document.querySelector<HTMLElement>('.cdk-overlay-backdrop')?.click();
@@ -269,7 +282,7 @@ describe('Shell', () => {
     httpMock.expectOne('/api/v1/admin/publishing/pending-count').flush(ok(0));
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(document.querySelector('a[href="/admin/publishing"] .menu-badge')).toBeNull();
+    expect(document.querySelector('.account-menu a[href="/admin"] .menu-badge')).toBeNull();
     expect(fixture.nativeElement.querySelector('.account__badge')).toBeNull();
     httpMock.verify();
     TestBed.inject(PendingPublications).stop();

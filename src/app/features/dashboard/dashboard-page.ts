@@ -20,7 +20,7 @@ import { ClanWarTrend } from './components/clan-war-trend';
 const RANKING_SIZE = 5;
 
 /**
- * Overview of a clan of the Crusade (`?clan=black|red|gold`; without it, the user's own): its latest war
+ * Overview of a clan of the alliance (`?clan=<slug>`; without it, the user's own): its latest war
  * with the KPIs, the best and worst performers among its members, the trend of its last wars.
  */
 @Component({
@@ -45,14 +45,14 @@ const RANKING_SIZE = 5;
 })
 export class DashboardPage {
   private readonly players = inject(PlayerService);
-  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=<slug>`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: its sections wait. */
   protected readonly clan = injectShownClan(this.clanParam);
 
   // Each section has its own resource: an error in one does not block the others.
   protected readonly members = rxResource({
-    stream: () => this.players.getCrusadeMembersStats(),
+    stream: () => this.players.getAllianceMembersStats(),
   });
 
   // --- Ranking (members of the clan chosen) ---------------------------------

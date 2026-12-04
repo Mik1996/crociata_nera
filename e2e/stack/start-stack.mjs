@@ -15,7 +15,7 @@
 //
 // Started by Playwright (`webServer` in playwright.config.ts) or by hand: `npm run e2e:stack`.
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   createWriteStream,
@@ -25,6 +25,7 @@ import {
   readFileSync,
   statSync,
 } from 'node:fs';
+import { request as httpsRequest } from 'node:https';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import {
@@ -48,6 +49,8 @@ const BACKEND = join(ROOT, 'backend');
 const LOGS = join(ROOT, 'e2e/.artifacts/stack');
 const backendRequire = createRequire(join(BACKEND, 'package.json'));
 const EGRESS_GUARD = join(ROOT, 'e2e/stack/no-egress.cjs');
+const TLS_CERT = join(LOGS, 'tls/localhost.crt');
+const TLS_KEY = join(LOGS, 'tls/localhost.key');
 
 const log = (message) => console.log(`[e2e-stack] ${message}`);
 const children = [];
@@ -63,6 +66,7 @@ let stopping = false;
 async function main() {
   checkBuilds();
   mkdirSync(LOGS, { recursive: true });
+  trustedCertificate = makeCertificate();
 
   // 1. MongoDB in memory (the binary of the backend tests, downloaded once by mongodb-memory-server).
   const { MongoMemoryServer } = backendRequire('mongodb-memory-server');
@@ -74,6 +78,18 @@ async function main() {
   const client = await MongoClient.connect(databaseUrl);
   const database = client.db();
   log(`MongoDB in memory on ${new URL(databaseUrl.replace('mongodb', 'http')).host}`);
+  // The clans of the alliance of the demo, registered as an administrator would (the backend
+  // registers by itself only the main clan of an empty database).
+  const trackedSince = new Date(Date.now() - 365 * 86_400_000);
+  const clan = (tag, name, slug, order, roles = []) => ({
+    tag, name, slug, look: slug, order, status: 'active', roles, trackedSince, archivedAt: null, legacy: order === 0,
+    createdAt: trackedSince, updatedAt: trackedSince,
+  });
+  await database.collection('Clans').insertMany([
+    clan(CLANS.nera, 'Crociata Nera', 'black', 0),
+    clan(CLANS.rossa, 'Crociata Rossa', 'red', 1, ['cwlOverflow']),
+    clan(CLANS.oro, "Crociata d'Oro", 'gold', 2),
+  ]);
 
   // 2. Fake external services.
   const data = buildGameData(new Date());
@@ -131,6 +147,8 @@ async function main() {
       ...minimalEnv(),
       PORT: String(FRONTEND_PORT),
       API_TARGET: BACKEND_URL,
+      TLS_CERT,
+      TLS_KEY,
       ...guardEnv([BACKEND_PORT]),
     },
   });
@@ -194,6 +212,9 @@ function backendEnv(databaseUrl, cronSecret) {
     NEXT_TELEMETRY_DISABLED: '1',
     DATABASE_URL: databaseUrl,
     JWT_SECRET: randomBytes(32).toString('hex'),
+    // Real bcrypt hashes, but cheap: each one blocks the backend's event loop, and the parallel
+    // workers sign up and sign in all the time (a password change took 7 s on a busy machine).
+    PASSWORD_HASH_COST: '4',
     ACCESS_TOKEN_EXPIRES_IN: '15m',
     REFRESH_TOKEN_EXPIRES_IN: '30d',
     FRONTEND_URL,
@@ -283,8 +304,11 @@ async function waitFor(url, timeoutMs) {
   let last = '';
   while (Date.now() < deadline) {
     try {
-      const response = await fetch(url, { headers: { 'x-forwarded-for': '10.255.0.1' } });
-      if (response.ok) return;
+      const response = await send(url, {
+        headers: { 'x-forwarded-for': '10.255.0.1' },
+        timeoutMs: Math.max(1000, deadline - Date.now()),
+      });
+      if (response.status >= 200 && response.status < 300) return;
       last = `HTTP ${response.status}`;
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
@@ -297,7 +321,7 @@ async function waitFor(url, timeoutMs) {
 let seedIp = 0;
 /** A call to the backend through the frontend's proxy, each from its own address (rate limits). */
 async function api(method, path, body, headers = {}) {
-  const response = await fetch(`${FRONTEND_URL}/api/v1${path}`, {
+  const response = await send(`${FRONTEND_URL}/api/v1${path}`, {
     method,
     headers: {
       'content-type': 'application/json',
@@ -306,7 +330,58 @@ async function api(method, path, body, headers = {}) {
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: response.status, body: await response.json().catch(() => null) };
+  let parsed = null;
+  try {
+    parsed = JSON.parse(response.text);
+  } catch {
+    // Not JSON: the caller reports the status.
+  }
+  return { status: response.status, body: parsed };
+}
+
+/** The certificate of the frontend, the only one the stack's own requests to it trust. */
+let trustedCertificate;
+
+/**
+ * A request to the frontend over HTTPS, trusting its self-signed certificate (`fetch` cannot be
+ * given a certificate to trust): `{ status, text }`.
+ *
+ * @param {string} url
+ * @param {{ method?: string, headers?: Record<string, string>, body?: string, timeoutMs?: number }} [options]
+ * @returns {Promise<{ status: number, text: string }>}
+ */
+function send(url, { method = 'GET', headers = {}, body, timeoutMs = 120_000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = httpsRequest(url, { method, headers, ca: trustedCertificate }, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () =>
+        resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString('utf8') }),
+      );
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+    req.setTimeout(timeoutMs, () =>
+      req.destroy(new Error(`${method} ${url}: no answer in ${timeoutMs / 1000} s`)),
+    );
+    req.end(body);
+  });
+}
+
+/**
+ * A self-signed certificate for localhost, valid for a few days, made at every start (`openssl`,
+ * present on macOS and on the CI runners): returns it (PEM).
+ */
+function makeCertificate() {
+  mkdirSync(join(LOGS, 'tls'), { recursive: true });
+  // prettier-ignore
+  execFileSync('openssl', [
+    'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '7',
+    '-keyout', TLS_KEY, '-out', TLS_CERT,
+    '-subj', '/CN=localhost',
+    '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1',
+  ], { stdio: 'ignore' });
+  return readFileSync(TLS_CERT);
 }
 
 async function createSharedAdmin(database) {

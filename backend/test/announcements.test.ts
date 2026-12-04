@@ -30,7 +30,11 @@ import { ClanRecordsModel } from '@/modules/records/clan-records.model';
 import { EMPTY_CLAN_RECORDS, INITIAL_CLAN_RECORDS, syncOtherClanRecords } from '@/modules/records/clan-records.service';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { mockCocApi } from './coc-mock';
+import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
+import { ClanModel } from '@/modules/clans/clan.model';
 import { call, memberToken } from './helpers';
+import { SiteIdentityModel } from '@/modules/site/site.model';
+import { getSiteIdentity } from '@/modules/site/site.service';
 import { mockTelegramApi, TELEGRAM_TEST_BASE_URL } from './telegram-mock';
 
 const MAIN = '#2J8JVVCLC';
@@ -419,14 +423,16 @@ describe('captions', () => {
     expect(generatedCaption(month, 'es-ES').split('\n').at(-1)).toBe('#Resumen #CrociataNera');
   });
 
-  it('link the name of the site to the page of the announcement', () => {
+  it('link the address of the site to the page of the announcement', () => {
+    process.env.APP_URL = 'https://crociatanera.it';
+    resetEnvCache();
     expect(captionToHtml('Tutto su crociatanera.it', 'https://crociatanera.it/cwl?season=2026-11&x="y"')).toBe(
       'Tutto su <a href="https://crociatanera.it/cwl?season=2026-11&amp;x=&quot;y&quot;">crociatanera.it</a>',
     );
     expect(captionToHtml('Tutto su crociatanera.it', null)).toBe('Tutto su crociatanera.it');
   });
 
-  it('lead to the page the announcement tells about, for its clan of the Crusade', () => {
+  it('lead to the page the announcement tells about, for its clan of the alliance', () => {
     process.env.APP_URL = 'https://crociatanera.it';
     resetEnvCache();
     const of = (data: object) => announcementLink({ clanTag: MAIN, clanName: 'Crociata Nera', ...data } as AnnouncementData);
@@ -439,7 +445,7 @@ describe('captions', () => {
     expect(of({ kind: 'lineup', season: '2026-12' })).toBe('https://crociatanera.it/cwl?clan=black');
     expect(of({ kind: 'clanLevel', level: 17 })).toBe('https://crociatanera.it/');
     expect(of({ kind: 'warCall' })).toBe('https://crociatanera.it/wars?clan=black');
-    // The sister clans: the clan pages with `clan`; statistics, players and home cover every clan.
+    // The allied clans: the clan pages with `clan`; statistics, players and home cover every clan.
     const rossa = (data: object) => of({ ...data, clanTag: '#2JU8RPR2G', clanName: 'Crociata Rossa' });
     const oro = (data: object) => of({ ...data, clanTag: '#2RRYUGQYJ', clanName: "Crociata d'Oro" });
     expect(rossa({ kind: 'month', month: '2026-10' })).toBe('https://crociatanera.it/statistics?period=2026-10');
@@ -531,6 +537,10 @@ describe('pictures', () => {
 });
 
 describe('CWL line-ups', () => {
+  beforeEach(() => {
+    process.env.APP_URL = 'https://crociatanera.it';
+    resetEnvCache();
+  });
   const RED = '#2JU8RPR2G';
   const row = (i: number, status: string, clanTag = MAIN) => ({ name: `Player ${i}`, townHallLevel: 17 - (i % 2), clanTag, status });
   const rows = [
@@ -550,6 +560,15 @@ describe('CWL line-ups', () => {
     expect(data.reserves.map((p) => p.name)).toEqual(['Player 17', 'Player 18', 'Player 19']);
   });
 
+  it('names the alliance as the site does', async () => {
+    await SiteIdentityModel.create({ name: 'Crociata Nera', shortName: 'Crociata', texts: { 'it-IT': { 'site.allianceOf': 'della Crociata' } } });
+    await getSiteIdentity();
+    const data = buildLineupData(MAIN, '2026-12', rows);
+    expect(generatedCaption(data)).toContain('in un altro clan della Crociata, si sposti');
+    // Not rewritten in English: the words of the translation files.
+    expect(generatedCaption(data, 'en-US')).toContain('in another clan of the alliance: move');
+  });
+
   it('list the players in the caption, with the clan of who is in another one', () => {
     const data = buildLineupData(MAIN, '2026-12', rows);
     const caption = generatedCaption(data);
@@ -557,7 +576,7 @@ describe('CWL line-ups', () => {
     expect(caption).toContain('1. **Player 1** (TH16 · Crociata Rossa)');
     expect(caption).toContain('2. **Player 2** (TH17)');
     expect(caption).toContain('16. **Player 17**');
-    expect(caption).toContain('Chi, tra i titolari e le riserve si trova in un altro clan della Crociata, si sposti in tempo per la lega.');
+    expect(caption).toContain("Chi, tra i titolari e le riserve si trova in un altro clan dell'alleanza, si sposti in tempo per la lega.");
     expect(caption).toContain('Gli altri che vogliono partecipare alla CWL si spostino in Crociata Rossa.');
     expect(caption).toContain('Seguite la CWL su crociatanera.it');
     expect(caption.split('\n').at(-1)).toBe('#FormazioneCWL #CrociataNera');
@@ -568,6 +587,18 @@ describe('CWL line-ups', () => {
     const home = generatedCaption(buildLineupData(MAIN, '2026-12', rows.slice(1)));
     expect(home).not.toContain('tra i titolari e le riserve');
     expect(home).toContain('si spostino in Crociata Rossa');
+  });
+
+  it('send the others to the clan with the `cwlOverflow` role, and nowhere without one', async () => {
+    await ClanModel.updateOne({ tag: RED }, { $set: { roles: [] } });
+    await ClanModel.updateOne({ tag: GOLD }, { $set: { roles: ['cwlOverflow'] } });
+    await reloadClanRegistry();
+    expect(generatedCaption(buildLineupData(MAIN, '2026-12', rows))).toContain("si spostino in Crociata d'Oro");
+    await ClanModel.updateOne({ tag: GOLD }, { $set: { roles: [] } });
+    await reloadClanRegistry();
+    const caption = generatedCaption(buildLineupData(MAIN, '2026-12', rows));
+    expect(caption).not.toContain('Gli altri che vogliono partecipare');
+    expect(caption).toContain('Seguite la CWL su crociatanera.it');
   });
 
   it('draw one page with every starter and reserve', async () => {
@@ -920,7 +951,7 @@ describe('administration', () => {
     return (await AnnouncementModel.findOne({ key: `month:2026-11@${MAIN}` }))!._id.toString();
   }
 
-  /** The draft of {@link draft}, copied for the other clans of the Crusade: three drafts. */
+  /** The draft of {@link draft}, copied for the other clans of the alliance: three drafts. */
   async function drafts() {
     const id = await draft();
     const main = (await AnnouncementModel.findById(id).lean())!;

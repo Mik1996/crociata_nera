@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import { crusadeClanTags, primaryClanTag } from '../coc/crusade-clans';
+import { allianceClanTags, ensureClanRegistry, primaryClanTag } from '../coc/alliance-clans';
 import { connectToDatabase } from '../db/mongoose';
 import { syncCommendations, syncMembers } from '@/modules/commendations/commendation-sync.service';
 import { syncPlayerProfiles } from '@/modules/commendations/player-profile-sync.service';
@@ -106,6 +106,7 @@ export async function runWarSync(): Promise<WarSyncReport | null> {
   state.runStartedAt = startedAt;
   try {
     await connectToDatabase();
+    await ensureClanRegistry();
     // Last read of the donations before the season ends: first, the steps below may take a while.
     const seasonEnding = state.seasonCheckAt !== null && state.seasonCheckAt.getTime() <= startedAt.getTime() + MIN_DELAY_MS;
     if (seasonEnding) await runDonationRead();
@@ -170,13 +171,13 @@ async function runDonationRead(): Promise<void> {
   }
 }
 
-/** The other clans of the Crusade (not `CLAN_TAG`). */
+/** The other clans of the alliance (not `CLAN_TAG`). */
 function otherClanTags(): string[] {
-  return crusadeClanTags().filter((tag) => tag !== primaryClanTag());
+  return allianceClanTags().filter((tag) => tag !== primaryClanTag());
 }
 
 /**
- * Regular wars of the other clans of the Crusade (their commendations and the CWL line-up). The
+ * Regular wars of the other clans of the alliance (their commendations and the CWL line-up). The
  * report stays the main clan's, but wakes up for the earliest war end of all the clans.
  */
 async function runOtherClansWarSync(report: WarSyncReport): Promise<void> {
@@ -196,7 +197,7 @@ async function runOtherClansWarSync(report: WarSyncReport): Promise<void> {
 /** Clan War League group and wars of every clan: a failure here must not stop the regular war sync. */
 async function runCwlSync(): Promise<void> {
   let ok = true;
-  for (const clanTag of crusadeClanTags()) {
+  for (const clanTag of allianceClanTags()) {
     try {
       const cwl = await syncCwl(new Date(), clanTag);
       if (cwl.error) ok = false;
@@ -227,7 +228,7 @@ async function runSelectionSync(): Promise<void> {
 async function runRaidSync(): Promise<void> {
   let checkAt: Date | null = null;
   let ok = true;
-  for (const clanTag of crusadeClanTags()) {
+  for (const clanTag of allianceClanTags()) {
     try {
       const raids = await syncRaids(new Date(), clanTag);
       if (raids.error) ok = false;

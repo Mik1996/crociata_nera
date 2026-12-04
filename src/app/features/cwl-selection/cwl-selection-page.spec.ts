@@ -153,6 +153,9 @@ describe('CwlSelectionPage', () => {
     });
     const fixture = TestBed.createComponent(CwlSelectionPage);
     await fixture.whenStable();
+    // The names of the clans of the alliance arrive (`GET /clans`).
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
     return { el: fixture.nativeElement as HTMLElement, service, fixture, exporter };
   }
 
@@ -203,7 +206,7 @@ describe('CwlSelectionPage', () => {
     expect([...segments].map((s) => s.style.background)).toContain('var(--cn-score-league)');
   });
 
-  it('shows the clan of the Crusade and the league of each player', async () => {
+  it('shows the clan of the alliance and the league of each player', async () => {
     const { el } = await render();
     const rows = el.querySelectorAll('tr.mat-mdc-row');
     expect(rows[0].querySelector('.meta')!.textContent).toContain('Crociata Nera');
@@ -455,6 +458,7 @@ describe('cwlLineupPdf', () => {
         t: (key) => key,
         locale: 'it-IT',
         clanName: (tag) => tag,
+        mainClan: 'Crociata Nera',
         roleKey: () => null,
         cwlSeason: null,
       },

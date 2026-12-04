@@ -4,6 +4,7 @@ import {
   GradedCommendationType,
   SingleCommendationType,
 } from '@/modules/commendations/commendation-rules';
+import { loadedSiteText } from '@/modules/site/site.service';
 import type { RecordName, WarCallType } from './announcement-data';
 import type { AnnouncementKind, RsvpAnswer } from './announcement.model';
 
@@ -20,7 +21,9 @@ export type AnnouncementLanguage = (typeof ANNOUNCEMENT_LANGUAGES)[number];
 export const DEFAULT_ANNOUNCEMENT_LANGUAGE: AnnouncementLanguage = 'it-IT';
 
 /** A name per tier for the graded commendations, one name for the one-off ones. */
-type CommendationLabels = Readonly<Record<GradedCommendationType, Readonly<Record<CommendationTier, string>>>> &
+type CommendationLabels = Readonly<
+  Record<GradedCommendationType, Readonly<Record<CommendationTier, string>>>
+> &
   Readonly<Record<SingleCommendationType, string>>;
 
 /** Name of a medal in the language of the texts. */
@@ -111,7 +114,12 @@ export interface AnnouncementTexts {
     war: {
       /** First line, by result: `🏆 **Vittoria contro X!**`. */
       title(result: 'win' | 'lose' | 'tie', opponent: string): string;
-      score(stars: number, opponentStars: number, destruction: string, opponentDestruction: string): string;
+      score(
+        stars: number,
+        opponentStars: number,
+        destruction: string,
+        opponentDestruction: string,
+      ): string;
       attacks(used: number, total: number): string;
       best: string;
       /** A best attacker: stars, destruction and average time per attack (`2:05`, when known). */
@@ -132,14 +140,14 @@ export interface AnnouncementTexts {
       reserves: string;
       /** A player: place, name, town hall (when known) and clan (`null`: the clan of the CWL). */
       player(place: number, name: string, townHall: number | null, clan: string | null): string;
-      /** Under the list when some players are in another clan of the Crusade. */
+      /** Under the list when some players are in another clan of the alliance. */
       move: string;
       /** Always: the players not selected who want to play the CWL go to this clan. */
       others(clan: string): string;
       footer: string;
     };
     warCall: {
-      /** First line, by kind of war: `⚔️ **Annuncio di guerra · Crociata Nera**`. */
+      /** First line, by kind of war: `⚔️ **Annuncio di guerra · <clan>**`. */
       title(type: WarCallType, clan: string): string;
       /** Day and time in Italy (`Sabato 6 dicembre`, `21:00`). */
       when(day: string, time: string): string;
@@ -172,7 +180,12 @@ export interface AnnouncementTexts {
       best: string;
       bestNote(average: string, wars: number): string;
     };
-    honours: { title: string; cwl(month: string): string; donations(month: string): string; raid(weekend: string): string };
+    honours: {
+      title: string;
+      cwl(month: string): string;
+      donations(month: string): string;
+      raid(weekend: string): string;
+    };
     cwl: {
       title: string;
       place: string;
@@ -194,7 +207,13 @@ export interface AnnouncementTexts {
       leagueHighest: string;
     };
     clanLevel: { title: string; subtitle: string; level(level: number): string };
-    promotion: { title: string; reaches(league: string): string; top: string; legend: string; electro: string };
+    promotion: {
+      title: string;
+      reaches(league: string): string;
+      top: string;
+      legend: string;
+      electro: string;
+    };
     legendSeason: {
       title: string;
       ended(day: string): string;
@@ -256,10 +275,32 @@ export interface AnnouncementTexts {
   };
 }
 
-const SITE = 'crociatanera.it';
+/**
+ * Where the address of the site goes in a text: replaced by its domain (`APP_URL`) when the caption
+ * is written (`announcement-caption.ts`), as the texts are built once.
+ */
+export const SITE_PLACEHOLDER = '{site}';
+const SITE = SITE_PLACEHOLDER;
+
+/**
+ * Where the alliance is named after "of" ("della Crociata", "of the alliance"): the site's
+ * `site.allianceOf` of the language, else {@link ALLIANCE_OF}; replaced by {@link announcementTexts}.
+ */
+const ALLIANCE = '{allianceOf}';
+
+/** `site.allianceOf` of the translation files (`public/i18n/`), when the site has not rewritten it. */
+const ALLIANCE_OF: Readonly<Record<AnnouncementLanguage, string>> = {
+  'it-IT': "dell'alleanza",
+  'en-US': 'of the alliance',
+  'es-ES': 'de la alianza',
+};
 
 function months(locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const format = new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
   return (month: string) => {
     const label = format.format(new Date(`${month}-15T12:00:00Z`));
     return label.charAt(0).toUpperCase() + label.slice(1);
@@ -271,11 +312,19 @@ function numbers(locale: string) {
   return (value: number, decimals?: number) =>
     decimals === undefined
       ? plain.format(value)
-      : new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: 'always' }).format(value);
+      : new Intl.NumberFormat(locale, {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+          useGrouping: 'always',
+        }).format(value);
 }
 
 /** League names: `<prefix> <family> <division>` from the English name of the API. */
-function leagues(families: Readonly<Record<string, string>>, format: (family: string, division: string) => string, unranked: string) {
+function leagues(
+  families: Readonly<Record<string, string>>,
+  format: (family: string, division: string) => string,
+  unranked: string,
+) {
   return (name: string) => {
     const match = /^(.+) League (\S+)$/.exec(name);
     const family = match?.[1] ? families[match[1]] : undefined;
@@ -292,13 +341,23 @@ function countries(locale: string) {
 }
 
 function days(locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' });
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Rome',
+  });
   return (iso: string) => format.format(new Date(iso));
 }
 
 /** `Sabato 6 dicembre`: the day of the week and the date in Italy (war calls are close: no year). */
 function weekdays(locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const format = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'Europe/Rome',
+  });
   return (iso: string) => {
     const label = format.format(new Date(iso));
     return label.charAt(0).toUpperCase() + label.slice(1);
@@ -306,7 +365,8 @@ function weekdays(locale: string) {
 }
 
 function dayParts(locale: string) {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'Europe/Rome' });
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...options, timeZone: 'Europe/Rome' });
   const weekday = part({ weekday: 'long' });
   const day = part({ day: 'numeric' });
   const month = part({ month: 'long' });
@@ -317,7 +377,11 @@ function dayParts(locale: string) {
 }
 
 function times(locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Rome' });
+  const format = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Europe/Rome',
+  });
   return (iso: string) => format.format(new Date(iso));
 }
 
@@ -331,13 +395,37 @@ const ITALIAN: AnnouncementTexts = {
     legendTop: 'Tra i Diecimila',
     champion: { bronze: 'Valoroso', silver: 'Condottiero', gold: 'Signore della Guerra' },
     perfect: { bronze: 'Mano Ferma', silver: 'Spada Implacabile', gold: 'Lama Infallibile' },
-    giantSlayer: { bronze: 'Temerario', silver: 'Cacciatore di Giganti', gold: 'Flagello dei Titani' },
-    cwlStriker: { bronze: 'Guerriero di Lega', silver: 'Campione di Lega', gold: 'Leggenda della Lega' },
-    capitalRaider: { bronze: 'Razziatore', silver: 'Predatore della Capitale', gold: 'Conquistatore di Capitali' },
-    donor: { bronze: 'Portatore di Rinforzi', silver: 'Signore delle Legioni', gold: 'Padre degli Eserciti' },
+    giantSlayer: {
+      bronze: 'Temerario',
+      silver: 'Cacciatore di Giganti',
+      gold: 'Flagello dei Titani',
+    },
+    cwlStriker: {
+      bronze: 'Guerriero di Lega',
+      silver: 'Campione di Lega',
+      gold: 'Leggenda della Lega',
+    },
+    capitalRaider: {
+      bronze: 'Razziatore',
+      silver: 'Predatore della Capitale',
+      gold: 'Conquistatore di Capitali',
+    },
+    donor: {
+      bronze: 'Portatore di Rinforzi',
+      silver: 'Signore delle Legioni',
+      gold: 'Padre degli Eserciti',
+    },
     wall: { bronze: 'Scudo Saldo', silver: "Bastione d'Acciaio", gold: 'Muro Invalicabile' },
-    tireless: { bronze: 'Soldato Fedele', silver: 'Veterano Instancabile', gold: 'Braccio Indomito' },
-    present: { bronze: "Presente all'Appello", silver: 'Pilastro del Clan', gold: 'Sempre in Prima Linea' },
+    tireless: {
+      bronze: 'Soldato Fedele',
+      silver: 'Veterano Instancabile',
+      gold: 'Braccio Indomito',
+    },
+    present: {
+      bronze: "Presente all'Appello",
+      silver: 'Pilastro del Clan',
+      gold: 'Sempre in Prima Linea',
+    },
   },
   tiers: { gold: 'Oro', silver: 'Argento', bronze: 'Bronzo' },
   records: {
@@ -379,7 +467,8 @@ const ITALIAN: AnnouncementTexts = {
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
-      wars: (total, v, d, l) => `🛡️ ${count(total, 'guerra', 'guerre')}: ${v} vinte, ${d} pari, ${l} perse`,
+      wars: (total, v, d, l) =>
+        `🛡️ ${count(total, 'guerra', 'guerre')}: ${v} vinte, ${d} pari, ${l} perse`,
       stars: (average, rate) => `⭐ ${average} stelle a guerra · ${rate}% di tre stelle`,
       raids: (gold, weekends) => `🏰 ${gold} di oro della capitale in ${weekends} Raid Weekend`,
       best: (name, average) => `👑 Migliore del mese: **${name}** (${average} stelle a guerra)`,
@@ -388,7 +477,8 @@ const ITALIAN: AnnouncementTexts = {
     cwl: {
       title: (clan, month) => `🏆 **${clan} · CWL di ${month}**`,
       rank: (place, clans, stars) => `📊 ${place} posto su ${clans} con ${stars} stelle`,
-      results: (w, d, l) => `⚔️ ${count(w, 'vittoria', 'vittorie')}, ${d} pari, ${count(l, 'sconfitta', 'sconfitte')}`,
+      results: (w, d, l) =>
+        `⚔️ ${count(w, 'vittoria', 'vittorie')}, ${d} pari, ${count(l, 'sconfitta', 'sconfitte')}`,
       best: (n, names, stars, attacks) =>
         `👑 ${n > 1 ? 'Migliori attaccanti' : 'Migliore attaccante'}: ${names} (${stars} stelle in ${attacks} attacchi)`,
       footer: `Tutta la lega su ${SITE}`,
@@ -401,15 +491,20 @@ const ITALIAN: AnnouncementTexts = {
     record: {
       title: (clan) => `⚔️ **Nuovo record di ${clan}!** ⚔️`,
       perfectWars: (value) => `⭐ **${value} guerre perfette**: ogni stella presa, ogni volta.`,
-      warWinStreak: (value, previous) => `⚔️ **${value} guerre vinte di fila**${previous ? ` (precedente: ${previous})` : ''}.`,
-      cwlLeague: (league, previous) => `🏆 Siamo in **${league}**: la lega più alta mai raggiunta${previous ? ` (prima: ${previous})` : ''}.`,
-      ranking: (label, place, previous) => `📈 ${label}: **${place} posto**${previous ? ` (precedente: ${previous})` : ''}.`,
-      capitalPoints: (value, previous) => `🏰 **${value} trofei della capitale**${previous ? ` (precedente: ${previous})` : ''}.`,
+      warWinStreak: (value, previous) =>
+        `⚔️ **${value} guerre vinte di fila**${previous ? ` (precedente: ${previous})` : ''}.`,
+      cwlLeague: (league, previous) =>
+        `🏆 Siamo in **${league}**: la lega più alta mai raggiunta${previous ? ` (prima: ${previous})` : ''}.`,
+      ranking: (label, place, previous) =>
+        `📈 ${label}: **${place} posto**${previous ? ` (precedente: ${previous})` : ''}.`,
+      capitalPoints: (value, previous) =>
+        `🏰 **${value} trofei della capitale**${previous ? ` (precedente: ${previous})` : ''}.`,
       footer: `Tutti i record su ${SITE}`,
     },
     clanLevel: {
       title: (clan, level) => `🛡️ **${clan} sale al livello ${level}!** 🛡️`,
-      rise: (level) => `📈 **Livello ${level}** raggiunto: frutto di ogni guerra combattuta insieme.`,
+      rise: (level) =>
+        `📈 **Livello ${level}** raggiunto: frutto di ogni guerra combattuta insieme.`,
       thanks: (clan) => `Grazie a tutti i guerrieri della ${clan}! ⚔️`,
       footer: `Segui il clan su ${SITE}`,
     },
@@ -425,21 +520,27 @@ const ITALIAN: AnnouncementTexts = {
       trophies: (value) => `🏆 **${value}** trofei`,
       country: (place, country) => `**${place}** in ${country}`,
       world: (place) => `🌍 **${place}** nel mondo`,
-      closing: 'Tra i migliori 10.000 giocatori del pianeta. Complimenti da tutti i clan della Crociata! ⚔️',
+      closing: `Tra i migliori 10.000 giocatori del pianeta. Complimenti da tutti i clan ${ALLIANCE}! ⚔️`,
     },
     war: {
       title: (result, opponent) =>
-        result === 'win' ? `🏆 **Vittoria contro ${opponent}!**` : result === 'tie' ? `🤝 **Pareggio contro ${opponent}**` : `⚔️ **Sconfitta contro ${opponent}**`,
+        result === 'win'
+          ? `🏆 **Vittoria contro ${opponent}!**`
+          : result === 'tie'
+            ? `🤝 **Pareggio contro ${opponent}**`
+            : `⚔️ **Sconfitta contro ${opponent}**`,
       score: (stars, other, d, od) => `⭐ ${stars} stelle a ${other} · ${d}% a ${od}%`,
       attacks: (used, total) => `🎯 Attacchi: ${used} su ${total}`,
       best: 'Migliori in attacco (a parità, il più veloce)',
-      attacker: (name, stars, d, time) => `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} ad attacco` : ''}`,
+      attacker: (name, stars, d, time) =>
+        `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} ad attacco` : ''}`,
       footer: `Tutta la guerra su ${SITE}`,
     },
     raid: {
       title: (clan, weekend) => `🏰 **${clan} · Raid Weekend**\n${weekend}`,
       gold: (gold, attacks) => `💰 ${gold} di oro della capitale in ${attacks} attacchi`,
-      districts: (districts, raids) => `🗺️ ${count(districts, 'distretto distrutto', 'distretti distrutti')} · ${count(raids, 'capitale conquistata', 'capitali conquistate')}`,
+      districts: (districts, raids) =>
+        `🗺️ ${count(districts, 'distretto distrutto', 'distretti distrutti')} · ${count(raids, 'capitale conquistata', 'capitali conquistate')}`,
       medals: (medals) => `🏅 ${medals} medaglie raid a testa`,
       footer: `Tutti i dettagli su ${SITE}`,
     },
@@ -448,13 +549,17 @@ const ITALIAN: AnnouncementTexts = {
       intro: 'Ecco chi scende in campo nella Lega fra Clan di questo mese.',
       starters: 'Titolari',
       reserves: 'Riserve',
-      player: (place, name, th, clan) => `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
-      move: '🔁 Chi, tra i titolari e le riserve si trova in un altro clan della Crociata, si sposti in tempo per la lega.',
+      player: (place, name, th, clan) =>
+        `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      move: `🔁 Chi, tra i titolari e le riserve si trova in un altro clan ${ALLIANCE}, si sposti in tempo per la lega.`,
       others: (clan) => `Gli altri che vogliono partecipare alla CWL si spostino in ${clan}.`,
       footer: `In bocca al lupo, guerrieri! Seguite la CWL su ${SITE}`,
     },
     warCall: {
-      title: (type, clan) => (type === 'friendly' ? `🤝 **Guerra amichevole · ${clan}**` : `⚔️ **Annuncio di guerra · ${clan}**`),
+      title: (type, clan) =>
+        type === 'friendly'
+          ? `🤝 **Guerra amichevole · ${clan}**`
+          : `⚔️ **Annuncio di guerra · ${clan}**`,
       when: (day, time) => `🗓️ **${day}** · ore **${time}**`,
       opponent: (name) => `🎯 Avversario: **${name}**`,
       footer: `Tutte le guerre su ${SITE}`,
@@ -478,7 +583,7 @@ const ITALIAN: AnnouncementTexts = {
   },
   image: {
     month: {
-      subtitle: 'Il mese della Crociata',
+      subtitle: `Il mese ${ALLIANCE}`,
       wars: 'Guerre',
       warsNote: (v, d, l) => `${v} vinte · ${d} pari · ${l} perse`,
       starsPerWar: 'Stelle a guerra',
@@ -492,9 +597,15 @@ const ITALIAN: AnnouncementTexts = {
       capitalGoldNote: (weekends, attacks) => `${weekends} Raid Weekend · ${attacks} attacchi`,
       empty: 'Nessuna guerra né Raid Weekend questo mese',
       best: 'Migliore del mese',
-      bestNote: (average, wars) => `${average} stelle a guerra in ${count(wars, 'guerra', 'guerre')}`,
+      bestNote: (average, wars) =>
+        `${average} stelle a guerra in ${count(wars, 'guerra', 'guerre')}`,
     },
-    honours: { title: "Albo d'onore", cwl: (month) => `CWL di ${month}`, donations: (month) => `Donazioni di ${month}`, raid: (weekend) => weekend },
+    honours: {
+      title: "Albo d'onore",
+      cwl: (month) => `CWL di ${month}`,
+      donations: (month) => `Donazioni di ${month}`,
+      raid: (weekend) => weekend,
+    },
     cwl: {
       title: 'Lega fra Clan',
       place: 'Posizione',
@@ -504,7 +615,8 @@ const ITALIAN: AnnouncementTexts = {
       wins: 'Vittorie',
       drawsAndLosses: 'Pareggi e sconfitte',
       best: (n) => (n > 1 ? 'Migliori attaccanti' : 'Migliore attaccante'),
-      bestNote: (stars, attacks, many) => `${stars} stelle in ${attacks} attacchi${many ? ' ciascuno' : ''}`,
+      bestNote: (stars, attacks, many) =>
+        `${stars} stelle in ${attacks} attacchi${many ? ' ciascuno' : ''}`,
     },
     donations: {
       title: 'Donazioni',
@@ -526,7 +638,11 @@ const ITALIAN: AnnouncementTexts = {
       leagueBefore: (league) => `Prima: ${league}`,
       leagueHighest: 'La lega più alta mai raggiunta',
     },
-    clanLevel: { title: 'Nuovo livello', subtitle: 'Il clan sale di livello', level: (level) => `Livello ${level}` },
+    clanLevel: {
+      title: 'Nuovo livello',
+      subtitle: 'Il clan sale di livello',
+      level: (level) => `Livello ${level}`,
+    },
     promotion: {
       title: 'Promozione!',
       reaches: (league) => `sale in ${league}`,
@@ -598,10 +714,18 @@ const ENGLISH: AnnouncementTexts = {
     giantSlayer: { bronze: 'Daring', silver: 'Giant Hunter', gold: 'Bane of Titans' },
     cwlStriker: { bronze: 'League Warrior', silver: 'League Champion', gold: 'League Legend' },
     capitalRaider: { bronze: 'Raider', silver: 'Capital Predator', gold: 'Conqueror of Capitals' },
-    donor: { bronze: 'Bearer of Reinforcements', silver: 'Lord of Legions', gold: 'Father of Armies' },
+    donor: {
+      bronze: 'Bearer of Reinforcements',
+      silver: 'Lord of Legions',
+      gold: 'Father of Armies',
+    },
     wall: { bronze: 'Steady Shield', silver: 'Steel Bastion', gold: 'Impassable Wall' },
     tireless: { bronze: 'Loyal Soldier', silver: 'Tireless Veteran', gold: 'Indomitable Arm' },
-    present: { bronze: 'At Roll Call', silver: 'Pillar of the Clan', gold: 'Always on the Front Line' },
+    present: {
+      bronze: 'At Roll Call',
+      silver: 'Pillar of the Clan',
+      gold: 'Always on the Front Line',
+    },
   },
   tiers: { gold: 'Gold', silver: 'Silver', bronze: 'Bronze' },
   records: {
@@ -643,17 +767,21 @@ const ENGLISH: AnnouncementTexts = {
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
-      wars: (total, v, d, l) => `🛡️ ${count(total, 'war', 'wars')}: ${v} won, ${d} drawn, ${l} lost`,
+      wars: (total, v, d, l) =>
+        `🛡️ ${count(total, 'war', 'wars')}: ${v} won, ${d} drawn, ${l} lost`,
       stars: (average, rate) => `⭐ ${average} stars per war · ${rate}% three-star attacks`,
-      raids: (gold, weekends) => `🏰 ${gold} Capital Gold in ${weekends} Raid Weekend${weekends === 1 ? '' : 's'}`,
+      raids: (gold, weekends) =>
+        `🏰 ${gold} Capital Gold in ${weekends} Raid Weekend${weekends === 1 ? '' : 's'}`,
       best: (name, average) => `👑 Best of the month: **${name}** (${average} stars per war)`,
       footer: `All the statistics on ${SITE}`,
     },
     cwl: {
       title: (clan, month) => `🏆 **${clan} · ${month} CWL**`,
       rank: (place, clans, stars) => `📊 ${place} of ${clans} with ${stars} stars`,
-      results: (w, d, l) => `⚔️ ${count(w, 'win', 'wins')}, ${count(d, 'draw', 'draws')}, ${count(l, 'loss', 'losses')}`,
-      best: (n, names, stars, attacks) => `👑 ${n > 1 ? 'Best attackers' : 'Best attacker'}: ${names} (${stars} stars in ${attacks} attacks)`,
+      results: (w, d, l) =>
+        `⚔️ ${count(w, 'win', 'wins')}, ${count(d, 'draw', 'draws')}, ${count(l, 'loss', 'losses')}`,
+      best: (n, names, stars, attacks) =>
+        `👑 ${n > 1 ? 'Best attackers' : 'Best attacker'}: ${names} (${stars} stars in ${attacks} attacks)`,
       footer: `The whole league on ${SITE}`,
     },
     donations: {
@@ -664,10 +792,14 @@ const ENGLISH: AnnouncementTexts = {
     record: {
       title: (clan) => `⚔️ **New ${clan} record!** ⚔️`,
       perfectWars: (value) => `⭐ **${value} perfect wars**: every star taken, every time.`,
-      warWinStreak: (value, previous) => `⚔️ **${value} wars won in a row**${previous ? ` (previous: ${previous})` : ''}.`,
-      cwlLeague: (league, previous) => `🏆 We are in **${league}**: the highest league we ever reached${previous ? ` (before: ${previous})` : ''}.`,
-      ranking: (label, place, previous) => `📈 ${label}: **${place}**${previous ? ` (previous: ${previous})` : ''}.`,
-      capitalPoints: (value, previous) => `🏰 **${value} capital trophies**${previous ? ` (previous: ${previous})` : ''}.`,
+      warWinStreak: (value, previous) =>
+        `⚔️ **${value} wars won in a row**${previous ? ` (previous: ${previous})` : ''}.`,
+      cwlLeague: (league, previous) =>
+        `🏆 We are in **${league}**: the highest league we ever reached${previous ? ` (before: ${previous})` : ''}.`,
+      ranking: (label, place, previous) =>
+        `📈 ${label}: **${place}**${previous ? ` (previous: ${previous})` : ''}.`,
+      capitalPoints: (value, previous) =>
+        `🏰 **${value} capital trophies**${previous ? ` (previous: ${previous})` : ''}.`,
       footer: `All the records on ${SITE}`,
     },
     clanLevel: {
@@ -688,21 +820,27 @@ const ENGLISH: AnnouncementTexts = {
       trophies: (value) => `🏆 **${value}** trophies`,
       country: (place, country) => `**${place}** in ${country}`,
       world: (place) => `🌍 **${place}** in the world`,
-      closing: 'Among the best 10,000 players on the planet. Congratulations from all the clans of the Crusade! ⚔️',
+      closing: `Among the best 10,000 players on the planet. Congratulations from all the clans ${ALLIANCE}! ⚔️`,
     },
     war: {
       title: (result, opponent) =>
-        result === 'win' ? `🏆 **Victory against ${opponent}!**` : result === 'tie' ? `🤝 **Draw against ${opponent}**` : `⚔️ **Defeat against ${opponent}**`,
+        result === 'win'
+          ? `🏆 **Victory against ${opponent}!**`
+          : result === 'tie'
+            ? `🤝 **Draw against ${opponent}**`
+            : `⚔️ **Defeat against ${opponent}**`,
       score: (stars, other, d, od) => `⭐ ${stars} stars to ${other} · ${d}% to ${od}%`,
       attacks: (used, total) => `🎯 Attacks: ${used} of ${total}`,
       best: 'Best attackers (on a tie, the fastest)',
-      attacker: (name, stars, d, time) => `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} per attack` : ''}`,
+      attacker: (name, stars, d, time) =>
+        `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} per attack` : ''}`,
       footer: `The whole war on ${SITE}`,
     },
     raid: {
       title: (clan, weekend) => `🏰 **${clan} · Raid Weekend**\n${weekend}`,
       gold: (gold, attacks) => `💰 ${gold} Capital Gold in ${attacks} attacks`,
-      districts: (districts, raids) => `🗺️ ${count(districts, 'district destroyed', 'districts destroyed')} · ${count(raids, 'capital conquered', 'capitals conquered')}`,
+      districts: (districts, raids) =>
+        `🗺️ ${count(districts, 'district destroyed', 'districts destroyed')} · ${count(raids, 'capital conquered', 'capitals conquered')}`,
       medals: (medals) => `🏅 ${medals} raid medals each`,
       footer: `All the details on ${SITE}`,
     },
@@ -711,13 +849,15 @@ const ENGLISH: AnnouncementTexts = {
       intro: 'Here is who takes the field in this month’s Clan War League.',
       starters: 'Starters',
       reserves: 'Reserves',
-      player: (place, name, th, clan) => `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
-      move: '🔁 Starters and reserves who are in another clan of the Crusade: move in time for the league.',
+      player: (place, name, th, clan) =>
+        `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      move: `🔁 Starters and reserves who are in another clan ${ALLIANCE}: move in time for the league.`,
       others: (clan) => `Everyone else who wants to play the CWL: move to ${clan}.`,
       footer: `Good luck, warriors! Follow the CWL on ${SITE}`,
     },
     warCall: {
-      title: (type, clan) => (type === 'friendly' ? `🤝 **Friendly war · ${clan}**` : `⚔️ **War announcement · ${clan}**`),
+      title: (type, clan) =>
+        type === 'friendly' ? `🤝 **Friendly war · ${clan}**` : `⚔️ **War announcement · ${clan}**`,
       when: (day, time) => `🗓️ **${day}** · **${time}** (Italy time)`,
       opponent: (name) => `🎯 Opponent: **${name}**`,
       footer: `Every war on ${SITE}`,
@@ -741,7 +881,7 @@ const ENGLISH: AnnouncementTexts = {
   },
   image: {
     month: {
-      subtitle: 'The month of the Crusade',
+      subtitle: `The month ${ALLIANCE}`,
       wars: 'Wars',
       warsNote: (v, d, l) => `${v} won · ${d} drawn · ${l} lost`,
       starsPerWar: 'Stars per war',
@@ -752,12 +892,18 @@ const ENGLISH: AnnouncementTexts = {
       missed: 'Missed attacks',
       missedNone: 'none: everyone showed up!',
       capitalGold: 'Capital Gold',
-      capitalGoldNote: (weekends, attacks) => `${weekends} Raid Weekend${weekends === 1 ? '' : 's'} · ${attacks} attacks`,
+      capitalGoldNote: (weekends, attacks) =>
+        `${weekends} Raid Weekend${weekends === 1 ? '' : 's'} · ${attacks} attacks`,
       empty: 'No wars and no Raid Weekends this month',
       best: 'Best of the month',
       bestNote: (average, wars) => `${average} stars per war in ${count(wars, 'war', 'wars')}`,
     },
-    honours: { title: 'Roll of honour', cwl: (month) => `${month} CWL`, donations: (month) => `${month} donations`, raid: (weekend) => weekend },
+    honours: {
+      title: 'Roll of honour',
+      cwl: (month) => `${month} CWL`,
+      donations: (month) => `${month} donations`,
+      raid: (weekend) => weekend,
+    },
     cwl: {
       title: 'Clan War League',
       place: 'Place',
@@ -767,7 +913,8 @@ const ENGLISH: AnnouncementTexts = {
       wins: 'Wins',
       drawsAndLosses: 'Draws and losses',
       best: (n) => (n > 1 ? 'Best attackers' : 'Best attacker'),
-      bestNote: (stars, attacks, many) => `${stars} stars in ${attacks} attacks${many ? ' each' : ''}`,
+      bestNote: (stars, attacks, many) =>
+        `${stars} stars in ${attacks} attacks${many ? ' each' : ''}`,
     },
     donations: {
       title: 'Donations',
@@ -789,7 +936,11 @@ const ENGLISH: AnnouncementTexts = {
       leagueBefore: (league) => `Before: ${league}`,
       leagueHighest: 'The highest league ever reached',
     },
-    clanLevel: { title: 'New level', subtitle: 'The clan levels up', level: (level) => `Level ${level}` },
+    clanLevel: {
+      title: 'New level',
+      subtitle: 'The clan levels up',
+      level: (level) => `Level ${level}`,
+    },
     promotion: {
       title: 'Promotion!',
       reaches: (league) => `reaches ${league}`,
@@ -859,12 +1010,28 @@ const SPANISH: AnnouncementTexts = {
     champion: { bronze: 'Valeroso', silver: 'Caudillo', gold: 'Señor de la Guerra' },
     perfect: { bronze: 'Mano Firme', silver: 'Espada Implacable', gold: 'Hoja Infalible' },
     giantSlayer: { bronze: 'Temerario', silver: 'Cazador de Gigantes', gold: 'Azote de Titanes' },
-    cwlStriker: { bronze: 'Guerrero de Liga', silver: 'Campeón de Liga', gold: 'Leyenda de la Liga' },
-    capitalRaider: { bronze: 'Saqueador', silver: 'Depredador de la Capital', gold: 'Conquistador de Capitales' },
-    donor: { bronze: 'Portador de Refuerzos', silver: 'Señor de las Legiones', gold: 'Padre de los Ejércitos' },
+    cwlStriker: {
+      bronze: 'Guerrero de Liga',
+      silver: 'Campeón de Liga',
+      gold: 'Leyenda de la Liga',
+    },
+    capitalRaider: {
+      bronze: 'Saqueador',
+      silver: 'Depredador de la Capital',
+      gold: 'Conquistador de Capitales',
+    },
+    donor: {
+      bronze: 'Portador de Refuerzos',
+      silver: 'Señor de las Legiones',
+      gold: 'Padre de los Ejércitos',
+    },
     wall: { bronze: 'Escudo Firme', silver: 'Bastión de Acero', gold: 'Muro Infranqueable' },
     tireless: { bronze: 'Soldado Fiel', silver: 'Veterano Incansable', gold: 'Brazo Indómito' },
-    present: { bronze: 'Presente en la Llamada', silver: 'Pilar del Clan', gold: 'Siempre en Primera Línea' },
+    present: {
+      bronze: 'Presente en la Llamada',
+      silver: 'Pilar del Clan',
+      gold: 'Siempre en Primera Línea',
+    },
   },
   tiers: { gold: 'Oro', silver: 'Plata', bronze: 'Bronce' },
   records: {
@@ -906,7 +1073,8 @@ const SPANISH: AnnouncementTexts = {
   caption: {
     month: {
       title: (clan, month) => `⚔️ **${clan} · ${month}**`,
-      wars: (total, v, d, l) => `🛡️ ${count(total, 'guerra', 'guerras')}: ${v} ganadas, ${d} empatadas, ${l} perdidas`,
+      wars: (total, v, d, l) =>
+        `🛡️ ${count(total, 'guerra', 'guerras')}: ${v} ganadas, ${d} empatadas, ${l} perdidas`,
       stars: (average, rate) => `⭐ ${average} estrellas por guerra · ${rate}% de tres estrellas`,
       raids: (gold, weekends) => `🏰 ${gold} de oro de la capital en ${weekends} Raid Weekend`,
       best: (name, average) => `👑 Mejor del mes: **${name}** (${average} estrellas por guerra)`,
@@ -915,7 +1083,8 @@ const SPANISH: AnnouncementTexts = {
     cwl: {
       title: (clan, month) => `🏆 **${clan} · CWL de ${month}**`,
       rank: (place, clans, stars) => `📊 ${place} puesto de ${clans} con ${stars} estrellas`,
-      results: (w, d, l) => `⚔️ ${count(w, 'victoria', 'victorias')}, ${count(d, 'empate', 'empates')}, ${count(l, 'derrota', 'derrotas')}`,
+      results: (w, d, l) =>
+        `⚔️ ${count(w, 'victoria', 'victorias')}, ${count(d, 'empate', 'empates')}, ${count(l, 'derrota', 'derrotas')}`,
       best: (n, names, stars, attacks) =>
         `👑 ${n > 1 ? 'Mejores atacantes' : 'Mejor atacante'}: ${names} (${stars} estrellas en ${attacks} ataques)`,
       footer: `Toda la liga en ${SITE}`,
@@ -928,10 +1097,14 @@ const SPANISH: AnnouncementTexts = {
     record: {
       title: (clan) => `⚔️ **¡Nuevo récord de ${clan}!** ⚔️`,
       perfectWars: (value) => `⭐ **${value} guerras perfectas**: todas las estrellas, cada vez.`,
-      warWinStreak: (value, previous) => `⚔️ **${value} guerras ganadas seguidas**${previous ? ` (anterior: ${previous})` : ''}.`,
-      cwlLeague: (league, previous) => `🏆 Estamos en **${league}**: la liga más alta jamás alcanzada${previous ? ` (antes: ${previous})` : ''}.`,
-      ranking: (label, place, previous) => `📈 ${label}: **${place} puesto**${previous ? ` (anterior: ${previous})` : ''}.`,
-      capitalPoints: (value, previous) => `🏰 **${value} trofeos de capital**${previous ? ` (anterior: ${previous})` : ''}.`,
+      warWinStreak: (value, previous) =>
+        `⚔️ **${value} guerras ganadas seguidas**${previous ? ` (anterior: ${previous})` : ''}.`,
+      cwlLeague: (league, previous) =>
+        `🏆 Estamos en **${league}**: la liga más alta jamás alcanzada${previous ? ` (antes: ${previous})` : ''}.`,
+      ranking: (label, place, previous) =>
+        `📈 ${label}: **${place} puesto**${previous ? ` (anterior: ${previous})` : ''}.`,
+      capitalPoints: (value, previous) =>
+        `🏰 **${value} trofeos de capital**${previous ? ` (anterior: ${previous})` : ''}.`,
       footer: `Todos los récords en ${SITE}`,
     },
     clanLevel: {
@@ -952,21 +1125,27 @@ const SPANISH: AnnouncementTexts = {
       trophies: (value) => `🏆 **${value}** trofeos`,
       country: (place, country) => `**${place}** en ${country}`,
       world: (place) => `🌍 **${place}** en el mundo`,
-      closing: 'Entre los 10.000 mejores jugadores del planeta. ¡Enhorabuena de parte de todos los clanes de la Cruzada! ⚔️',
+      closing: `Entre los 10.000 mejores jugadores del planeta. ¡Enhorabuena de parte de todos los clanes ${ALLIANCE}! ⚔️`,
     },
     war: {
       title: (result, opponent) =>
-        result === 'win' ? `🏆 **¡Victoria contra ${opponent}!**` : result === 'tie' ? `🤝 **Empate contra ${opponent}**` : `⚔️ **Derrota contra ${opponent}**`,
+        result === 'win'
+          ? `🏆 **¡Victoria contra ${opponent}!**`
+          : result === 'tie'
+            ? `🤝 **Empate contra ${opponent}**`
+            : `⚔️ **Derrota contra ${opponent}**`,
       score: (stars, other, d, od) => `⭐ ${stars} estrellas a ${other} · ${d}% a ${od}%`,
       attacks: (used, total) => `🎯 Ataques: ${used} de ${total}`,
       best: 'Mejores atacantes (en empate, el más rápido)',
-      attacker: (name, stars, d, time) => `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} por ataque` : ''}`,
+      attacker: (name, stars, d, time) =>
+        `**${name}** ${stars}⭐ ${d}%${time ? ` ⏱️ ${time} por ataque` : ''}`,
       footer: `Toda la guerra en ${SITE}`,
     },
     raid: {
       title: (clan, weekend) => `🏰 **${clan} · Raid Weekend**\n${weekend}`,
       gold: (gold, attacks) => `💰 ${gold} de oro de la capital en ${attacks} ataques`,
-      districts: (districts, raids) => `🗺️ ${count(districts, 'distrito destruido', 'distritos destruidos')} · ${count(raids, 'capital conquistada', 'capitales conquistadas')}`,
+      districts: (districts, raids) =>
+        `🗺️ ${count(districts, 'distrito destruido', 'distritos destruidos')} · ${count(raids, 'capital conquistada', 'capitales conquistadas')}`,
       medals: (medals) => `🏅 ${medals} medallas de incursión cada uno`,
       footer: `Todos los detalles en ${SITE}`,
     },
@@ -975,13 +1154,17 @@ const SPANISH: AnnouncementTexts = {
       intro: 'Estos son los que salen al campo en la Liga de Guerra de Clanes de este mes.',
       starters: 'Titulares',
       reserves: 'Reservas',
-      player: (place, name, th, clan) => `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
-      move: '🔁 Quien, entre titulares y reservas, esté en otro clan de la Cruzada, que se mueva a tiempo para la liga.',
+      player: (place, name, th, clan) =>
+        `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      move: `🔁 Quien, entre titulares y reservas, esté en otro clan ${ALLIANCE}, que se mueva a tiempo para la liga.`,
       others: (clan) => `Los demás que quieran participar en la CWL, que se muevan a ${clan}.`,
       footer: `¡Suerte, guerreros! Seguid la CWL en ${SITE}`,
     },
     warCall: {
-      title: (type, clan) => (type === 'friendly' ? `🤝 **Guerra amistosa · ${clan}**` : `⚔️ **Anuncio de guerra · ${clan}**`),
+      title: (type, clan) =>
+        type === 'friendly'
+          ? `🤝 **Guerra amistosa · ${clan}**`
+          : `⚔️ **Anuncio de guerra · ${clan}**`,
       when: (day, time) => `🗓️ **${day}** · a las **${time}** (hora de Italia)`,
       opponent: (name) => `🎯 Rival: **${name}**`,
       footer: `Todas las guerras en ${SITE}`,
@@ -1005,7 +1188,7 @@ const SPANISH: AnnouncementTexts = {
   },
   image: {
     month: {
-      subtitle: 'El mes de la Cruzada',
+      subtitle: `El mes ${ALLIANCE}`,
       wars: 'Guerras',
       warsNote: (v, d, l) => `${v} ganadas · ${d} empatadas · ${l} perdidas`,
       starsPerWar: 'Estrellas por guerra',
@@ -1019,9 +1202,15 @@ const SPANISH: AnnouncementTexts = {
       capitalGoldNote: (weekends, attacks) => `${weekends} Raid Weekend · ${attacks} ataques`,
       empty: 'Ninguna guerra ni Raid Weekend este mes',
       best: 'Mejor del mes',
-      bestNote: (average, wars) => `${average} estrellas por guerra en ${count(wars, 'guerra', 'guerras')}`,
+      bestNote: (average, wars) =>
+        `${average} estrellas por guerra en ${count(wars, 'guerra', 'guerras')}`,
     },
-    honours: { title: 'Cuadro de honor', cwl: (month) => `CWL de ${month}`, donations: (month) => `Donaciones de ${month}`, raid: (weekend) => weekend },
+    honours: {
+      title: 'Cuadro de honor',
+      cwl: (month) => `CWL de ${month}`,
+      donations: (month) => `Donaciones de ${month}`,
+      raid: (weekend) => weekend,
+    },
     cwl: {
       title: 'Liga de Clanes',
       place: 'Puesto',
@@ -1031,7 +1220,8 @@ const SPANISH: AnnouncementTexts = {
       wins: 'Victorias',
       drawsAndLosses: 'Empates y derrotas',
       best: (n) => (n > 1 ? 'Mejores atacantes' : 'Mejor atacante'),
-      bestNote: (stars, attacks, many) => `${stars} estrellas en ${attacks} ataques${many ? ' cada uno' : ''}`,
+      bestNote: (stars, attacks, many) =>
+        `${stars} estrellas en ${attacks} ataques${many ? ' cada uno' : ''}`,
     },
     donations: {
       title: 'Donaciones',
@@ -1053,7 +1243,11 @@ const SPANISH: AnnouncementTexts = {
       leagueBefore: (league) => `Antes: ${league}`,
       leagueHighest: 'La liga más alta jamás alcanzada',
     },
-    clanLevel: { title: 'Nuevo nivel', subtitle: 'El clan sube de nivel', level: (level) => `Nivel ${level}` },
+    clanLevel: {
+      title: 'Nuevo nivel',
+      subtitle: 'El clan sube de nivel',
+      level: (level) => `Nivel ${level}`,
+    },
     promotion: {
       title: '¡Ascenso!',
       reaches: (league) => `sube a ${league}`,
@@ -1118,7 +1312,31 @@ const TEXTS: Readonly<Record<AnnouncementLanguage, AnnouncementTexts>> = {
   'es-ES': SPANISH,
 };
 
-/** The words of a language (Italian, the channel's, when none is given). */
-export function announcementTexts(language: AnnouncementLanguage = DEFAULT_ANNOUNCEMENT_LANGUAGE): AnnouncementTexts {
-  return TEXTS[language];
+/** The words of each language, by the name of the alliance they were written with. */
+const WITH_ALLIANCE = new Map<string, AnnouncementTexts>();
+
+/**
+ * The words of a language (Italian, the channel's, when none is given), naming the alliance as the
+ * site does (`site.allianceOf` of its texts, as last read: {@link loadedSiteText}).
+ */
+export function announcementTexts(
+  language: AnnouncementLanguage = DEFAULT_ANNOUNCEMENT_LANGUAGE,
+): AnnouncementTexts {
+  const allianceOf = loadedSiteText(language, 'site.allianceOf') ?? ALLIANCE_OF[language];
+  const key = `${language}|${allianceOf}`;
+  let texts = WITH_ALLIANCE.get(key);
+  if (!texts) {
+    texts = withAlliance(TEXTS[language], allianceOf);
+    WITH_ALLIANCE.set(key, texts);
+  }
+  return texts;
+}
+
+/** The texts with {@link ALLIANCE} replaced in every string (functions and other values kept). */
+function withAlliance<T>(value: T, allianceOf: string): T {
+  if (typeof value === 'string') return value.replaceAll(ALLIANCE, allianceOf) as T;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([k, v]) => [k, withAlliance(v, allianceOf)]),
+  ) as T;
 }

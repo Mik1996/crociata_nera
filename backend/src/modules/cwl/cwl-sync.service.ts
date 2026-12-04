@@ -42,7 +42,7 @@ const warSchema = z.object({ state: z.string() }).passthrough();
  * 404 (or `notInWar`): then only saved seasons not marked `ended` yet are completed (see
  * `closeOpenSeasons`). Wars already ended are not read again; the season is marked `ended` once
  * all its scheduled wars have ended. Idempotent. Runs for one clan: the main one (`CLAN_TAG`)
- * unless another clan of the Crusade is given.
+ * unless another clan of the alliance is given.
  */
 export async function syncCwl(now = new Date(), clanTag: string | null = env().CLAN_TAG ?? null): Promise<CwlSyncReport> {
   const report: CwlSyncReport = { season: null, state: null, warsFetched: 0, closed: [], closedIncomplete: [], error: null };

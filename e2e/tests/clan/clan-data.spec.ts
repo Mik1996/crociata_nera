@@ -226,7 +226,7 @@ test.describe('Public pages', () => {
   // With its scroll-driven animation, as most visitors see it.
   test.use({ reducedMotion: 'no-preference' });
 
-  test('the welcome page presents the clans of the Crusade from live game data @cross @P1', async ({
+  test('the welcome page presents the clans of the alliance from live game data @cross @P1', async ({
     page,
   }) => {
     const { clans } = await stack.game();

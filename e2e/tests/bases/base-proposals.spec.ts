@@ -29,7 +29,10 @@ test.describe('Base arsenal: proposals and moderation', () => {
 
     // The member fills the proposal form, with a real picture.
     await page.goto('/bases');
-    await page.getByRole('button', { name: t('bases.propose') }).click();
+    await page
+      .locator('crn-page-header')
+      .getByRole('button', { name: t('bases.propose') })
+      .click();
     const dialog = page.getByRole('dialog', { name: t('bases.form.proposeTitle') });
     await dialog.getByLabel(t('bases.form.layoutUrl')).fill(link);
     await expect(
@@ -53,9 +56,9 @@ test.describe('Base arsenal: proposals and moderation', () => {
     const arsenalBefore = await author.api.get(`/bases?th=${TOWN_HALL}`);
     expect(JSON.stringify(arsenalBefore.body.result)).not.toContain(description);
 
-    // The administrator approves it from the publications page.
+    // The administrator approves it from the page of the proposed bases.
     const admin = await pageAs(moderator);
-    await admin.goto('/admin/publishing');
+    await admin.goto('/admin/bases');
     const card = admin.getByRole('listitem').filter({ hasText: author.username });
     await card.getByRole('button', { name: t('baseModeration.approve') }).click();
     await admin

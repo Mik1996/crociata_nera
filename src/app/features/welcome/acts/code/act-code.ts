@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScrollyAct } from '../../../../shared/scrolly/scrolly-act';
 import { ActMetrics, clamp01 } from '../../../../shared/scrolly/scrolly-math';
 import { ClanRules } from '../../../recruitment/clan-rules';
-import { Crusader } from '../../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../../shared/components/mascot/mascot';
 import { ActHeading } from '../act-heading/act-heading';
 
 /** Scroll taller than this (minus the margins) cannot be seen whole: the reveal follows a line. */
@@ -26,13 +26,13 @@ export function scrollReveal({ top, height, viewport }: ActMetrics): number {
 }
 
 /**
- * Act V, the code: the Crusader takes the oath and the clan rules unroll on a parchment scroll as
+ * Act V, the code: the mascot takes the oath and the clan rules unroll on a parchment scroll as
  * the reader goes down. Not pinned: the lower roller follows `--reveal` ({@link scrollReveal}).
  * The scroll is an act of its own (without a label), for its position.
  */
 @Component({
   selector: 'crn-act-code',
-  imports: [TranslatePipe, ActHeading, Crusader, ClanRules, ScrollyAct],
+  imports: [TranslatePipe, ActHeading, Mascot, ClanRules, ScrollyAct],
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [{ directive: ScrollyAct, inputs: ['actId', 'actLabel', 'actLength'] }],
   templateUrl: './act-code.html',

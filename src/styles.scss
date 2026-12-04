@@ -1,7 +1,7 @@
 @use '@angular/material' as mat;
 @use 'color-palette' as palette;
 @use './app/shared/scrolly/scrolly';
-@use './app/shared/styles/crusade-cta';
+@use './app/shared/styles/clan-cta';
 @use 'variables' as *;
 
 // Display font: "Clash" by Supercell (Regular 400, Bold 700), from src/assets/fonts.
@@ -23,13 +23,12 @@
 }
 
 // ---------------------------------------------------------------------------
-// Themes: each theme is a mixin of `--cn-*` colour tokens (see `color-palette`) applied to
-// `html[data-theme='<name>']`, set by ThemeService (and by an inline script in index.html before the
-// app boots, to avoid a flash of the wrong theme). The default theme also applies on `:root`.
-// To add a theme, see `src/app/core/theme/themes.ts`.
+// Theme: the iron tokens (see `color-palette`) on `:root`, with the accents of the clan the page
+// shows (`:root.cn-look--<look>`, set by ClanTheme and, before the app boots, by an inline script
+// in index.html, to avoid a flash of the wrong colours).
 // ---------------------------------------------------------------------------
 
-// Shapes and fonts of each theme (its colours are in `color-palette`).
+// Shapes and fonts of the theme (its colours are in `color-palette`).
 @mixin theme-shapes-iron {
   // Section titles, navigation, buttons, tabs, table headers: Roman capitals.
   --cn-font-heading: 'Cinzel', 'Times New Roman', serif;
@@ -48,29 +47,13 @@
   --cn-kpi-foot: 0.875rem; // room for the tail
 }
 
-@mixin theme-shapes-steel {
-  --cn-font-heading: var(--cn-font-display);
-  --cn-heading-weight: 400;
-  --cn-heading-tracking: 0.02em;
-  --cn-card-border-width: 0.1875rem;
-  --cn-card-radius: #{$radius-xl};
-  --cn-control-radius: #{$radius-l};
-  --cn-button-border-width: 2px;
-  --cn-button-depth-size: 2px;
-  --cn-nav-active-clip: none;
-  --cn-nav-item-radius: #{$radius-l};
-  --cn-nav-item-inset-end: #{$space-s};
-  --cn-kpi-clip: none;
-  --cn-kpi-foot: 0rem;
-}
-
 :root {
   // Display font for numbers and game values (Clash of Clans style).
   --cn-font-display: 'Clash', 'Trebuchet MS', sans-serif;
   --cn-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   // Height of the game controls: filled/outlined buttons and form fields, so they line up side by side.
   --cn-control-height: 2.75rem;
-  // Engraved capitals of the Crusade: page titles and the clan name.
+  // Engraved capitals of the alliance: page titles and the clan name.
   --cn-font-engraved: 'Cinzel Decorative', 'Cinzel', 'Times New Roman', serif;
 
   // Fluid type scale: each size grows linearly from 360px to 1440px of viewport width, between the
@@ -88,18 +71,24 @@
   --cn-fs-brand: clamp(1rem, 0.7667rem + 1.037vw, 1.7rem);
 
   @include palette.identity-tokens;
-  @include palette.theme-tokens-iron; // default theme
-  @include theme-shapes-iron;
-}
-
-:root[data-theme='iron'] {
   @include palette.theme-tokens-iron;
   @include theme-shapes-iron;
 }
 
-:root[data-theme='steel'] {
-  @include palette.theme-tokens-steel;
-  @include theme-shapes-steel;
+// Colours of the clans of the alliance (`[crnClanLook]`).
+@include palette.clan-looks;
+
+// Accents of the clan the page shows (black: those of the iron tokens).
+:root.cn-look--red {
+  @include palette.theme-accents-red;
+}
+
+:root.cn-look--gold {
+  @include palette.theme-accents-gold;
+}
+
+:root.cn-look--custom {
+  @include palette.theme-accents-custom;
 }
 
 html {
@@ -162,8 +151,8 @@ body {
   height: 100%;
 }
 
-// Theme switch: 300 ms ease-out cross-fade between the old and the new theme
-// (ThemeService wraps the change in a View Transition).
+// Change of the clan's colours: 300 ms ease-out cross-fade between the old and the new accents
+// (ClanTheme wraps the change in a View Transition).
 ::view-transition-group(root),
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -928,6 +917,18 @@ table tr.cn-row-me.mat-mdc-row {
   }
 }
 
+// Phones: two tiles a row (the tiles stack their icon over the value), less scrolling to the data.
+@media (max-width: 37.49rem) {
+  .cn-grid-kpi {
+    gap: $space-s;
+
+    > * {
+      box-sizing: border-box;
+      flex-basis: calc(50% - #{$space-s} / 2);
+    }
+  }
+}
+
 .cn-grid-2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 23.75rem), 1fr));
@@ -940,6 +941,13 @@ table tr.cn-row-me.mat-mdc-row {
 }
 
 .cn-muted {
+  color: var(--cn-text-muted);
+}
+
+// One or two lines under a compact page header saying what the page is for (admin pages).
+.cn-page-lead {
+  max-width: 48rem;
+  margin: 0 0 $space-l;
   color: var(--cn-text-muted);
 }
 
@@ -1134,8 +1142,13 @@ img.cn-img-missing {
   }
 }
 
-.language-menu,
-.theme-menu {
+// A destructive entry of a menu (delete): red, unless disabled.
+.mat-mdc-menu-item.menu-danger:not([disabled]) {
+  --mat-menu-item-label-text-color: var(--cn-red-text);
+  --mat-menu-item-icon-color: var(--cn-red-text);
+}
+
+.language-menu {
   .mat-mdc-menu-item {
     min-width: 11.25rem;
   }
@@ -1158,14 +1171,6 @@ img.cn-img-missing {
   .active {
     color: var(--cn-gold-light);
     font-weight: 600;
-  }
-
-  .swatch {
-    display: inline-block;
-    width: 1.125rem;
-    height: 1.125rem;
-    border-radius: 50%;
-    border: 1px solid var(--cn-outline);
   }
 
   .check {

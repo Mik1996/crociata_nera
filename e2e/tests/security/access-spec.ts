@@ -12,8 +12,8 @@
  * Levels (each includes the ones before it, from `user` to `admin`):
  *   public    anyone, signed in or not
  *   user      any signed-in user
- *   clan      verified game account in a clan of the Crusade (Nera, Rossa, d'Oro) — or administrator
- *   leader    leader/co-leader of a clan of the Crusade — or administrator
+ *   clan      verified game account in a clan of the alliance (Nera, Rossa, d'Oro) — or administrator
+ *   leader    leader/co-leader of a clan of the alliance — or administrator
  *   chief     the leader of Crociata Nera (decides the CWL line-up) — or administrator
  *   admin     ADMIN role (the API documentation: administrators only in production)
  *   cron      nobody with a user token: only the scheduler's secret (`CRON_SECRET`)
@@ -88,9 +88,13 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /welcome': { access: 'public', probe: ok },
   'GET /clan/records': { access: 'public', probe: ok },
   'GET /base-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
+  'GET /clan-images/{key}/{variant}': { access: 'public', probe: { status: 404 } },
+  'GET /clans': { access: 'public', probe: ok },
+  'GET /site': { access: 'public', probe: ok },
+  'GET /site/manifest': { access: 'public', probe: ok },
   'GET /health': { access: 'public', probe: ok },
 
-  // The clans' data: members of the Crusade only.
+  // The clans' data: members of the alliance only.
   'GET /clan': { access: 'clan', probe: ok },
   'GET /wars': { access: 'clan', probe: ok },
   'GET /wars/archive': { access: 'clan', probe: ok },
@@ -177,6 +181,44 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     probe: { path: `/admin/users/${NO_ID}/players/${NO_TAG}`, status: 404 },
   },
   'POST /admin/players/sync': { access: 'admin', probe: ok },
+  'GET /admin/clans': { access: 'admin', probe: ok },
+  'POST /admin/clans': { access: 'admin', probe: invalid() },
+  // A tag that is not one: refused before the Clash of Clans API is read.
+  'GET /admin/clans/lookup': {
+    access: 'admin',
+    probe: { path: '/admin/clans/lookup?tag=e2e!', status: 400, key: 'ERROR.PLAYER_TAG_IS_NOT_VALID' },
+  },
+  'PUT /admin/clans/order': { access: 'admin', probe: invalid() },
+  'PATCH /admin/clans/{tag}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}`, body: INVALID_BODY, status: 400 },
+  },
+  'POST /admin/clans/{tag}/archive': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/archive`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'POST /admin/clans/{tag}/restore': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/restore`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'PUT /admin/clans/{tag}/images/{slot}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/images/crest`, body: INVALID_BODY, status: 400 },
+  },
+  'DELETE /admin/clans/{tag}/images/{slot}': {
+    access: 'admin',
+    probe: { path: `/admin/clans/${NO_TAG}/images/crest`, status: 404, key: 'ERROR.CLAN_NOT_FOUND' },
+  },
+  'PATCH /admin/site': { access: 'admin', probe: invalid() },
+  // An unknown slot: refused before the picture is read.
+  'PUT /admin/site/images/{slot}': {
+    access: 'admin',
+    probe: { path: '/admin/site/images/e2e', body: INVALID_BODY, status: 400 },
+  },
+  'DELETE /admin/site/images/{slot}': {
+    access: 'admin',
+    probe: { path: '/admin/site/images/e2e', status: 400, key: 'ERROR.INVALID_FIELD' },
+  },
   'GET /admin/publishing/pending-count': { access: 'admin', probe: ok },
   'POST /bases': { access: 'admin', probe: invalid() },
   'PATCH /bases/{id}': {

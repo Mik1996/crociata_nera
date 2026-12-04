@@ -3,38 +3,13 @@
     flush
     scene="candle"
     [kicker]="'kicker.settings' | translate"
-    crusader="oath"
+    mascot="oath"
     [title]="'settings.title' | translate"
     [subtitle]="'settings.subtitle' | translate"
   />
 
   <div class="page__body">
     <div class="settings">
-      @if (theme.selectable) {
-        <section class="cn-card cn-section" aria-labelledby="settings-theme">
-          <h2 id="settings-theme">{{ 'settings.theme' | translate }}</h2>
-          <div class="options" role="radiogroup" aria-labelledby="settings-theme">
-            @for (t of theme.themes; track t.name) {
-              @let selected = t.name === theme.current();
-              <button
-                type="button"
-                role="radio"
-                class="option option--theme"
-                [class.option--selected]="selected"
-                [attr.aria-checked]="selected"
-                (click)="theme.use(t.name)"
-              >
-                <span class="swatch" [style.background]="t.swatch" aria-hidden="true"></span>
-                <span class="option__label">{{ t.labelKey | translate }}</span>
-                @if (selected) {
-                  <crn-icon class="option__check" name="check_circle" />
-                }
-              </button>
-            }
-          </div>
-        </section>
-      }
-
       <section class="cn-card cn-section" aria-labelledby="settings-language">
         <h2 id="settings-language">{{ 'settings.language' | translate }}</h2>
         <div class="options" role="radiogroup" aria-labelledby="settings-language">

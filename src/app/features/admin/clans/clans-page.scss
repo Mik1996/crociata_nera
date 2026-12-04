@@ -1,0 +1,125 @@
+@use 'variables' as *;
+
+/* The cards put their actions under the texts when the content area is narrow. */
+:host {
+  container-type: inline-size;
+}
+
+.feedback {
+  margin-bottom: $space-m;
+
+  p {
+    margin: 0.1rem 0;
+  }
+}
+
+.clans {
+  display: grid;
+  gap: $space-m;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.clan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: $space-s $space-m;
+  align-items: center;
+  margin: 0;
+  padding: $space-m;
+}
+
+.clan--archived {
+  opacity: 0.7;
+}
+
+// Flex, not grid: in a grid the picture's percentage height would resolve against an `auto` row
+// (ignored), and a crest taller than wide would grow out of the card.
+.clan__crest {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  crn-icon {
+    font-size: 2.5rem;
+    color: var(--cn-text-muted);
+  }
+}
+
+.clan__name {
+  margin: 0;
+  font-size: var(--cn-fs-lg);
+}
+
+.clan__tag {
+  font-size: var(--cn-fs-sm);
+  font-weight: 400;
+}
+
+.clan__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs;
+  margin: $space-xs 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: $space-xs;
+  border: 1px solid var(--cn-border);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.clan__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-l;
+  margin: 0;
+  font-size: var(--cn-fs-sm);
+
+  div {
+    display: flex;
+    gap: $space-xs;
+  }
+
+  dt {
+    color: var(--cn-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.clan__actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  align-items: center;
+  gap: $space-xs;
+}
+
+@container (min-width: 48rem) {
+  .clan {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .clan__actions {
+    grid-column: auto;
+  }
+}

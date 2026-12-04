@@ -18,8 +18,7 @@ import {
   WarCallType,
 } from '../../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../../core/backend/backend-errors';
-import { APP_CONFIG } from '../../../../core/config/app-config';
-import { SISTER_CLANS } from '../../../../core/config/sister-clans';
+import { AllianceClans } from '../../../../core/clans/alliance-clans';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { Alert } from '../../../../shared/components/alert/alert';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
@@ -123,10 +122,8 @@ export class WarCallDialog {
   protected readonly editing = !!this.data.announcement;
   /** Time zone of the device, in which the times picked are read. */
   protected readonly timeZone = deviceTimeZone();
-  protected readonly clans = [
-    { tag: inject(APP_CONFIG).clanTag, name: 'Crociata Nera' },
-    ...SISTER_CLANS.map(({ tag, name }) => ({ tag, name })),
-  ];
+  /** The clans followed now, the main one first. */
+  protected readonly clans = inject(AllianceClans).active();
   protected readonly warTypes: readonly WarCallType[] = ['regular', 'friendly'];
   protected readonly messageLimit = WAR_CALL_MESSAGE_LIMIT;
   protected readonly opponentLimit = WAR_CALL_OPPONENT_LIMIT;

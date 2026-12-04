@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as getSettings } from '@/app/api/v1/admin/announcements/settings/route';
 import { GET as getImage } from '@/app/api/v1/admin/announcements/[id]/images/[page]/route';
@@ -15,9 +16,13 @@ import { resetEnvCache } from '@/lib/config/env';
 import { resetTelegramBot } from '@/lib/telegram/telegram-client';
 import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
-import { announcementSvgs } from '@/modules/announcements/image/announcement-image';
+import { announcementSvgs, DEFAULT_CRESTS } from '@/modules/announcements/image/announcement-image';
 import { handleRsvpUpdate, refreshRsvpButtons } from '@/modules/announcements/war-call.service';
+import { reloadClanRegistry } from '@/lib/coc/alliance-clans';
 import { UserModel } from '@/modules/auth/user.model';
+import { ClanModel, picturesBeforeRegistry } from '@/modules/clans/clan.model';
+import { setClanImage, updateClan } from '@/modules/clans/clans.service';
+import { warCallBanner } from '@/modules/announcements/image/announcement-theme';
 import { TelegramChatModel } from '@/modules/telegram/telegram-chat.model';
 import { receiveUpdate } from '@/modules/telegram/telegram-updates';
 import { call, memberToken } from './helpers';
@@ -25,6 +30,7 @@ import { mockTelegramApi, TELEGRAM_TEST_BASE_URL } from './telegram-mock';
 
 const MAIN = '#2J8JVVCLC';
 const RED = '#2JU8RPR2G';
+const GOLD = '#2RRYUGQYJ';
 const CHANNEL = -1009999;
 /** Sunday 6 December 2026, 21:00 in Italy. */
 const STARTS_AT = '2026-12-06T20:00:00.000Z';
@@ -144,6 +150,10 @@ describe('war calls', () => {
       return res.body.messages.map((m) => m.key);
     };
     expect(await keys({ clanTag: '#NOPE' })).toContain('ERROR.INVALID_FIELD');
+    // An archived clan has no wars any more.
+    await ClanModel.updateOne({ tag: '#2RRYUGQYJ' }, { $set: { status: 'archived', archivedAt: new Date() } });
+    await reloadClanRegistry();
+    expect(await keys({ clanTag: '#2RRYUGQYJ' })).toContain('ERROR.INVALID_FIELD');
     expect(await keys({ startsAt: 'domenica' })).toContain('ERROR.INVALID_FIELD');
     expect(await keys({ message: 'x'.repeat(701) })).toContain('ERROR.CAPTION_IS_TOO_LONG');
     expect(await keys({ scheduledAt: '2020-01-01T00:00:00Z' })).toContain('ERROR.SCHEDULE_IN_THE_PAST');
@@ -207,22 +217,39 @@ describe('war calls', () => {
     expect(response.headers.get('content-type')).toBe('image/jpeg');
   }, 30_000);
 
-  it('draw the Crusader of each clan, whose pictures reach the Docker image of the backend', async () => {
-    const dockerfile = readFileSync(path.join(process.cwd(), '..', 'deploy', 'backend.Dockerfile'), 'utf8');
-    for (const [clanTag, clanName, file] of [
-      [MAIN, 'Crociata Nera', 'crusader-stand-1024.webp'],
-      [RED, 'Crociata Rossa', 'crusader-red-stand-1024.webp'],
-      ['#2RRYUGQYJ', "Crociata d'Oro", 'crusader-gold-stand-1024.webp'],
-    ] as const) {
-      expect(dockerfile).toContain(`public/images/crusader/${file}`);
-      const [svg] = await announcementSvgs(
-        { kind: 'warCall', clanTag, clanName, startsAt: STARTS_AT, warType: 'regular', opponent: 'Les Invincibles', message: null },
-        'it-IT',
-      );
-      // The Crusader is drawn (a picture besides the crest) and the clan faces the opponent.
-      expect(svg!.match(/<image /g)).toHaveLength(2);
-    }
+  it('draw the mascot of each clan on a banner of its colours', async () => {
+    const stand = await sharp({ create: { width: 640, height: 960, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+    await setClanImage(MAIN, 'stand', stand);
+    await setClanImage(RED, 'stand', stand);
+    await updateClan(GOLD, { look: 'custom', colors: { base: '#1f6fb2', accent: '#e2b24c' } });
+    const draw = async (clanTag: string, clanName: string) =>
+      (
+        await announcementSvgs(
+          { kind: 'warCall', clanTag, clanName, startsAt: STARTS_AT, warType: 'regular', opponent: 'Les Invincibles', message: null },
+          'it-IT',
+        )
+      )[0]!;
+    // The mascot (a picture besides the crest) and the clan facing the opponent.
+    expect((await draw(MAIN, 'Crociata Nera')).match(/<image /g)).toHaveLength(2);
+    const red = await draw(RED, 'Crociata Rossa');
+    expect(red.match(/<image /g)).toHaveLength(2);
+    expect(red).toContain(warCallBanner('red', null).top);
+    // Without a mascot, the crest only; a custom look gets a banner of its own colours.
+    const gold = await draw(GOLD, "Crociata d'Oro");
+    expect(gold.match(/<image /g)).toHaveLength(1);
+    expect(warCallBanner('custom', { base: '#1f6fb2', accent: '#e2b24c' }).trim).toBe('#e2b24c');
+    expect(gold).toContain('#e2b24c');
   }, 30_000);
+
+  it('import the pictures of the clans from files that reach the Docker image of the backend', () => {
+    const dockerfile = readFileSync(path.join(process.cwd(), '..', 'deploy', 'backend.Dockerfile'), 'utf8');
+    // Files and globs of `public/` copied into the image (`COPY … public/a public/b/*.webp ./site-assets/…`).
+    const copied = [...dockerfile.matchAll(/^COPY .*$/gm)].flatMap((line) => line[0].split(/\s+/).filter((part) => part.startsWith('public/')));
+    const inImage = (file: string) =>
+      copied.some((source) => new RegExp(`^${source.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')}$`).test(file));
+    for (const file of picturesBeforeRegistry()) expect(inImage(`public/${file}`), file).toBe(true);
+    for (const file of Object.values(DEFAULT_CRESTS)) expect(inImage(`public/${file}`), file).toBe(true);
+  });
 
   it('are not among the kinds switched on and off', async () => {
     const res = await call(getSettings, { token: await adminToken() });

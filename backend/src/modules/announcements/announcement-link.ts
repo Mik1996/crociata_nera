@@ -1,13 +1,13 @@
-import { clanPageParam } from '@/lib/coc/crusade-clans';
-import { appUrl } from '@/modules/auth/account.service';
+import { clanPageParam } from '@/lib/coc/alliance-clans';
+import { appUrl } from '@/lib/config/app-url';
 import { AnnouncementData } from './announcement-data';
 
 /**
- * Page of the site an announcement leads to (its button and the "crociatanera.it" of its caption):
+ * Page of the site an announcement leads to (its button and the domain in its caption):
  * the month in the statistics, the CWL season, the player's profile, the war, the Raid Weekend, the
  * CWL (line-ups)... The clan pages (wars, CWL, Raid Weekends) always get the clan of the announcement
  * (`?clan=black|red|gold`, `clanPageParam`: without it they show the visitor's own clan); the
- * statistics and the players cover every clan of the Crusade.
+ * statistics and the players cover every clan of the alliance.
  * `null` when the site has no public `https` address (development): Telegram refuses the buttons
  * of other addresses.
  */
@@ -35,7 +35,7 @@ export function announcementLink(data: AnnouncementData): string | null {
     case 'raid':
       return clanPage('/raids', { weekend: data.startTime });
     case 'lineup':
-      // The CWL selection is Crociata Nera's: its line-up plays the CWL of the main clan.
+      // The CWL selection is the main clan's: its line-up plays the CWL of the main clan.
       return clanPage('/cwl');
     case 'warCall':
       return clanPage('/wars');

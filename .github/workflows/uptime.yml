@@ -5,6 +5,7 @@
 # GitHub sends an email (Settings → Notifications → Actions: "Send notifications for failed workflows").
 # Note: GitHub may delay scheduled runs by a few minutes, and pauses them after 60 days
 # without commits in the repository (re-enable from the Actions tab).
+# Address: repository variable SITE_URL (as the deploy): required in a fork, https://crociatanera.it here.
 
 name: Uptime
 
@@ -20,17 +21,30 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      # The repository's own site without the variable; a fork must set it (checked below).
+      SITE_URL: ${{ vars.SITE_URL || (github.repository == 'Mik1996/crociata_nera' && 'https://crociatanera.it') || '' }}
     steps:
+      - name: Address of the site
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the repository variable SITE_URL (e.g. https://example.com): Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
       - name: Site and backend health
         run: |
-          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null https://crociatanera.it/
-          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors https://crociatanera.it/api/v1/health
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null "$SITE_URL/"
+          curl -fsS --retry 3 --retry-delay 20 --retry-all-errors "$SITE_URL/api/v1/health"
           echo
       - name: Clash of Clans API through the backend
-        run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null https://crociatanera.it/api/v1/welcome
+        run: curl -fsS --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null "$SITE_URL/api/v1/welcome"
       - name: security.txt not about to expire
         run: |
-          expires=$(curl -fsS --retry 3 --retry-delay 20 --retry-all-errors https://crociatanera.it/.well-known/security.txt | sed -n 's/^Expires: *//p' | tr -d '\r')
+          # Left out by an installation without SECURITY_CONTACT (scripts/apply-install.mjs): nothing to check.
+          status=$(curl -sS -o security.txt -w '%{http_code}' --retry 3 --retry-delay 20 --retry-all-errors "$SITE_URL/.well-known/security.txt")
+          if [ "$status" = "404" ]; then echo "No security.txt"; exit 0; fi
+          [ "$status" = "200" ] || { echo "::error::security.txt answered $status"; exit 1; }
+          expires=$(sed -n 's/^Expires: *//p' security.txt | tr -d '\r')
           echo "Expires: $expires"
           if [ -z "$expires" ] || [ "$(date -d "$expires" +%s)" -lt "$(date -d '+30 days' +%s)" ]; then
             echo "::error::security.txt expires within 30 days: move Expires in public/.well-known/security.txt forward (at most a year)."

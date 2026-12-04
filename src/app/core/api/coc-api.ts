@@ -30,6 +30,8 @@ import {
   WarPerformance,
 } from '../models';
 import { ParticipantRow } from '../utils/war-stats';
+import { SiteClan } from '../clans/site-clan';
+import { SiteInfo } from '../site/site-info';
 
 /**
  * Data layer contract. The concrete implementations are:
@@ -40,18 +42,27 @@ import { ParticipantRow } from '../utils/war-stats';
  * The implementation is chosen based on `AppConfig.useMockApi` (see `provideCocApi`).
  */
 export abstract class CocApiService {
-  // `clanTag`: a clan of the Crusade (Crociata Nera, Rossa or d'Oro); left out, the main clan.
+  // `clanTag`: a clan of the alliance; left out, the main clan.
+
+  /**
+   * The clans of the alliance with what the pages draw them with (slug, colours, pictures), the
+   * main one first, archived ones too. Read through {@link AllianceClans}.
+   */
+  abstract getClans(): Observable<SiteClan[]>;
+
+  /** The identity of the site: names, address, pictures. Read through `SiteIdentity`. */
+  abstract getSite(): Observable<SiteInfo>;
 
   /** Clan and member information. */
   abstract getClan(clanTag?: string): Observable<Clan>;
 
   /**
-   * Public data of the welcome page, the "Join us" page and the header: the clans of the Crusade
+   * Public data of the welcome page, the "Join us" page and the header: the clans of the alliance
    * (members by name and role only) and the clan's positions in the trophy rankings.
    */
   abstract getWelcome(): Observable<PublicClansData>;
 
-  /** The signed-in user's linked accounts that are in a clan of the Crusade now. */
+  /** The signed-in user's linked accounts that are in a clan of the alliance now. */
   abstract getMemberships(): Observable<Membership[]>;
 
   /** All-time records of the clan (perfect wars, win streak, best league and rankings), kept by the backend. */
@@ -66,11 +77,11 @@ export abstract class CocApiService {
   /** A single war (current or past) by id; `null` if not found. */
   abstract getWar(id: string, clanTag?: string): Observable<War | null>;
 
-  /** Months available in the monthly history (wars of every clan of the Crusade), most recent first. */
+  /** Months available in the monthly history (wars of every clan of the alliance), most recent first. */
   abstract getHistoryMonths(): Observable<MonthSummary[]>;
 
   /**
-   * History of a period (wars of every clan of the Crusade): a month (`YYYY-MM`) or `'all'` for all months.
+   * History of a period (wars of every clan of the alliance): a month (`YYYY-MM`) or `'all'` for all months.
    * Returns `null` if no wars were recorded in the month.
    */
   abstract getHistoryPeriod(period: string): Observable<HistoryPeriod | null>;
@@ -120,7 +131,7 @@ export abstract class CocApiService {
   ): Observable<TablePage<MemberStatsRow, MemberStatsSummary>>;
 
   /**
-   * War statistics of a member of the clans of the Crusade over the last wars of their own clan;
+   * War statistics of a member of the clans of the alliance over the last wars of their own clan;
    * `null` when the player is in none of the clans.
    */
   abstract getPlayerStats(tag: string): Observable<PlayerStats | null>;
@@ -131,14 +142,14 @@ export abstract class CocApiService {
     query: TableQuery,
   ): Observable<TablePage<WarPerformance>>;
 
-  /** Ranking of the players of the clans of the Crusade in a period (`YYYY-MM` or `all`). */
+  /** Ranking of the players of the clans of the alliance in a period (`YYYY-MM` or `all`). */
   abstract getRankingTable(
     period: string,
     options: RankingOptions,
     query: TableQuery,
   ): Observable<TablePage<RankingRow>>;
 
-  /** Wars of the clans of the Crusade in a period (`YYYY-MM` or `all`). */
+  /** Wars of the clans of the alliance in a period (`YYYY-MM` or `all`). */
   abstract getPeriodWarsTable(
     period: string,
     query: TableQuery,

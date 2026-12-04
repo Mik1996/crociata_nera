@@ -68,7 +68,7 @@
                     @let badge =
                       c.badgeUrl && !failedBadges().has(c.badgeUrl)
                         ? c.badgeUrl
-                        : c.isOwn && clan()?.order === 'black'
+                        : c.isOwn && clan()?.look === 'black'
                           ? crestUrl
                           : null;
                     @if (badge && !failedBadges().has(badge)) {

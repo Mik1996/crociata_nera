@@ -1,4 +1,4 @@
-// Act V, the code: candlelight, the Crusader under oath and the unrolling scroll of the rules.
+// Act V, the code: candlelight, the mascot under oath and the unrolling scroll of the rules.
 //
 // The scroll (`.code__scroll`, an act of its own) is unrolled by `--reveal` (px), written by the
 // component from its position (`scrollReveal`).
@@ -42,17 +42,17 @@ $ink: var(--cn-welcome-text);
   pointer-events: none;
 }
 
-// --- The Crusader under oath --------------------------------------------------------------------
+// --- The mascot under oath --------------------------------------------------------------------
 
 .code__oath {
   display: flex;
   justify-content: center;
 }
 
-.code__crusader {
-  --crusader-in: clamp(0, (var(--enter) - 0.15) * 2.4, 1);
-  --crusader-glow: var(--cn-fire-candle);
-  --crusader-fog: var(--cn-code-night);
+.code__mascot {
+  --mascot-in: clamp(0, (var(--enter) - 0.15) * 2.4, 1);
+  --mascot-glow: var(--cn-fire-candle);
+  --mascot-fog: var(--cn-code-night);
   height: calc(var(--scrolly-vh, 100svh) * 0.5);
 }
 
@@ -143,7 +143,7 @@ $ink: var(--cn-welcome-text);
   }
 }
 
-// --- Wide: the Crusader keeps the oath next to the scroll --------------------------------------
+// --- Wide: the mascot keeps the oath next to the scroll --------------------------------------
 
 @container code (min-width: 56.25rem) {
   .code {
@@ -158,7 +158,7 @@ $ink: var(--cn-welcome-text);
     top: calc(var(--scrolly-vh, 100svh) * 0.1);
   }
 
-  .code__crusader {
+  .code__mascot {
     height: calc(var(--scrolly-vh, 100svh) * 0.8);
     max-height: 60cqi;
   }

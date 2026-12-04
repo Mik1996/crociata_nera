@@ -1,0 +1,49 @@
+// Call-to-action buttons of the clans of the alliance, each in its clan's colours (the `--cn-look-*`
+// tokens of `[crnClanLook]` on the button or around it): black iron with a gold edge, red lacquer
+// with a gold edge, polished gold, or the clan's own colours. Components set the size and layout;
+// `--pulse` adds a slow halo to draw the eye.
+
+@use 'color-palette' as palette;
+
+.cn-clan-cta {
+  --cta-depth: var(--cn-look-depth);
+  --cta-ink-shadow: var(--cn-look-ink-shadow);
+  --cta-pulse: var(--cn-look-pulse);
+  --cta-shadow:
+    inset 0 2px 0 #{palette.alpha(var(--cn-light), 30%)},
+    inset 0 -0.25rem 0 #{palette.alpha(var(--cn-shadow), 30%)}, 0 0.25rem 0 var(--cta-depth);
+  border: 3px solid var(--cn-look-fill-edge);
+  background: var(--cn-look-fill);
+  box-shadow: var(--cta-shadow);
+  color: var(--cn-look-on-fill);
+  text-decoration: none;
+  text-shadow: 0 2px 0 var(--cta-ink-shadow);
+
+  crn-icon {
+    filter: drop-shadow(0 2px 0 var(--cta-ink-shadow));
+  }
+}
+
+.cn-clan-cta--pulse {
+  animation: clan-cta-pulse 2.4s ease-out infinite;
+}
+
+@keyframes clan-cta-pulse {
+  0% {
+    box-shadow:
+      var(--cta-shadow),
+      0 0 0 0 palette.alpha(var(--cta-pulse), 55%);
+  }
+  70%,
+  100% {
+    box-shadow:
+      var(--cta-shadow),
+      0 0 0 1rem palette.alpha(var(--cta-pulse), 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cn-clan-cta--pulse {
+    animation: none;
+  }
+}

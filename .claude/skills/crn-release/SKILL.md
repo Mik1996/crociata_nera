@@ -47,7 +47,7 @@ Report the PR URL and check results to the user. **Stop there** unless the user 
 
 ## 3. After the merge
 
-- Watch the `Deploy to crociatanera.it` job (`gh run watch` / `gh run list --branch master`); it runs
+- Watch the `Deploy to the VPS` job (`gh run watch` / `gh run list --branch master`); it runs
   `deploy/deploy.sh <sha>` over SSH and a health check.
 - Verify: `curl -s https://crociatanera.it/api/v1/health` (scheduler jobs, last error), open the site.
   Open tabs get the "Update" prompt (`core/pwa/app-updates.ts`).

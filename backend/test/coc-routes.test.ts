@@ -106,7 +106,7 @@ describe('Clash of Clans data through the backend', () => {
     expect(missing.body.messages[0]?.key).toBe('ERROR.PLAYER_NOT_FOUND');
   });
 
-  it('GET /auth/me/memberships: the accounts of the user in a clan of the Crusade, for any signed-in user', async () => {
+  it('GET /auth/me/memberships: the accounts of the user in a clan of the alliance, for any signed-in user', async () => {
     const auth = await memberToken('reader');
     await UserModel.updateOne({ username: 'reader' }, { $push: { playerTags: { $each: ['#RRR111', '#GONE11'] } } });
     mockCocApi({

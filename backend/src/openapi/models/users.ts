@@ -29,12 +29,12 @@ const userShape = {
   clanAccess: z
     .boolean()
     .describe(
-      'Full access to the site: administrator, or a verified account currently in a clan of the Crusade. Without it only the public pages are open.',
+      'Full access to the site: administrator, or a verified account currently in a clan of the alliance. Without it only the public pages are open.',
     ),
   leaderAccess: z
     .boolean()
     .describe(
-      'Access to the leaders\' pages (CWL line-up): administrator, or a verified account that is leader or co-leader of a clan of the Crusade.',
+      'Access to the leaders\' pages (CWL line-up): administrator, or a verified account that is leader or co-leader of a clan of the alliance.',
     ),
   createdAt: dateTime('Sign-up date.'),
 };

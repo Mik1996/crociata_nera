@@ -1,0 +1,182 @@
+<h2 mat-dialog-title>{{ title() }}</h2>
+
+<mat-dialog-content>
+  <form id="clan-form" class="settings" (submit)="$event.preventDefault(); save()">
+    @if (adding && !clan()) {
+      <p class="intro">{{ 'clansAdmin.dialog.addIntro' | translate }}</p>
+      <div class="lookup">
+        <mat-form-field appearance="outline" class="lookup__field" subscriptSizing="dynamic">
+          <mat-label>{{ 'clansAdmin.dialog.tag' | translate }}</mat-label>
+          <input
+            matInput
+            name="tag"
+            placeholder="#2ABC123"
+            autocomplete="off"
+            cdkFocusInitial
+            [ngModel]="tag()"
+            (ngModelChange)="tagChanged($event)"
+            (keydown.enter)="$event.preventDefault(); lookUp()"
+          />
+        </mat-form-field>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="!tagValid() || looking()"
+          (click)="lookUp()"
+        >
+          <crn-icon matButtonIcon name="search" />
+          {{ 'clansAdmin.dialog.lookUp' | translate }}
+        </button>
+      </div>
+
+      @if (found(); as c) {
+        <div class="found" role="status">
+          @if (c.badgeUrl) {
+            <img class="found__badge" [src]="c.badgeUrl" alt="" />
+          }
+          <div>
+            <p class="found__name">{{ c.name }} <span class="cn-muted cn-num">{{ c.tag }}</span></p>
+            <p class="cn-muted">
+              {{ 'clansAdmin.dialog.foundFacts' | translate: { level: c.clanLevel, members: c.members } }}
+            </p>
+            @if (c.registered) {
+              <p class="found__taken">{{ 'clansAdmin.dialog.registered.' + c.registered | translate }}</p>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @if (!adding || found() || clan()) {
+      <mat-form-field appearance="outline" class="field">
+        <mat-label>{{ 'clansAdmin.dialog.slug' | translate }}</mat-label>
+        <input
+          matInput
+          name="slug"
+          autocomplete="off"
+          maxlength="24"
+          [ngModel]="slug()"
+          (ngModelChange)="slug.set($event)"
+        />
+        <mat-hint>{{ 'clansAdmin.dialog.slugHint' | translate: { slug: slug() || '…' } }}</mat-hint>
+        @if (slug() && !slugValid()) {
+          <mat-error>{{ 'clansAdmin.dialog.slugInvalid' | translate }}</mat-error>
+        }
+      </mat-form-field>
+
+      <crn-select
+        class="field"
+        icon="flag"
+        [label]="'clansAdmin.dialog.look' | translate"
+        [options]="lookOptions()"
+        [value]="look()"
+        (valueChange)="$event && look.set($event)"
+      />
+
+      @if (look() === 'custom') {
+        <div class="colors">
+          <label class="color">
+            <input
+              type="color"
+              name="base"
+              [ngModel]="base()"
+              (ngModelChange)="base.set($event)"
+            />
+            <span>{{ 'clansAdmin.dialog.base' | translate }}</span>
+          </label>
+          <label class="color">
+            <input
+              type="color"
+              name="accent"
+              [ngModel]="accent()"
+              (ngModelChange)="accent.set($event)"
+            />
+            <span>{{ 'clansAdmin.dialog.accent' | translate }}</span>
+          </label>
+        </div>
+      }
+
+      <mat-checkbox
+        name="cwlOverflow"
+        [ngModel]="cwlOverflow()"
+        (ngModelChange)="cwlOverflow.set($event)"
+        >{{ 'clansAdmin.roles.cwlOverflow' | translate }}</mat-checkbox
+      >
+      <p class="cn-muted hint">{{ 'clansAdmin.roles.cwlOverflowHint' | translate }}</p>
+    }
+  </form>
+
+  <crn-form-errors [messages]="errors()" />
+
+  @if (clan(); as c) {
+    <section class="pictures" aria-labelledby="pictures-title">
+      <h3 id="pictures-title">{{ 'clansAdmin.pictures.title' | translate }}</h3>
+      <p class="cn-muted hint">{{ 'clansAdmin.pictures.intro' | translate }}</p>
+      <ul class="slots">
+        @for (slot of slots; track slot) {
+          @let url = pictureUrl(slot);
+          <li class="slot" [class.slot--crest]="rules[slot].kind === 'crest'">
+            <span class="slot__name">{{ 'clansAdmin.pictures.slot.' + slot | translate }}</span>
+            <label class="slot__picture" [class.slot__picture--empty]="!url">
+              <input
+                #file
+                type="file"
+                class="cn-visually-hidden"
+                [accept]="pictureTypes"
+                [disabled]="pictureBusy() !== null"
+                (change)="pick(slot, file)"
+              />
+              @if (url) {
+                <img [src]="url" [alt]="'clansAdmin.pictures.slot.' + slot | translate" />
+              } @else {
+                <crn-icon name="add_photo_alternate" />
+              }
+              @if (pictureBusy() === slot) {
+                <span class="slot__busy" role="status">
+                  <mat-spinner diameter="28" />
+                </span>
+              }
+            </label>
+            <span class="cn-muted slot__rule">{{
+              'clansAdmin.pictures.rule.' + rules[slot].kind | translate
+            }}</span>
+            @if (url) {
+              <button
+                mat-button
+                type="button"
+                class="slot__remove"
+                [disabled]="pictureBusy() !== null"
+                (click)="removePicture(slot)"
+              >
+                <crn-icon matButtonIcon name="delete" />
+                {{ 'clansAdmin.pictures.remove' | translate }}
+              </button>
+            }
+            @if (pictureErrors()[slot]; as m) {
+              <crn-form-errors [messages]="[m]" />
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (adding && clan()) {
+    <button mat-flat-button type="button" crnButton="primary" (click)="close()">
+      {{ 'clansAdmin.dialog.done' | translate }}
+    </button>
+  } @else {
+    <button mat-button type="button" (click)="close()">{{ 'common.cancel' | translate }}</button>
+    <button
+      mat-flat-button
+      type="submit"
+      form="clan-form"
+      crnButton="primary"
+      [disabled]="!canSave() || busy()"
+    >
+      {{ (adding ? 'clansAdmin.dialog.add' : 'clansAdmin.dialog.save') | translate }}
+    </button>
+  }
+</mat-dialog-actions>

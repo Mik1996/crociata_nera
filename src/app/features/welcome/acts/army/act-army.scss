@@ -1,5 +1,5 @@
-// Act I, the army: crusaders at dusk behind, banners with the numbers in front.
-// Portrait first (Crusader at the bottom right, behind the banners); wide stages put him on the
+// Act I, the army: warriors at dusk behind, banners with the numbers in front.
+// Portrait first (mascot at the bottom right, behind the banners); wide stages put him on the
 // right of the numbers.
 
 @use 'color-palette' as palette;
@@ -34,9 +34,9 @@ $night: var(--cn-night-dark);
   transform-origin: 50% 40%;
 }
 
-.army__crusader {
-  --crusader-in: clamp(0, var(--p) / 0.3, 1);
-  --crusader-fog: #{$night};
+.army__mascot {
+  --mascot-in: clamp(0, var(--p) / 0.3, 1);
+  --mascot-fog: #{$night};
   position: absolute;
   z-index: 0;
   right: -16cqw;
@@ -166,7 +166,7 @@ $night: var(--cn-night-dark);
 }
 
 @container stage (min-aspect-ratio: 5 / 4) {
-  .army__crusader {
+  .army__mascot {
     right: 4cqw;
     height: 90cqh;
     opacity: 1;

@@ -134,7 +134,7 @@ export const ADMIN_OPERATIONS: ApiOperation[] = [
     tag: 'Admin',
     summary: 'Synchronise the members of the clans',
     description:
-      'Reads the clans of the Crusade from the Clash of Clans API and saves their members: creates the missing players, refreshes the others (with their clan), marks those who left all the clans. The scheduler does the same at every run; commendations are not touched.',
+      'Reads the clans of the alliance from the Clash of Clans API and saves their members: creates the missing players, refreshes the others (with their clan), marks those who left all the clans. The scheduler does the same at every run; commendations are not touched.',
     access: 'admin',
     rateLimit: ApiName.ADMIN,
     responses: { 200: { description: 'Members saved.', result: MembersSyncResult } },

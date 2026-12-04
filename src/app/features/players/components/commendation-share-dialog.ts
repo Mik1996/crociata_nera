@@ -12,17 +12,15 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL } from '../../../core/api/clan-badge';
-import { APP_CONFIG } from '../../../core/config/app-config';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { CommendationTier, CommendationType } from '../../../core/models';
+import { SiteIdentity } from '../../../core/site/site-identity';
 import { emblemOf, nameKeyOf, styleOf, thresholdOf } from '../../../core/utils/commendations';
 import { Icon } from '../../../shared/components/icon/icon';
 import { MedalSnapshots } from '../../../shared/medal-3d/medal-snapshots.service';
 import {
   hashtagOf,
   SHARE_CARD_SIZES,
-  SHARE_SITE,
   shareCardFileName,
   ShareCardFormat,
 } from '../../../shared/share-card/share-card';
@@ -55,7 +53,7 @@ const MESSAGE_MS = 4000;
 export class CommendationShareDialog {
   protected readonly data = inject<CommendationShareData>(MAT_DIALOG_DATA);
   private readonly language = inject(LanguageService);
-  private readonly config = inject(APP_CONFIG);
+  private readonly site = inject(SiteIdentity);
   private readonly snapshots = inject(MedalSnapshots);
   private readonly renderer = inject(ShareCardRenderer);
   private readonly snackBar = inject(MatSnackBar);
@@ -79,11 +77,11 @@ export class CommendationShareDialog {
     [
       this.language.t('commendations.share.caption', {
         medal: this.medalName(),
-        clan: this.config.clanName,
+        clan: this.site.name(),
       }),
       this.data.detail,
-      `https://${SHARE_SITE}`,
-      `${hashtagOf(this.config.clanName)} #ClashOfClans`,
+      `https://${this.site.domain()}`,
+      `${hashtagOf(this.site.name())} #ClashOfClans`,
     ].join('\n'),
   );
 
@@ -92,7 +90,7 @@ export class CommendationShareDialog {
     params: () => ({ format: this.format(), language: this.language.current() }),
     loader: async ({ params }) => {
       const blob = await this.draw(params.format);
-      const file = new File([blob], shareCardFileName(this.config.clanName, emblemOf(this.data), params.format), {
+      const file = new File([blob], shareCardFileName(this.site.name(), emblemOf(this.data), params.format), {
         type: 'image/png',
       });
       // The previous picture is released a moment later, once the preview has let it go.
@@ -192,8 +190,9 @@ export class CommendationShareDialog {
       description: t(`commendations.${this.data.type}.description`, {
         n: thresholdOf(this.data)?.toLocaleString(this.language.current()),
       }),
-      clan: this.config.clanName,
-      crest: CLAN_CREST_URL,
+      clan: this.site.name(),
+      crest: this.site.logoUrl(),
+      site: this.site.domain(),
       fanContent: t('pdf.fanContent'),
     });
   }

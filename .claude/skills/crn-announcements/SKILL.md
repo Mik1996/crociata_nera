@@ -1,6 +1,6 @@
 ---
 name: crn-announcements
-description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the Announcements tab of /admin/publishing.
+description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the announcements page /admin/announcements.
 ---
 
 # Announcements (Telegram)
@@ -19,7 +19,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   A 403 from Telegram marks the chat `canPost: false`. Publishing needs the single chat with purpose
   `announcements` (409 `TELEGRAM_NO_ANNOUNCEMENTS_CHAT`).
 - Drafts are prepared by `syncAnnouncementDrafts` (`announcement-drafts.service.ts`) at the end of every
-  scheduler run (`crn-game-data-sync`), per clan of the Crusade; the `lineup` draft is created by
+  scheduler run (`crn-game-data-sync`), per clan of the alliance; the `lineup` draft is created by
   `createLineupDraft` when a CWL selection closes (and dropped by `dropLineupDrafts` on reopen).
 - Only periods closed after a clan was first seen get drafts (`AnnouncementBaselines`); kinds added later
   start from `kindsSince`; a kind switched off (`AnnouncementSettings`, `announcement-settings.service.ts`,
@@ -36,7 +36,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   `handleRsvpUpdate`): one answer per Telegram user in `rsvps`, counts refreshed with `editMessageReplyMarkup`
   (`refreshRsvpButtons`: one edit at a time per post, taps meanwhile make one more edit; after a 429 a single edit
   waits for `retry_after`). `PUT …/{id}/rsvp` switches the buttons, a published post at once.
-  Picture: `warCallPage` (the Crusader of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
+  Picture: `warCallPage` (the mascot of the clan from `images/crusader/*-stand-1024.webp` and a banner in its
   colour, `WAR_CALL_BANNERS`); a new file of `public/` drawn by the backend must be copied by `deploy/backend.Dockerfile`.
 - Scheduled publication (`announcement-schedule.service.ts`): any draft may have `schedule { at, language, by }`
   (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the
@@ -53,7 +53,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 | Tables of drafts and history (server tables, light rows) | `announcement.tables.ts` (`GET /admin/announcements`, `GET /admin/announcements/history`); a whole one: `GET /admin/announcements/{id}` |
 | Caption (switch on `data.kind`), hashtags | `announcement-caption.ts` |
 | Words in it/en/es (captions, picture labels, hashtags) | `announcement-texts.ts` |
-| Link to the site page (`/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages always with `?clan=black|red|gold`, `clanPageParam`) | `announcement-link.ts` |
+| Link to the site page (`/statistics?period=`, `/cwl?season=`, `/players/{tag}`…; clan pages always with `?clan=<slug>`, `clanPageParam`) | `announcement-link.ts` |
 | Picture (SVG → PNG/JPEG) | `image/announcement-image.ts`, theme `image/announcement-theme.ts` (equal to `--cn-pdf-*`, checked by `test/announcement-theme.test.ts`), text as paths `image/svg-text.ts`, promotions `image/promotion-look.ts` |
 | OpenAPI models | `backend/src/openapi/models/telegram.ts` |
 | Frontend types / service | `src/app/core/backend/backend-api.types.ts`, `core/backend/announcements-admin.service.ts` |

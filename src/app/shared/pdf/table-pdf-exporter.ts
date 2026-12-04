@@ -8,7 +8,7 @@ import { buildTablePdf, pdfImageUrls } from './table-pdf-document';
 const PICTURE_PIXELS = 128;
 
 /**
- * Downloads a {@link TablePdf} as a PDF file in the Crusade's iron look, or makes the file to share. The PDF library (pdfmake) and
+ * Downloads a {@link TablePdf} as a PDF file in the alliance's iron look, or makes the file to share. The PDF library (pdfmake) and
  * the fonts load only at the first export ({@link PdfToolkit}), so pages pay nothing until a user
  * asks for a file. Built in the browser from the data the page already shows: no backend round trip.
  */

@@ -10,7 +10,6 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatTableModule } from '@angular/material/table';
 import { TranslatePipe } from '@ngx-translate/core';
-import { CLAN_CREST_URL } from '../../core/api/clan-badge';
 import { CocApiService } from '../../core/api/coc-api';
 import { AuthService } from '../../core/backend/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
@@ -32,10 +31,11 @@ import { Table } from '../../shared/components/table/table';
 import { Tag } from '../../shared/components/tag/tag';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
 import { TownHallIcon } from '../../shared/game/town-hall-icon';
+import { SiteIdentity } from '../../core/site/site-identity';
 
 /**
  * Clan War League: group standings, the clan's 7 rounds and the players' statistics of a
- * season, for a clan of the Crusade (`?clan=red|gold`; Crociata Nera without it). Seasons are
+ * season, for a clan of the alliance (`?clan=<slug>`; the main clan without it). Seasons are
  * saved by the backend, so past ones stay available.
  */
 
@@ -65,14 +65,14 @@ import { TownHallIcon } from '../../shared/game/town-hall-icon';
 export class CwlPage {
   private readonly api = inject(CocApiService);
   private readonly language = inject(LanguageService);
-  /** Clan of the Crusade asked by the address (`?clan=black|red|gold`; without it, the user's own). */
+  /** Clan of the alliance asked by the address (`?clan=<slug>`; without it, the user's own). */
   readonly clanParam = input<string | undefined>(undefined, { alias: 'clan' });
   /** `undefined` while the user's own clan is worked out: nothing is read before. */
   protected readonly clan = injectShownClan(this.clanParam);
   /** Tag of the signed-in user's player: their row is highlighted. */
   protected readonly isMine = inject(AuthService).isMyPlayer;
-  /** Crociata Nera's badge when the season record has none or it fails to load. */
-  protected readonly crestUrl = CLAN_CREST_URL;
+  /** The main clan's badge when the season record has none or it fails to load. */
+  protected readonly crestUrl = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the others are left out. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());

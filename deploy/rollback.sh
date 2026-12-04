@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts back the images of an earlier deploy, without rebuilding (see README "Rollback").
-# Usage, on the VPS:  ~/crociata_nera/deploy/rollback.sh [previous|<commit>|<build tag>|list]
+# Usage, on the VPS:  <repository>/deploy/rollback.sh [previous|<commit>|<build tag>|list]
 #   previous (default)  the images that ran before the current ones; run it again to swap back;
 #   <commit>            (at least 7 hex characters) the newest kept build of that commit;
 #   <build tag>         one of the last builds (20261118093000-0123456789ab);

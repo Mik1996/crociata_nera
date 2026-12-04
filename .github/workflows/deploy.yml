@@ -1,7 +1,10 @@
 # Tests every push and pull request (frontend, backend and end-to-end in parallel); a push to master
-# that passes all three is published on the VPS (https://crociatanera.it) by running deploy/deploy.sh
-# over SSH with the tested commit.
+# that passes all three is published on the VPS by running deploy/deploy.sh over SSH with the tested
+# commit, then its address is checked.
 #
+# Repository variable (Settings → Secrets and variables → Actions → Variables):
+#   SITE_URL         address of the site, e.g. https://example.com (required in a fork; this repository
+#                    falls back to https://crociatanera.it)
 # Repository secrets (Settings → Secrets and variables → Actions):
 #   VPS_HOST         public IP of the VPS
 #   VPS_SSH_KEY      private key dedicated to GitHub Actions (on the server it may only run deploy.sh)
@@ -154,12 +157,22 @@ jobs:
           if-no-files-found: ignore
 
   deploy:
-    name: Deploy to crociatanera.it
+    name: Deploy to the VPS
     needs: [frontend, backend, e2e]
     if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # The repository's own site without the variable; a fork must set it (checked below).
+      SITE_URL: ${{ vars.SITE_URL || (github.repository == 'Mik1996/crociata_nera' && 'https://crociatanera.it') || '' }}
     steps:
+      - name: Address of the site
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::Set the repository variable SITE_URL (e.g. https://example.com): Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+
       - name: Run deploy.sh on the VPS
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -178,6 +191,6 @@ jobs:
 
       - name: Health check
         run: |
-          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors https://crociatanera.it/api/v1/health
+          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$SITE_URL/api/v1/health"
           echo
-          curl -fsS -o /dev/null https://crociatanera.it/ && echo "Site OK"
+          curl -fsS -o /dev/null "$SITE_URL/" && echo "Site OK"

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CLAN_QUERY_DOC, clanQuerySchema } from '@/lib/coc/crusade-clans';
+import { CLAN_QUERY_DOC, clanQuerySchema } from '@/lib/coc/alliance-clans';
 import { ApiName } from '@/lib/http/api-name';
 import { MessageKey } from '@/lib/http/message-key';
 
@@ -10,9 +10,9 @@ export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
  * `test/openapi.test.ts`):
  * - `public`: anybody;
  * - `user`: a signed-in user (`auth: true`);
- * - `clan`: administrators and members of the clans of the Crusade (`clanAccess: true`);
- * - `leader`: administrators, leaders and co-leaders of the clans of the Crusade (`leaderAccess: true`);
- * - `chief`: administrators and the leader of the main clan, Crociata Nera (`chiefAccess: true`);
+ * - `clan`: administrators and members of the clans of the alliance (`clanAccess: true`);
+ * - `leader`: administrators, leaders and co-leaders of the clans of the alliance (`leaderAccess: true`);
+ * - `chief`: administrators and the leader of the main clan (`chiefAccess: true`);
  * - `admin`: administrators (`roles: [ADMIN]`);
  * - `cron`: the external scheduler, with `CRON_SECRET` as Bearer token (checked by the route);
  * - `telegram`: Telegram's servers, with `TELEGRAM_WEBHOOK_SECRET` in a header (checked by the route);
@@ -34,6 +34,8 @@ export type ApiTag =
   | 'Players'
   | 'Clan'
   | 'Bases'
+  | 'Clans'
+  | 'Site'
   | 'System';
 
 /**

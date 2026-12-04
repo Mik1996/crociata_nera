@@ -1,12 +1,12 @@
 {
   "seo": {
     "home": {
-      "title": "Crociata Nera · Clan italiano di Clash of Clans",
-      "description": "Crociata Nera è un clan italiano di Clash of Clans: guerre, Guerra della Lega tra clan (CWL) e Assalti alla Capitale ogni settimana. Scopri le regole e unisciti a noi."
+      "title": "{{site}} · Clan di Clash of Clans",
+      "description": "{{site}} è un'alleanza di clan di Clash of Clans: guerre, Guerra della Lega tra clan (CWL) e Assalti alla Capitale ogni settimana. Scopri le regole e unisciti a noi."
     },
     "join": {
-      "title": "Unisciti a Crociata Nera · Clan italiano di Clash of Clans",
-      "description": "Cerchiamo giocatori leali per guerre, CWL e Assalti alla Capitale. Requisiti, regole e come entrare nel clan Crociata Nera (#2J8JVVCLC)."
+      "title": "Unisciti a {{site}} · Clan di Clash of Clans",
+      "description": "Cerchiamo giocatori leali per guerre, CWL e Assalti alla Capitale. Requisiti, regole e come entrare in {{clansOr}}."
     }
   },
   "formats": {
@@ -35,15 +35,12 @@
       "bannerSignedIn": "Sei offline: stai vedendo i dati salvati all’ultima visita. Il tuo accesso verrà verificato quando torna la connessione."
     }
   },
+  "site": {
+    "allianceOf": "dell'alleanza"
+  },
   "language": {
     "change": "Cambia lingua (attuale: {{name}})",
     "menu": "Lingue disponibili"
-  },
-  "theme": {
-    "change": "Cambia tema (attuale: {{name}})",
-    "menu": "Temi disponibili",
-    "iron": "Ferro",
-    "steel": "Acciaio"
   },
   "kicker": {
     "dashboard": "Il quartier generale",
@@ -52,7 +49,7 @@
     "raids": "La Capitale del clan",
     "history": "Gli annali",
     "statistics": "L'albo d'onore",
-    "players": "I cavalieri della Crociata",
+    "players": "I guerrieri dell'alleanza",
     "bases": "L'arsenale",
     "join": "La chiamata",
     "profile": "Il tuo giuramento",
@@ -65,7 +62,7 @@
       "battle": "Battaglia",
       "clan": "Il Clan",
       "arsenal": "Arsenale",
-      "crusade": "La Crociata"
+      "alliance": "L'alleanza"
     },
     "dashboard": "Dashboard",
     "currentWar": "Guerra corrente",
@@ -86,10 +83,15 @@
     "resetPassword": "Reimposta password",
     "verifyEmail": "Conferma email",
     "profile": "Il mio profilo",
-    "admin": "Amministrazione",
+    "clans": "Clan",
     "settings": "Impostazioni",
     "bases": "Arsenale basi",
-    "publishing": "Pubblicazioni"
+    "site": "Sito",
+    "adminOverview": "Da fare",
+    "users": "Utenti",
+    "baseProposals": "Basi proposte",
+    "announcements": "Annunci",
+    "telegram": "Telegram"
   },
   "common": {
     "nameOrTag": "Nome o tag",
@@ -119,7 +121,8 @@
     "opensInNewTab": "si apre in una nuova scheda",
     "close": "Chiudi",
     "cancel": "Annulla",
-    "clanOfTheCrusade": "Clan della Crociata"
+    "clanOfTheAlliance": "Clan {{allianceOf}}",
+    "unsavedConfirm": "Ci sono modifiche non salvate. Uscire comunque?"
   },
   "sort": {
     "position": "Ordina per posizione",
@@ -290,7 +293,7 @@
     "summaryOnlyTitle": "Dettaglio dei partecipanti non disponibile"
   },
   "players": {
-    "subtitle": "Membri di Crociata Nera, Rossa e d'Oro e statistiche sulle ultime {{n}} guerre concluse del loro clan",
+    "subtitle": "Membri di {{clans}} e statistiche sulle ultime {{n}} guerre concluse del loro clan",
     "empty": "Nessun membro trovato nel clan.",
     "noticeTitle": "Statistiche individuali non ancora disponibili.",
     "noticeText": "Le statistiche dei singoli giocatori si accumulano guerra dopo guerra: saranno disponibili al termine della prossima guerra.",
@@ -363,7 +366,7 @@
     "achievementStars": "{{n}} stelle su 3"
   },
   "statistics": {
-    "subtitle": "Classifica dei membri di Crociata Nera, Rossa e d'Oro per media di stelle per guerra (massimo 6: due attacchi da 3 stelle)",
+    "subtitle": "Classifica dei membri di {{clans}} per media di stelle per guerra (massimo 6: due attacchi da 3 stelle)",
     "period": "Periodo",
     "allMonths": "Tutti i mesi",
     "warsOne": "{{n}} guerra",
@@ -391,7 +394,7 @@
     "defenseTooltip": "Media delle stelle concesse all'avversario in difesa, per guerra (più basso è meglio)",
     "legend": "<strong>Media ★ / guerra</strong> = stelle totali ÷ guerre disputate: gli attacchi non usati valgono 0. A parità decidono distruzione media, partecipazione e numero di guerre. <strong>Difesa ★</strong> = stelle concesse in media all'avversario (più basso è meglio).",
     "periodWars": "Guerre del periodo ({{n}})",
-    "clanTooltip": "Il clan della Crociata dell'ultima guerra disputata nel periodo"
+    "clanTooltip": "Il clan {{allianceOf}} dell'ultima guerra disputata nel periodo"
   },
   "auth": {
     "fields": {
@@ -420,7 +423,7 @@
     },
     "signUp": {
       "title": "Registrati",
-      "subtitle": "Crea il tuo account per Crociata Nera",
+      "subtitle": "Crea il tuo account per {{site}}",
       "submit": "Crea account",
       "submitting": "Creazione in corso…",
       "haveAccount": "Hai già un account?",
@@ -434,8 +437,7 @@
       "signOut": "Esci",
       "profile": "Il mio profilo",
       "admin": "Amministrazione",
-      "publishing": "Pubblicazioni",
-      "pendingPublications": "{{n}} pubblicazioni da revisionare"
+      "pendingPublications": "{{n}} cose da decidere"
     },
     "errors": {
       "backendUnreachable": "Impossibile contattare il server. Riprova tra poco.",
@@ -479,6 +481,14 @@
     "PLAYER_LINKED": "Account di gioco verificato e collegato.",
     "PLAYER_UNLINKED": "Account {{tag}} scollegato.",
     "USER_DELETED": "{{name}} eliminato",
+    "CLAN_ADDED": "Clan {{name}} aggiunto: da ora il sito lo segue.",
+    "CLAN_UPDATED": "Clan aggiornato.",
+    "SITE_UPDATED": "Identità del sito aggiornata.",
+    "CLAN_ARCHIVED": "Clan archiviato: i suoi dati restano, il sito non lo segue più.",
+    "CLAN_RESTORED": "Clan ripristinato: il sito lo segue di nuovo da adesso.",
+    "CLANS_REORDERED": "Ordine dei clan salvato.",
+    "CLAN_IMAGE_SAVED": "Immagine salvata.",
+    "CLAN_IMAGE_REMOVED": "Immagine rimossa.",
     "BASE_CREATED": "Base aggiunta all'arsenale",
     "BASE_UPDATED": "Base aggiornata",
     "BASE_DELETED": "Base eliminata",
@@ -511,9 +521,9 @@
   "ERROR": {
     "UNAUTHORIZED": "Devi accedere per continuare.",
     "FORBIDDEN": "Non hai i permessi per questa operazione.",
-    "CLAN_ACCESS_REQUIRED": "Questa sezione è riservata ai membri di Crociata Nera, Crociata Rossa e Crociata d'Oro: collega un tuo account di gioco dal profilo.",
-    "LEADER_ACCESS_REQUIRED": "Questa sezione è riservata agli amministratori e ai capi e co-capi dei clan della Crociata.",
-    "CHIEF_ACCESS_REQUIRED": "Questa azione è riservata agli amministratori e al capo di Crociata Nera.",
+    "CLAN_ACCESS_REQUIRED": "Questa sezione è riservata ai membri di {{clans}}: collega un tuo account di gioco dal profilo.",
+    "LEADER_ACCESS_REQUIRED": "Questa sezione è riservata agli amministratori e ai capi e co-capi dei clan {{allianceOf}}.",
+    "CHIEF_ACCESS_REQUIRED": "Questa azione è riservata agli amministratori e al capo di {{mainClan}}.",
     "EXCLUSION_REASON_IS_TOO_LONG": "Il motivo può essere lungo al massimo 200 caratteri.",
     "INVALID_TOKEN": "Sessione non valida: accedi di nuovo.",
     "INVALID_CREDENTIALS": "Email, username o password non corretti.",
@@ -573,6 +583,16 @@
     "DESCRIPTION_IS_TOO_LONG": "Descrizione troppo lunga (massimo 300 caratteri).",
     "IMAGE_SHOULD_NOT_BE_EMPTY": "Aggiungi un'immagine della base.",
     "IMAGE_IS_TOO_LARGE": "Immagine troppo grande (massimo {{max}} MB).",
+    "CLAN_NOT_FOUND": "Clan non trovato tra quelli del sito.",
+    "CLAN_NOT_IN_GAME": "Nessun clan con questo tag in Clash of Clans.",
+    "CLAN_ALREADY_REGISTERED": "Questo clan è già tra quelli del sito.",
+    "CLAN_SLUG_TAKEN": "Questo nome breve è già usato da un altro clan.",
+    "CLAN_LIMIT_REACHED": "Il sito segue al massimo {{max}} clan insieme: archiviane uno prima.",
+    "MAIN_CLAN_NOT_ARCHIVABLE": "Il clan principale non si può archiviare.",
+    "CLAN_ORDER_NOT_VALID": "L'ordine deve contenere tutti i clan tranne il principale, una volta sola.",
+    "CLAN_IMAGE_NEEDS_TRANSPARENCY": "L'immagine deve avere lo sfondo trasparente (PNG o WebP).",
+    "CLAN_IMAGE_WRONG_SHAPE": "L'immagine della mascotte deve essere in proporzione 2:3 (per esempio 1024 × 1536).",
+    "CLAN_IMAGE_TOO_SMALL": "Immagine troppo piccola: servono almeno {{min}} pixel.",
     "IMAGE_IS_NOT_VALID": "Immagine non valida: usa un file PNG, JPEG o WebP.",
     "INVALID_FORM_DATA": "Richiesta non valida.",
     "CLAN_CASTLE_TROOPS_NOT_VALID": "Rinforzi del castello non validi.",
@@ -654,7 +674,7 @@
       "kicker": "Reclutamento aperto",
       "kickerClosed": "Reclutamento chiuso",
       "title": "Unisciti a noi",
-      "text": "Cerchiamo guerrieri leali, pronti a combattere fianco a fianco. Qui ogni attacco conta, ogni stella pesa e nessuno combatte da solo: porta il tuo villaggio in Crociata Nera.",
+      "text": "Cerchiamo guerrieri leali, pronti a combattere fianco a fianco. Qui ogni attacco conta, ogni stella pesa e nessuno combatte da solo: porta il tuo villaggio in {{site}}.",
       "openSlots": "posti liberi nelle nostre file",
       "openSlot": "posto libero nelle nostre file",
       "full": "Le nostre file sono al completo: torna a trovarci presto!",
@@ -701,7 +721,7 @@
       "index": "Atti della storia",
       "act": "Atto {{n}}",
       "prologue": "Prologo",
-      "prologueTitle": "La Crociata",
+      "prologueTitle": "{{site}}",
       "scrollHint": "Scorri",
       "enlist": "Arruolati",
       "army": {
@@ -724,20 +744,20 @@
         "title": "Il Codice",
         "tagline": "Chi entra giura. Chi giura, rispetta."
       },
-      "sister": {
+      "allied": {
         "kicker": "Clan gemello",
         "cta": "Apri il clan nel gioco"
       },
       "legion": {
-        "title": "I Crociati",
-        "tagline": "Tre stendardi, un solo giuramento."
+        "title": "Le legioni",
+        "tagline": "Più stendardi, un solo giuramento."
       },
       "call": {
         "title": "La Chiamata"
       }
     },
     "legion": {
-      "unit": "crociati in marcia"
+      "unit": "guerrieri in marcia"
     }
   },
   "profile": {
@@ -761,7 +781,7 @@
       "title": "Account di Clash of Clans",
       "hint": "Collega i tuoi account di gioco, anche più di uno: le loro righe saranno evidenziate nelle tabelle. Per ogni account serve il token API del gioco, che vede solo il proprietario, così nessuno può collegare il giocatore di un altro.",
       "linkedTo": "Collegato a {{name}} ({{role}} in {{clan}})",
-      "notInClan": "Questo tag non risulta tra i membri attuali di Crociata Nera, Crociata Rossa o Crociata d'Oro.",
+      "notInClan": "Questo tag non risulta tra i membri attuali di {{clansOr}}.",
       "linkedTag": "Collegato al tag {{tag}}",
       "verified": "Verificato con il token del gioco",
       "unverified": "Non verificato: inserisci il token qui sotto per confermare che è tuo",
@@ -785,33 +805,30 @@
       "submit": "Cambia password"
     },
     "access": {
-      "title": "Accesso riservato ai clan della Crociata",
-      "text": "Guerre, CWL, Raid, giocatori e statistiche sono visibili solo ai membri di Crociata Nera, Crociata Rossa e Crociata d'Oro. Collega qui sotto il tuo account di gioco (verificato con il token API): l'accesso si sblocca appena risulta in uno dei tre clan.",
-      "notMember": "Non sei ancora dei nostri? Scopri come unirti alla Crociata."
+      "title": "Accesso riservato ai clan {{allianceOf}}",
+      "text": "Guerre, CWL, Raid, giocatori e statistiche sono visibili solo ai membri di {{clans}}. Collega qui sotto il tuo account di gioco (verificato con il token API): l'accesso si sblocca appena risulta in uno dei clan.",
+      "notMember": "Non sei ancora dei nostri? Scopri come unirti a noi."
     }
   },
   "admin": {
-    "title": "Amministrazione",
-    "subtitle": "Utenti registrati: {{n}}",
-    "adminToggle": "Amministratore: {{name}}",
     "columns": {
       "user": "Utente",
-      "player": "Giocatore",
-      "playerTag": "Tag giocatore",
-      "admin": "Admin",
-      "verified": "Email",
       "createdAt": "Registrato",
-      "actions": "Azioni"
+      "actions": "Azioni",
+      "accounts": "Account di gioco",
+      "role": "Ruolo"
     },
     "tagVerified": "Verificato (token del gioco o amministratore)",
     "tagUnverified": "Non verificato",
     "actions": {
-      "link": "Collega",
-      "unlink": "Scollega",
+      "link": "Collega account di gioco",
+      "unlink": "Scollega account di gioco",
       "delete": "Elimina",
-      "linkOf": "Collega account di gioco a {{name}}",
-      "unlinkOf": "Scollega account di gioco da {{name}}",
-      "deleteOf": "Elimina {{name}}"
+      "menuOf": "Azioni per {{name}}",
+      "grant": "Rendi amministratore",
+      "revoke": "Togli il ruolo di amministratore",
+      "revokeOwn": "Non puoi toglierti il ruolo da solo",
+      "deleteOwn": "Non puoi eliminare il tuo account da qui"
     },
     "linkDialog": {
       "title": "Collega account a {{name}}",
@@ -831,7 +848,241 @@
       "label": "Per confermare scrivi {{name}}"
     },
     "users": "Utenti registrati",
-    "userPlaceholder": "Nome o email"
+    "userPlaceholder": "Nome o email",
+    "lead": "Chi si è registrato sul sito ({{n}} in tutto), i suoi account di gioco e chi è amministratore.",
+    "role": {
+      "admin": "Amministratore",
+      "member": "Utente"
+    },
+    "emailUnconfirmed": "Email da confermare",
+    "noAccounts": "Nessun account",
+    "accountsPlaceholder": "Nome o #tag",
+    "roleDialog": {
+      "grant": {
+        "title": "Rendere {{name}} amministratore?",
+        "text": "{{name}} potrà gestire utenti, clan, sito, basi e annunci. Le sue sessioni vengono chiuse: al prossimo accesso avrà il nuovo ruolo.",
+        "confirm": "Rendi amministratore"
+      },
+      "revoke": {
+        "title": "Togliere il ruolo a {{name}}?",
+        "text": "{{name}} non potrà più usare le pagine di amministrazione. Le sue sessioni vengono chiuse.",
+        "confirm": "Togli il ruolo"
+      }
+    }
+  },
+  "clansAdmin": {
+    "title": "Clan",
+    "subtitle": "I clan seguiti dal sito: il principale e quelli dell'alleanza, con colori e immagini",
+    "main": "Principale",
+    "added": "Clan aggiunto: da ora il sito lo segue.",
+    "status": {
+      "active": "Attivo",
+      "archived": "Archiviato"
+    },
+    "look": {
+      "black": "Nero",
+      "red": "Rosso",
+      "gold": "Oro",
+      "custom": "Colori propri"
+    },
+    "roles": {
+      "cwlOverflow": "Lega degli esclusi",
+      "cwlOverflowHint": "Chi resta fuori dalla formazione CWL gioca la Lega in questo clan."
+    },
+    "facts": {
+      "since": "Seguito dal",
+      "archivedAt": "Archiviato il",
+      "crest": "Stemma",
+      "crestYes": "caricato",
+      "crestNo": "quello del gioco",
+      "mascot": "Mascotte",
+      "poses": "{{n}} su 5 pose"
+    },
+    "actions": {
+      "add": "Aggiungi clan",
+      "edit": "Modifica",
+      "editOf": "Modifica {{name}}",
+      "up": "Sposta su",
+      "down": "Sposta giù",
+      "archive": "Archivia",
+      "restore": "Ripristina",
+      "menuOf": "Altre azioni per {{name}}"
+    },
+    "archiveDialog": {
+      "title": "Archiviare {{name}}?",
+      "text": "Il sito smette di seguire {{name}}: non legge più guerre, Lega, Raid e membri, non prepara annunci e i suoi membri perdono l'accesso (se non sono in un altro clan). Storico e statistiche restano. Puoi ripristinarlo quando vuoi: riparte da quel momento."
+    },
+    "dialog": {
+      "addTitle": "Aggiungi un clan",
+      "editTitle": "Modifica {{name}}",
+      "addIntro": "Scrivi il tag del clan e cercalo nel gioco. Il sito lo seguirà da adesso: quello che si è chiuso prima non viene premiato né annunciato.",
+      "tag": "Tag del clan",
+      "lookUp": "Cerca",
+      "foundFacts": "Livello {{level}} · {{members}} membri",
+      "registered": {
+        "active": "Questo clan è già seguito dal sito.",
+        "archived": "Questo clan è archiviato: ripristinalo dalla lista."
+      },
+      "slug": "Indirizzo delle pagine",
+      "slugHint": "Le pagine del clan: …?clan={{slug}}. Cambiarlo rompe i link già condivisi.",
+      "slugInvalid": "Da 2 a 24 lettere minuscole, cifre e trattini.",
+      "look": "Colori",
+      "base": "Colore del clan",
+      "accent": "Colore dei dettagli",
+      "add": "Aggiungi",
+      "save": "Salva",
+      "done": "Fatto"
+    },
+    "pictures": {
+      "title": "Immagini",
+      "intro": "Ogni immagine viene caricata appena la scegli. Senza stemma il sito mostra lo stemma del gioco; senza una posa usa la mascotte in piedi; senza mascotte in piedi non ne mostra.",
+      "slot": {
+        "crest": "Stemma",
+        "stand": "In piedi",
+        "guard": "In guardia",
+        "heart": "Mano sul cuore",
+        "fist": "Pugno alzato",
+        "oath": "Giuramento"
+      },
+      "rule": {
+        "crest": "PNG o WebP trasparente, lato lungo almeno 256 px",
+        "mascot": "PNG o WebP trasparente, 2:3, almeno 640 × 960 px"
+      },
+      "remove": "Rimuovi"
+    }
+  },
+  "siteAdmin": {
+    "title": "Sito",
+    "subtitle": "Il nome, le immagini e i testi del sito: intestazione, scheda del browser, email, documenti, app installata e pagina di benvenuto",
+    "names": {
+      "title": "Nome",
+      "intro": "Compare nell'intestazione, nel titolo delle pagine, nelle email, nei PDF, nelle card da condividere e nell'app installata.",
+      "name": "Nome del sito",
+      "shortName": "Nome breve",
+      "shortNameHint": "Sotto l'icona dell'app",
+      "domain": "Indirizzo stampato su documenti e annunci: {{domain}}",
+      "save": "Salva"
+    },
+    "pictures": {
+      "title": "Immagini",
+      "intro": "Ogni immagine viene caricata appena la scegli. Senza immagini il sito usa quelle predefinite.",
+      "slot": {
+        "logo": "Logo",
+        "group": "Mascotte insieme"
+      },
+      "rule": {
+        "logo": "PNG o WebP trasparente, lato lungo almeno 256 px: anche icona della scheda e dell'app",
+        "group": "PNG o WebP trasparente, largo almeno 800 px: pagina di benvenuto"
+      },
+      "remove": "Rimuovi",
+      "change": "Cambia",
+      "upload": "Carica"
+    },
+    "texts": {
+      "title": "Testi",
+      "intro": "Le parole che raccontano l'alleanza: risultati di ricerca, pagina di benvenuto, regole. Un campo vuoto usa il testo predefinito, mostrato in grigio. I testi tra doppie graffe vengono sostituiti dal sito.",
+      "language": "Lingua dei testi",
+      "rewritten": "{{n}} testi riscritti in questa lingua",
+      "params": "Parametri disponibili:",
+      "reset": "Testo predefinito",
+      "save": "Salva i testi",
+      "group": {
+        "alliance": "L'alleanza",
+        "seo": "Motori di ricerca",
+        "welcome": "Pagina di benvenuto",
+        "rules": "Regole"
+      },
+      "key": {
+        "site": {
+          "allianceOf": "Dopo «di» (es. «Clan dell'alleanza»)"
+        },
+        "nav": {
+          "group": {
+            "alliance": "Gruppo del menu"
+          }
+        },
+        "kicker": {
+          "players": "Sopratitolo della pagina Giocatori"
+        },
+        "join": {
+          "subtitle": "Sottotitolo di «Unisciti»"
+        },
+        "profile": {
+          "access": {
+            "notMember": "Profilo: account non membro"
+          }
+        },
+        "seo": {
+          "home": {
+            "title": "Titolo della home",
+            "description": "Descrizione della home"
+          },
+          "join": {
+            "title": "Titolo di «Unisciti»",
+            "description": "Descrizione di «Unisciti»"
+          }
+        },
+        "welcome": {
+          "recruit": {
+            "text": "Invito finale"
+          },
+          "acts": {
+            "prologueTitle": "Titolo del prologo",
+            "army": {
+              "tagline": "Motto dell'Esercito"
+            },
+            "capital": {
+              "tagline": "Motto della Capitale"
+            },
+            "war": {
+              "tagline": "Motto della Guerra"
+            },
+            "annals": {
+              "tagline": "Motto degli Annali"
+            },
+            "code": {
+              "tagline": "Motto del Codice"
+            },
+            "legion": {
+              "title": "Titolo delle legioni",
+              "tagline": "Motto delle legioni"
+            }
+          },
+          "legion": {
+            "unit": "Dopo il numero dei membri"
+          },
+          "rules": {
+            "values": {
+              "1": "Valori 1",
+              "2": "Valori 2",
+              "3": "Valori 3"
+            },
+            "war": {
+              "1": "Guerra 1",
+              "2": "Guerra 2",
+              "3": "Guerra 3"
+            },
+            "capital": {
+              "1": "Capitale 1",
+              "2": "Capitale 2",
+              "3": "Capitale 3"
+            },
+            "forbidden": {
+              "1": "Vietato 1",
+              "2": "Vietato 2",
+              "3": "Vietato 3"
+            },
+            "requirements": {
+              "note": "Nota sui requisiti"
+            }
+          }
+        }
+      },
+      "groupCount": "{{n}} di {{total}} riscritti",
+      "resetOf": "Torna al testo predefinito: {{name}}",
+      "unsaved": "Modifiche non salvate",
+      "revert": "Annulla modifiche"
+    }
   },
   "bases": {
     "title": "Arsenale basi",
@@ -1107,12 +1358,11 @@
   },
   "join": {
     "title": "Unisciti a noi",
-    "subtitle": "Entra in Crociata Nera: perché unirti, come farlo e le regole del clan"
+    "subtitle": "Entra in {{site}}: perché unirti, come farlo e le regole del clan"
   },
   "settings": {
     "title": "Impostazioni",
     "subtitle": "Lingua dell'app",
-    "theme": "Tema",
     "language": "Lingua"
   },
   "cwl": {
@@ -1217,7 +1467,7 @@
     "loading": "Caricamento…"
   },
   "cwlSelection": {
-    "subtitle": "Classifica dei giocatori dei tre clan della Crociata per scegliere i {{starters}} da schierare in Lega e le {{reserves}} riserve.",
+    "subtitle": "Classifica dei giocatori dei clan {{allianceOf}} per scegliere i {{starters}} da schierare in Lega e le {{reserves}} riserve.",
     "empty": "Nessun giocatore del clan salvato: la classifica apparirà alla prossima sincronizzazione.",
     "summary": "Riepilogo",
     "legend": {
@@ -1235,15 +1485,15 @@
     },
     "rules": {
       "title": "Come si calcola la classifica",
-      "eligibility": "Idonei: i giocatori di Crociata Nera, Crociata Rossa e Crociata d'Oro con il municipio più alto tra i tre clan e quelli di un livello sotto, non esclusi. Gli altri restano in fondo alla classifica.",
-      "cwl": "Ultima CWL, giocata in Crociata Nera, Rossa o d'Oro (fino a 25 punti): encomi fino a 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) e stelle per attacco e distruzione fino a 13; con meno di 3 attacchi il rendimento si riduce in proporzione.",
-      "war": "Guerre normali degli ultimi 90 giorni, in tutti i clan della Crociata (fino a 40 punti): stelle per attacco e distruzione (75%) e attacchi usati (25%); con meno di 8 attacchi il punteggio si riduce in proporzione.",
+      "eligibility": "Idonei: i giocatori di {{clans}} con il municipio più alto tra i clan e quelli di un livello sotto, non esclusi. Gli altri restano in fondo alla classifica.",
+      "cwl": "Ultima CWL, giocata in {{clansOr}} (fino a 25 punti): encomi fino a 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) e stelle per attacco e distruzione fino a 13; con meno di 3 attacchi il rendimento si riduce in proporzione.",
+      "war": "Guerre normali degli ultimi 90 giorni, in tutti i clan {{allianceOf}} (fino a 40 punti): stelle per attacco e distruzione (75%) e attacchi usati (25%); con meno di 8 attacchi il punteggio si riduce in proporzione.",
       "order": "A parità di punteggio passa avanti il municipio più alto, poi chi appartiene a una lega più alta, poi il ruolo più alto (capo, co-capo, anziano, membro). I primi {{starters}} idonei sono i titolari (blu), i {{reserves}} successivi sono le riserve (verde).",
       "heroes": "Eroi (fino a 20 punti): livelli degli eroi (due terzi) e dell'equipaggiamento indossato (un terzo) rispetto ai livelli massimi del gioco; un eroe non ancora sbloccato conta zero. Il profilo di ogni giocatore viene riletto ogni 6 ore circa.",
-      "townHall": "Municipio: 10 punti a chi ha il municipio più alto tra i tre clan.",
+      "townHall": "Municipio: 10 punti a chi ha il municipio più alto tra i clan.",
       "league": "Lega (fino a 5 punti): 1 punto in Lega Elettro 31, 2 in Elettro 32, 3 in Elettro 33, 4 in Leggende III, 5 in Leggende II e I; nessun punto nelle leghe più basse.",
-      "penalties": "Penalità: 3 punti per ogni attacco saltato nell'ultima CWL (al massimo 15); 5 punti alle reclute entrate nei clan della Crociata da meno di 14 giorni: anziani, co-capi e capi che rientrano non sono penalizzati.",
-      "exclusions": "Gli amministratori e il capo di Crociata Nera possono escludere un giocatore (ad esempio per un'assenza annunciata): resta al suo posto in classifica, segnato come escluso, e il suo posto in squadra passa al successivo. L'esclusione vale solo per la stagione in corso, a meno che non sia «fino a revoca».",
+      "penalties": "Penalità: 3 punti per ogni attacco saltato nell'ultima CWL (al massimo 15); 5 punti alle reclute entrate nei clan {{allianceOf}} da meno di 14 giorni: anziani, co-capi e capi che rientrano non sono penalizzati.",
+      "exclusions": "Gli amministratori e il capo di {{mainClan}} possono escludere un giocatore (ad esempio per un'assenza annunciata): resta al suo posto in classifica, segnato come escluso, e il suo posto in squadra passa al successivo. L'esclusione vale solo per la stagione in corso, a meno che non sia «fino a revoca».",
       "noCwl": "Chi non era nello schieramento dell'ultima CWL non perde i suoi 25 punti: passano alle guerre normali, che valgono fino a 65. Così anche senza CWL si può arrivare a 100."
     },
     "generatedAt": "Calcolata il {{date}}",
@@ -1308,13 +1558,13 @@
       "startersTitle": "Formazione CWL - Titolari",
       "reservesTitle": "Formazione CWL - Riserve",
       "rankingTitle": "Formazione CWL - Classifica",
-      "subtitle": "I {{starters}} giocatori da schierare in Lega e le {{reserves}} riserve, dalla classifica dei tre clan della Crociata.",
+      "subtitle": "I {{starters}} giocatori da schierare in Lega e le {{reserves}} riserve, dalla classifica dei clan {{allianceOf}}.",
       "lineup": "Formazione",
       "lineupValue": "{{starters}} titolari + {{reserves}} riserve",
       "cwl": "Media CWL",
       "cwlAttacks": "{{attacks}} attacchi in {{wars}} guerre",
       "war": "Media guerre",
-      "subtitleNoReserves": "I {{starters}} giocatori da schierare in Lega, dalla classifica dei tre clan della Crociata."
+      "subtitleNoReserves": "I {{starters}} giocatori da schierare in Lega, dalla classifica dei clan {{allianceOf}}."
     },
     "season": "Stagione",
     "state": {
@@ -1366,18 +1616,6 @@
     }
   },
   "publishing": {
-    "title": "Pubblicazioni",
-    "subtitle": "Basi proposte dai membri, annunci e canali Telegram: quello che aspetta una decisione prima di uscire",
-    "backToAdmin": "Amministrazione",
-    "tabs": {
-      "bases": "Basi",
-      "announcements": "Annunci",
-      "channels": "Canali"
-    },
-    "pending": {
-      "bases": "{{n}} basi da revisionare",
-      "announcements": "{{n}} bozze di annunci"
-    },
     "telegram": {
       "goesTo": "Su Telegram andrà in",
       "postIn": "Su Telegram in",
@@ -1419,17 +1657,19 @@
       "intro": "La base proposta da {{author}} non verrà pubblicata. L'autore vedrà il motivo e potrà correggerla e reinviarla.",
       "reason": "Motivo del rifiuto",
       "reasonHint": "Spiega all'autore cosa correggere"
-    }
+    },
+    "lead": "Le basi proposte dai membri: approvate entrano nell'arsenale e nel canale Telegram del loro municipio; rifiutate tornano all'autore con il motivo."
   },
   "telegramAdmin": {
-    "notConfigured": "Il bot non è configurato sul server (TELEGRAM_BOT_TOKEN): niente viene pubblicato su Telegram.",
+    "notConfigured": "Telegram non è collegato: niente viene pubblicato su Telegram.",
     "refresh": "Aggiorna",
     "announcementsChat": {
       "publishedIn": "Gli annunci escono in",
-      "missing": "Nessun canale riceve gli annunci: non possono essere pubblicati. Scegline uno in"
+      "missing": "Nessun canale riceve gli annunci: non possono essere pubblicati. Scegline uno in",
+      "change": "Cambia canale"
     },
     "bot": {
-      "title": "Bot",
+      "title": "Dettagli tecnici del bot",
       "name": "Bot",
       "updates": "Aggiornamenti",
       "mode": {
@@ -1439,7 +1679,7 @@
     },
     "posts": {
       "title": "Post delle basi",
-      "intro": "Le basi approvate escono nel canale del loro municipio, che si sceglie in",
+      "intro": "Le basi approvate escono nel canale del loro municipio, scelto qui sopra in «Canali».",
       "sent": "pubblicate",
       "pending": "in partenza",
       "waiting": "Basi TH{{level}} in attesa: {{n}}. Nessun canale è collegato al TH{{level}}.",
@@ -1449,7 +1689,7 @@
     },
     "chats": {
       "title": "Canali",
-      "intro": "Scegli cosa riceve ogni canale: gli annunci (un solo canale) o le basi di un municipio. Ogni base sta in un solo canale, quello del suo municipio: se cambi il municipio di un canale le sue basi si spostano nel canale che ha il loro municipio (o restano in attesa finché non ce n'è uno) e arrivano quelle del nuovo municipio. Il canale degli annunci non riceve mai basi: per dargli un municipio rimettilo prima su «Nessuno». Blocca i canali per non cambiarli per sbaglio. Un canale compare qui quando aggiungi il bot come amministratore; se lo è già, pubblica un messaggio nel canale oppure aggiungilo qui sotto.",
+      "intro": "Ogni canale riceve gli annunci (uno solo) oppure le basi di un municipio. Blocca un canale per non cambiarlo per sbaglio.",
       "noTownHall": "Nessuno",
       "announcements": "Annunci",
       "content": "Contenuto",
@@ -1460,8 +1700,8 @@
       "lockOf": "Blocca {{name}}",
       "lockHint": "Un canale bloccato non può cambiare contenuto né essere dimenticato.",
       "lockedHint": "Canale bloccato: sbloccalo per cambiare contenuto.",
-      "remove": "Dimentica",
-      "removeOf": "Dimentica {{name}}",
+      "remove": "Rimuovi",
+      "removeOf": "Rimuovi {{name}}",
       "empty": "Nessun canale, per ora.",
       "addLabel": "@username o id del canale",
       "addHint": "Il bot deve già essere amministratore del canale",
@@ -1470,8 +1710,16 @@
         "channel": "Canale",
         "supergroup": "Supergruppo",
         "group": "Gruppo"
+      },
+      "steps": {
+        "admin": "Aggiungi il bot come amministratore del canale, con il permesso di pubblicare.",
+        "seen": "Pubblica un messaggio nel canale, oppure scrivi qui sotto il suo @username: comparirà in elenco.",
+        "content": "Scegli cosa riceve: gli annunci o le basi di un municipio."
       }
-    }
+    },
+    "howTo": "Come collegarlo",
+    "lead": "Dove escono annunci e basi: ogni canale riceve gli annunci oppure le basi di un municipio.",
+    "notConfiguredHow": "Chi gestisce il server deve impostare il token del bot (TELEGRAM_BOT_TOKEN) e riavviare il sito."
   },
   "announcementsAdmin": {
     "settings": {
@@ -1481,13 +1729,13 @@
         "month": "Si chiude un mese: guerre, Raid Weekend ed encomi del mese.",
         "cwl": "Finisce una stagione della CWL.",
         "donations": "Si chiude una stagione di donazioni.",
-        "record": "Un clan della Crociata batte un record.",
+        "record": "Un clan {{allianceOf}} batte un record.",
         "promotion": "Un giocatore sale in una lega mai raggiunta (da Elettro 31 a Leggende I).",
         "legendSeason": "Un giocatore chiude la stagione Leggenda tra i primi 10.000 al mondo.",
-        "war": "Finisce una guerra di un clan della Crociata.",
+        "war": "Finisce una guerra di un clan {{allianceOf}}.",
         "raid": "Si chiude un Raid Weekend (dopo gli encomi).",
         "lineup": "Si chiudono le selezioni della CWL: la formazione del mese.",
-        "clanLevel": "Un clan della Crociata sale di livello."
+        "clanLevel": "Un clan {{allianceOf}} sale di livello."
       },
       "note": "Un tipo spento non riceve nuove bozze (quelle già pronte restano) e, quando lo riaccendi, ciò che è successo nel frattempo non viene recuperato: un record battuto mentre era spento diventa il nuovo punto di partenza.",
       "save": "Salva",
@@ -1621,7 +1869,9 @@
       "yes": "Ci sono ({{n}})",
       "no": "Non ci sono ({{n}})",
       "none": "Nessuna risposta per ora."
-    }
+    },
+    "lead": "Il sito prepara da solo le bozze (fine mese, CWL, record…): tu le controlli e le pubblichi su Telegram. Puoi anche scrivere un annuncio di guerra.",
+    "telegramOff": "Telegram non è collegato: puoi controllare le bozze, ma non pubblicarle."
   },
   "warCall": {
     "newTitle": "Nuovo annuncio di guerra",
@@ -1655,5 +1905,62 @@
       "opponent": "Nome dell'avversario troppo lungo.",
       "scheduleWhen": "Scegli giorno e ora della pubblicazione."
     }
+  },
+  "adminOverview": {
+    "allDone": "Niente in sospeso: è tutto in ordine.",
+    "sections": "Sezioni",
+    "task": {
+      "bases": {
+        "title": "basi proposte da revisionare",
+        "text": "Approvale nell'arsenale o rifiutale spiegando il motivo."
+      },
+      "announcements": {
+        "title": "bozze di annunci",
+        "text": "Controllale e pubblicale su Telegram, oppure scartale."
+      },
+      "telegramOff": {
+        "title": "Telegram non è collegato",
+        "text": "Finché il bot non è configurato sul server, niente esce su Telegram."
+      },
+      "noAnnouncementsChannel": {
+        "title": "Nessun canale per gli annunci",
+        "text": "Scegli il canale Telegram che li riceve: senza, gli annunci non si possono pubblicare."
+      },
+      "failedPosts": {
+        "title": "invii su Telegram non riusciti",
+        "text": "Guarda l'errore e riprova."
+      },
+      "waitingPosts": {
+        "title": "basi in attesa di un canale",
+        "text": "Nessun canale per {{levels}}: collegane uno."
+      }
+    },
+    "section": {
+      "users": {
+        "title": "Utenti",
+        "text": "Chi si è registrato, i suoi account di gioco e gli amministratori."
+      },
+      "clans": {
+        "title": "Clan",
+        "text": "I clan seguiti dal sito: aggiungili, ordinali, colori e immagini."
+      },
+      "site": {
+        "title": "Sito",
+        "text": "Nome, logo, immagini e testi del sito."
+      },
+      "bases": {
+        "title": "Basi proposte",
+        "text": "Le basi proposte dai membri, da approvare o rifiutare."
+      },
+      "announcements": {
+        "title": "Annunci",
+        "text": "Le bozze preparate dal sito, lo storico e quali annunci preparare."
+      },
+      "telegram": {
+        "title": "Telegram",
+        "text": "I canali, cosa riceve ognuno e i post delle basi."
+      }
+    },
+    "waiting": "In attesa di una decisione"
   }
 }

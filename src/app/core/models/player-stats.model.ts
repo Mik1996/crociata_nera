@@ -4,7 +4,7 @@ import { WarResult } from './war.model';
 /** A player's performance in a single war. */
 export interface WarPerformance {
   warId: string;
-  /** The clan of the Crusade the war was played in. */
+  /** The clan of the alliance the war was played in. */
   clanTag: string;
   date: string;
   opponent: string;

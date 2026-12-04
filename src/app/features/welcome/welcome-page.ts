@@ -3,7 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CocApiService } from '../../core/api/coc-api';
 import { injectPublicClans } from '../../core/api/public-clans';
-import { injectSisterClans } from '../../core/api/sister-clans';
+import { injectAlliedClans } from '../../core/api/allied-clans';
+import { AllianceClans } from '../../core/clans/alliance-clans';
 import { warLeagueIcon } from '../../core/game/clan-assets';
 import { LanguageService } from '../../core/i18n/language.service';
 import { LoadState } from '../../shared/components/load-state/load-state';
@@ -16,17 +17,17 @@ import { ActCapital } from './acts/capital/act-capital';
 import { ActCode } from './acts/code/act-code';
 import { ActLegion, LegionClan } from './acts/legion/act-legion';
 import { ActPrologue } from './acts/prologue/act-prologue';
-import { ActSister } from './acts/sister/act-sister';
+import { ActAllied } from './acts/allied/act-allied';
 import { ActWar } from './acts/war/act-war';
 
 /**
  * Home page and recruiting page, told as a scrollytelling story in acts (engine:
  * `shared/scrolly/`): prologue with the clan name and badge, the army in numbers, the Clan
- * Capital, war and the Clan War League, the all-time records, the clan rules, the sister clans, the
- * names of every Crusader of the three clans and the call to join.
- * The Black Crusader, the clan's mascot, changes pose from act to act.
+ * Capital, war and the Clan War League, the all-time records, the clan rules, the allied clans, the
+ * names of every mascot of the three clans and the call to join.
+ * The main mascot, the clan's mascot, changes pose from act to act.
  *
- * Data comes from the backend's public `GET /welcome` (the clans of the Crusade, members by name
+ * Data comes from the backend's public `GET /welcome` (the clans of the alliance, members by name
  * and role only, and the rankings); rankings and records are a bonus (hidden while loading or on
  * error).
  */
@@ -43,7 +44,7 @@ import { ActWar } from './acts/war/act-war';
     ActWar,
     ActAnnals,
     ActCode,
-    ActSister,
+    ActAllied,
     ActLegion,
     ActCall,
   ],
@@ -54,7 +55,7 @@ import { ActWar } from './acts/war/act-war';
 })
 export class WelcomePage {
   private readonly api = inject(CocApiService);
-  /** The public data of the clans of the Crusade (`GET /welcome`): loading, error, retry. */
+  /** The public data of the clans of the alliance (`GET /welcome`): loading, error, retry. */
   protected readonly clan = injectPublicClans();
 
   protected readonly data = computed(() => (this.clan.hasValue() ? this.clan.value().clan : null));
@@ -116,16 +117,18 @@ export class WelcomePage {
     ];
   });
 
-  /** Sister clans read from the Clash of Clans API: one that cannot be read leaves its act out. */
-  protected readonly sisters = injectSisterClans();
+  /** Allied clans read from the Clash of Clans API: one that cannot be read leaves its act out. */
+  protected readonly alliedClans = injectAlliedClans();
+  private readonly clans = inject(AllianceClans);
 
-  /** Members of the three clans, marching on banners before the call. */
+  /** Members of the clans of the alliance, marching on banners before the call. */
   protected readonly legion = computed<LegionClan[]>(() => {
     const c = this.data();
     return [
-      ...(c ? [{ order: 'black' as const, name: c.name, members: c.members }] : []),
-      ...this.sisters().map((s) => ({
-        order: s.sister.order,
+      ...(c ? [{ tag: c.tag, look: this.clans.main(), name: c.name, members: c.members }] : []),
+      ...this.alliedClans().map((s) => ({
+        tag: s.allied.tag,
+        look: s.allied,
         name: s.clan.name,
         members: s.clan.members,
       })),

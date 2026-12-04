@@ -1,16 +1,15 @@
 import {
-    booleanAttribute,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    input,
-    signal,
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, timer } from 'rxjs';
-import { CLAN_CREST_URL } from '../../../core/api/clan-badge';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe, LocalNumberPipe } from '../../../core/i18n/locale-pipes';
 import { War } from '../../../core/models';
@@ -18,17 +17,18 @@ import { warResult } from '../../../core/utils/war-stats';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Meter } from '../../../shared/components/meter/meter';
 import { ResultBadge } from '../../../shared/components/result-badge/result-badge';
-import { Crusader } from '../../../shared/components/crusader/crusader';
+import { Mascot } from '../../../shared/components/mascot/mascot';
 import { warStateKey } from '../../../shared/labels';
+import { SiteIdentity } from '../../../core/site/site-identity';
 
 /**
  * Battle scoreboard: our clan versus the opponent. Each side has a bar of the stars earned out of
  * the stars at stake (three per base). `scenic` is the scoreboard of a scenic page header: the
- * sides hang as banners over the scene, the Crusader stands in the middle behind the score.
+ * sides hang as banners over the scene, the mascot stands in the middle behind the score.
  */
 @Component({
   selector: 'crn-war-summary',
-  imports: [LocalNumberPipe, LocalDatePipe, TranslatePipe, Icon, ResultBadge, Crusader, Meter],
+  imports: [LocalNumberPipe, LocalDatePipe, TranslatePipe, Icon, ResultBadge, Mascot, Meter],
   host: { '[class.summary--scenic]': 'scenic()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './war-summary.html',
@@ -65,7 +65,7 @@ export class WarSummary {
   }
 
   /** Our badge while the official one is missing or fails to load. */
-  protected readonly crestUrl = CLAN_CREST_URL;
+  protected readonly crestUrl = inject(SiteIdentity).crest.src;
 
   /** Badge URLs that failed to load: our clan falls back to its logo, the opponent's is left out. */
   protected readonly failedBadges = signal<ReadonlySet<string>>(new Set());

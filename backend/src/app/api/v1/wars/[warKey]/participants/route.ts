@@ -1,7 +1,7 @@
 import { apiHandler } from '@/lib/http/api-handler';
 import { ApiName } from '@/lib/http/api-name';
 import { preflight } from '@/lib/http/cors';
-import { requestedClan } from '@/lib/coc/crusade-clans';
+import { requestedClan } from '@/lib/coc/alliance-clans';
 import { parseTableQuery } from '@/lib/table/table-query';
 import { listParticipants, PARTICIPANTS_TABLE } from '@/modules/wars/war-participants.table';
 

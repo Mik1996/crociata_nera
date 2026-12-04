@@ -3,7 +3,7 @@
     flush
     scene="dusk"
     [kicker]="'kicker.players' | translate"
-    crusader="stand"
+    mascot="stand"
     [title]="'nav.players' | translate"
     [subtitle]="'players.subtitle' | translate: { n: statsWindow }"
   />
@@ -120,9 +120,7 @@
               {{ 'players.clan' | translate }}
             </th>
             <td mat-cell *matCellDef="let m">
-              <crn-tag [tone]="clanTone(m.clanTag)" appearance="solid">
-                {{ clanNames.get(m.clanTag) ?? m.clanTag }}
-              </crn-tag>
+              <crn-clan-tag [clanTag]="m.clanTag" />
             </td>
           </ng-container>
 

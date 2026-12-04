@@ -38,7 +38,5 @@
   </p>
 }
 @if (needsCare()) {
-  <a class="manage" routerLink="." [queryParams]="{ tab: 'channels', status: null }">{{
-    'publishing.telegram.manage' | translate
-  }}</a>
+  <a class="manage" routerLink="/admin/telegram">{{ 'publishing.telegram.manage' | translate }}</a>
 }

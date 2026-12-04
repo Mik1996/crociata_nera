@@ -1,0 +1,44 @@
+@use 'variables' as *;
+
+.feedback {
+  margin-bottom: $space-m;
+
+  p {
+    margin: 0.1rem 0;
+  }
+}
+
+.bot__summary {
+  display: flex;
+  gap: $space-s;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.facts {
+  display: grid;
+  gap: $space-s;
+  max-width: 32rem;
+  margin: $space-m 0 0;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $space-xs $space-m;
+    justify-content: space-between;
+  }
+
+  dt {
+    color: var(--cn-text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+  }
+}
+
+.bot__refresh {
+  margin-top: $space-m;
+}

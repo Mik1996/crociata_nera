@@ -1,5 +1,5 @@
 // Act III, war: a battlefield at night, red with fire. The altar is the centrepiece; portrait
-// stages keep the Crusader faded behind it, wide stages put him on the left.
+// stages keep the mascot faded behind it, wide stages put him on the left.
 
 @use 'color-palette' as palette;
 @use 'variables' as *;
@@ -51,10 +51,10 @@ $night: var(--cn-war-night);
   }
 }
 
-.war__crusader {
-  --crusader-in: clamp(0, var(--p) / 0.3, 1);
-  --crusader-glow: var(--cn-fire-red);
-  --crusader-fog: var(--cn-war-ground);
+.war__mascot {
+  --mascot-in: clamp(0, var(--p) / 0.3, 1);
+  --mascot-glow: var(--cn-fire-red);
+  --mascot-fog: var(--cn-war-ground);
   position: absolute;
   z-index: 0;
   left: -18cqw;
@@ -211,7 +211,7 @@ $night: var(--cn-war-night);
 // --- Wide stages -----------------------------------------------------------------------------------
 
 @container stage (min-aspect-ratio: 5 / 4) {
-  .war__crusader {
+  .war__mascot {
     left: 3cqw;
     height: 90cqh;
     opacity: 1;
