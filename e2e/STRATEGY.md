@@ -133,7 +133,7 @@ and logs) and on an outbound connection attempted by the stack.
 ## 5. Bugs found in the application
 
 While open, each bug had a `@known-bug` test asserting the exact wrong behaviour (README,
-"Conventions"). BUG-01 and BUG-02 are **fixed** (November 2026): their tests now check the correct
+"Conventions"). BUG-01 and BUG-02 are **fixed** (November 2026), BUG-03 too (December 2026): their tests now check the correct
 behaviour, and backend and frontend regression tests failed before the fix and pass after it.
 
 ### BUG-01 — Another device coming back after a password change signs out the device that changed it (fixed)
@@ -192,6 +192,23 @@ button carries the name/description; this also covers instance 3, which the e2e 
 e2e `admin/users-admin.spec.ts` and `admin/publishing.spec.ts` find the switches by their names.
 Not changed: the tooltip descriptions of the admin and lock switches (`matTooltip` on the host)
 still stay on the host element — a separate, minor point.
+
+### BUG-03 — Reloading a page in Firefox while its code downloads is cancelled (fixed)
+
+**Severity: low** (Firefox; the user presses reload, or leaves the page, while a page's code is still
+downloading: the browser does not go where the user asked).
+
+Root cause: leaving a page stops its downloads, the code of the page being opened included. The
+router's error handler (`reloadOnChunkLoadError`, `core/pwa/chunk-load-error.ts`) took that failed
+`import()` for a new deploy and called `location.assign()` on the page being left, which in Firefox
+cancels the navigation under way (`NS_BINDING_ABORTED`); the rejected navigation was also logged as
+an error. Found by `auth/session.spec.ts` "the session survives a reload…" on Firefox, about 2 runs
+in 10, once the stack served HTTPS.
+
+**Fix**: `watchPageExit` notes `beforeunload` (for 5 s: the user may stay) and `pagehide`; while the
+page is being left a failed download neither reloads nor is reported (`handleNavigationError`, with
+the router's `resolveNavigationPromiseOnError`; other navigation errors still reach `ErrorHandler`).
+Regression tests: frontend `chunk-load-error.spec.ts`; the e2e test passes 10 runs in 10 on Firefox.
 
 ### OBS-01 — Users table once showed rows contradicting its filter (not reproduced)
 

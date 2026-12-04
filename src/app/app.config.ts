@@ -13,6 +13,7 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
   withNavigationErrorHandler,
+  withRouterConfig,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { environment } from '../environments/environment';
@@ -23,7 +24,7 @@ import { cacheInterceptor } from './core/http/cache.interceptor';
 import { AuthService } from './core/backend/auth.service';
 import { provideI18n } from './core/i18n/provide-i18n';
 import { AppUpdates } from './core/pwa/app-updates';
-import { reloadOnChunkLoadError } from './core/pwa/chunk-load-error';
+import { handleNavigationError, watchPageExit } from './core/pwa/chunk-load-error';
 import { hideMissingCocImages } from './core/pwa/missing-images';
 
 export const appConfig: ApplicationConfig = {
@@ -33,7 +34,10 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
-      withNavigationErrorHandler((error) => reloadOnChunkLoadError(error)),
+      // Failed navigations are reported by handleNavigationError only (not also as a rejected
+      // promise): a page left while its code downloads is no error.
+      withNavigationErrorHandler((error) => handleNavigationError(error)),
+      withRouterConfig({ resolveNavigationPromiseOnError: true }),
     ),
     provideHttpClient(withFetch(), withInterceptors([cacheInterceptor, authInterceptor])),
     // Restores the backend session from the refresh cookie without delaying startup
@@ -48,6 +52,10 @@ export const appConfig: ApplicationConfig = {
       registrationStrategy: 'registerWhenStable:30000',
     }),
     provideAppInitializer(() => inject(AppUpdates).start()),
+    provideAppInitializer(() => {
+      const win = inject(DOCUMENT).defaultView;
+      if (win) watchPageExit(win);
+    }),
     // Clash of Clans pictures that do not arrive (offline) are hidden, not shown broken.
     provideAppInitializer(() => {
       const destroy = hideMissingCocImages(inject(DOCUMENT));

@@ -1,5 +1,12 @@
 import { NavigationError } from '@angular/router';
-import { CHUNK_RELOAD_KEY, isChunkLoadError, reloadOnChunkLoadError } from './chunk-load-error';
+import { ErrorHandler } from '@angular/core';
+import {
+  CHUNK_RELOAD_KEY,
+  handleNavigationError,
+  isChunkLoadError,
+  reloadOnChunkLoadError,
+  watchPageExit,
+} from './chunk-load-error';
 
 describe('chunk load errors', () => {
   const failure = new TypeError(
@@ -8,14 +15,14 @@ describe('chunk load errors', () => {
 
   function fakeWindow(onLine = true) {
     const storage = new Map<string, string>();
-    return {
+    return Object.assign(new EventTarget(), {
       navigator: { onLine },
       location: { assign: vi.fn() },
       sessionStorage: {
         getItem: (key: string) => storage.get(key) ?? null,
         setItem: (key: string, value: string) => storage.set(key, value),
       },
-    } as unknown as Window & { location: { assign: ReturnType<typeof vi.fn> } };
+    }) as unknown as Window & { location: { assign: ReturnType<typeof vi.fn> } };
   }
 
   const navigationError = (error: unknown, url = '/players') => new NavigationError(1, url, error);
@@ -49,5 +56,53 @@ describe('chunk load errors', () => {
     const online = fakeWindow();
     reloadOnChunkLoadError(navigationError(new Error('Guard failed')), online);
     expect(online.location.assign).not.toHaveBeenCalled();
+  });
+
+  describe('while the user leaves the page', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('does not load the page again: the browser stopped the download, and is going elsewhere', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const win = fakeWindow();
+      watchPageExit(win);
+
+      win.dispatchEvent(new Event('beforeunload'));
+      reloadOnChunkLoadError(navigationError(failure), win);
+      expect(win.location.assign).not.toHaveBeenCalled();
+
+      // The user stayed (a "leave the page?" prompt was refused): failures count again.
+      vi.setSystemTime(Date.now() + 5_001);
+      reloadOnChunkLoadError(navigationError(failure), win);
+      expect(win.location.assign).toHaveBeenCalledTimes(1);
+
+      win.dispatchEvent(new Event('pagehide'));
+      vi.setSystemTime(Date.now() + 60_000);
+      reloadOnChunkLoadError(navigationError(failure, '/wars'), win);
+      expect(win.location.assign).toHaveBeenCalledTimes(1);
+
+      // Back from the browser's page cache.
+      win.dispatchEvent(new Event('pageshow'));
+      reloadOnChunkLoadError(navigationError(failure, '/wars'), win);
+      expect(win.location.assign).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('reports other navigation errors, not failed downloads nor those of a page being left', () => {
+    const errors = { handleError: vi.fn() } as unknown as ErrorHandler & {
+      handleError: ReturnType<typeof vi.fn>;
+    };
+    const win = fakeWindow();
+    watchPageExit(win);
+
+    handleNavigationError(navigationError(failure), win, errors);
+    expect(win.location.assign).toHaveBeenCalledWith('/players');
+    const broken = new Error('Guard failed');
+    handleNavigationError(navigationError(broken), win, errors);
+    expect(errors.handleError).toHaveBeenCalledExactlyOnceWith(broken);
+
+    win.dispatchEvent(new Event('pagehide'));
+    handleNavigationError(navigationError(failure, '/wars'), win, errors);
+    expect(win.location.assign).toHaveBeenCalledTimes(1);
+    expect(errors.handleError).toHaveBeenCalledTimes(1);
   });
 });
