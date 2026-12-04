@@ -42,6 +42,7 @@ npm run dev                    # http://localhost:3001
 | `FRONTEND_URL` | origini ammesse per CORS e per il controllo dell'origine, separate da virgola | `http://localhost:4200` |
 | `CLAN_TAG` | clan di cui leggere e salvare le guerre, con `#` | **obbligatorio** per la sincronizzazione |
 | `COC_API_TOKEN` | chiave dell'API di Clash of Clans, legata all'IP pubblico del server (vedi sotto) | **obbligatoria** per la sincronizzazione |
+| `PASSWORD_HASH_COST` | costo bcrypt degli hash delle password; abbassato solo nei test (e2e e backend) | `12` |
 | `WAR_SYNC_INTERVAL_MINUTES` | minuti tra due letture della guerra corrente; `0` spegne lo scheduler interno | `10` |
 | `CRON_SECRET` | se impostato (almeno 32 caratteri), attiva `POST /api/v1/cron/war-sync` per scheduler esterni | — |
 | `COC_API_BASE_URL` | URL dell'API ufficiale (si cambia solo nei test) | `https://api.clashofclans.com/v1` |

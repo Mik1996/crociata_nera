@@ -32,6 +32,11 @@ const envSchema = z.object({
     .optional()
     .transform((value) => value?.trim() || undefined),
   COC_API_BASE_URL: z.url().default('https://api.clashofclans.com/v1'),
+  /**
+   * bcrypt cost of password hashes. Leave the default in production; the tests lower it, because
+   * every hash blocks the server's event loop (bcryptjs) and parallel tests would queue behind it.
+   */
+  PASSWORD_HASH_COST: z.coerce.number().int().min(4).max(15).default(12),
   /** Minutes between two reads of the current war; `0` disables the built-in scheduler. */
   WAR_SYNC_INTERVAL_MINUTES: z.coerce.number().int().min(0).max(1440).default(10),
   /** Secret for `POST /api/v1/cron/war-sync` (external schedulers); unset = endpoint disabled. */

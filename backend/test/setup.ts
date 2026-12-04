@@ -16,6 +16,8 @@ process.env.FRONTEND_URL = 'http://localhost:4200';
 process.env.CLAN_TAG = '#2J8JVVCLC';
 process.env.COC_API_TOKEN = 'test-coc-token';
 process.env.COC_API_BASE_URL = 'https://coc.test/v1';
+// Real bcrypt hashes, but cheap: each one blocks the event loop.
+process.env.PASSWORD_HASH_COST = '4';
 resetEnvCache();
 
 beforeEach(async () => {

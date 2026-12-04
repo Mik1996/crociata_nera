@@ -206,6 +206,9 @@ function backendEnv(databaseUrl, cronSecret) {
     NEXT_TELEMETRY_DISABLED: '1',
     DATABASE_URL: databaseUrl,
     JWT_SECRET: randomBytes(32).toString('hex'),
+    // Real bcrypt hashes, but cheap: each one blocks the backend's event loop, and the parallel
+    // workers sign up and sign in all the time (a password change took 7 s on a busy machine).
+    PASSWORD_HASH_COST: '4',
     ACCESS_TOKEN_EXPIRES_IN: '15m',
     REFRESH_TOKEN_EXPIRES_IN: '30d',
     FRONTEND_URL,

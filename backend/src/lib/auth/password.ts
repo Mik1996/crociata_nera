@@ -1,12 +1,11 @@
 import bcrypt from 'bcryptjs';
-
-const COST = 12;
+import { env } from '../config/env';
 
 /** Hash compared against when the user does not exist, so timing does not reveal accounts. */
 let dummyHash: Promise<string> | undefined;
 
 export function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, COST);
+  return bcrypt.hash(password, env().PASSWORD_HASH_COST);
 }
 
 /**
@@ -15,7 +14,7 @@ export function hashPassword(password: string): Promise<string> {
  */
 export async function verifyPassword(password: string, hash: string | null): Promise<boolean> {
   if (hash === null) {
-    await bcrypt.compare(password, await (dummyHash ??= bcrypt.hash('crociata-nera-dummy', COST)));
+    await bcrypt.compare(password, await (dummyHash ??= bcrypt.hash('crociata-nera-dummy', env().PASSWORD_HASH_COST)));
     return false;
   }
   return bcrypt.compare(password, hash);
