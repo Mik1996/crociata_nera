@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { AdminClan, BackendMessage } from '../../../core/backend/backend-api.types';
@@ -41,9 +41,9 @@ const DIALOG_CONFIG = {
     LoadState,
     LocalDatePipe,
     MatButtonModule,
+    MatMenuModule,
     MatTooltipModule,
     PageHeader,
-    RouterLink,
     ScrollFade,
     Tag,
     TranslatePipe,
@@ -66,9 +66,10 @@ export class ClansPage {
 
   /** The clan being changed (its buttons are disabled meanwhile), or `order`. */
   protected readonly busy = signal<string | null>(null);
-  protected readonly feedback = signal<{ kind: 'success' | 'error'; messages: BackendMessage[] } | null>(
-    null,
-  );
+  protected readonly feedback = signal<{
+    kind: 'success' | 'error';
+    messages: BackendMessage[];
+  } | null>(null);
 
   protected crestUrl(clan: AdminClan): string | null {
     const crest = clan.images.crest;
@@ -77,7 +78,8 @@ export class ClansPage {
 
   /** How many pictures of the mascot the clan has, out of five. */
   protected poses(clan: AdminClan): number {
-    return (['stand', 'guard', 'heart', 'fist', 'oath'] as const).filter((p) => clan.images[p]).length;
+    return (['stand', 'guard', 'heart', 'fist', 'oath'] as const).filter((p) => clan.images[p])
+      .length;
   }
 
   protected canMove(clan: AdminClan, step: -1 | 1): boolean {
@@ -133,7 +135,11 @@ export class ClansPage {
   private openDialog(data: ClanDialogData): void {
     this.feedback.set(null);
     this.dialog
-      .open<ClanDialog, ClanDialogData, boolean>(ClanDialog, { ...DIALOG_CONFIG, width: '44rem', data })
+      .open<ClanDialog, ClanDialogData, boolean>(ClanDialog, {
+        ...DIALOG_CONFIG,
+        width: '44rem',
+        data,
+      })
       .afterClosed()
       .subscribe((changed) => {
         if (!changed) return;
@@ -141,9 +147,7 @@ export class ClansPage {
         this.alliance.refresh();
         this.feedback.set({
           kind: 'success',
-          messages: [
-            data.clan ? { key: 'SUCCESS.CLAN_UPDATED' } : { key: 'clansAdmin.added' },
-          ],
+          messages: [data.clan ? { key: 'SUCCESS.CLAN_UPDATED' } : { key: 'clansAdmin.added' }],
         });
       });
   }

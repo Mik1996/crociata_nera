@@ -1,18 +1,14 @@
 <div crnScrollFade class="page__scroll page__scroll--bleed">
   <crn-page-header
     flush
+    compact
     scene="candle"
     [kicker]="'kicker.admin' | translate"
     [title]="'siteAdmin.title' | translate"
-    [subtitle]="'siteAdmin.subtitle' | translate"
-  >
-    <a mat-stroked-button routerLink="/admin">
-      <crn-icon matButtonIcon name="arrow_back" />
-      {{ 'publishing.backToAdmin' | translate }}
-    </a>
-  </crn-page-header>
+  />
 
   <div class="page__body">
+    <p class="cn-page-lead">{{ 'siteAdmin.subtitle' | translate }}</p>
     <crn-load-state
       [loading]="site.isLoading() && !site.hasValue()"
       [error]="site.error()"
@@ -48,7 +44,9 @@
                 (ngModelChange)="shortName.set($event)"
               />
               <mat-hint>{{ 'siteAdmin.names.shortNameHint' | translate }}</mat-hint>
-              <mat-hint align="end" class="counter">{{ shortName().length }} / {{ maxShortName }}</mat-hint>
+              <mat-hint align="end" class="counter"
+                >{{ shortName().length }} / {{ maxShortName }}</mat-hint
+              >
             </mat-form-field>
             <p class="cn-muted domain">
               {{ 'siteAdmin.names.domain' | translate: { domain: s.domain } }}
@@ -104,18 +102,31 @@
                 <span class="cn-muted slot__rule">{{
                   'siteAdmin.pictures.rule.' + slot | translate
                 }}</span>
-                @if (url) {
+                <div class="slot__buttons">
                   <button
-                    mat-button
+                    mat-stroked-button
                     type="button"
-                    class="slot__remove"
                     [disabled]="pictureBusy() !== null"
-                    (click)="removePicture(slot)"
+                    (click)="file.click()"
                   >
-                    <crn-icon matButtonIcon name="delete" />
-                    {{ 'siteAdmin.pictures.remove' | translate }}
+                    <crn-icon matButtonIcon name="add_photo_alternate" />
+                    {{
+                      (url ? 'siteAdmin.pictures.change' : 'siteAdmin.pictures.upload') | translate
+                    }}
                   </button>
-                }
+                  @if (url) {
+                    <button
+                      mat-button
+                      type="button"
+                      class="slot__remove"
+                      [disabled]="pictureBusy() !== null"
+                      (click)="removePicture(slot)"
+                    >
+                      <crn-icon matButtonIcon name="delete" />
+                      {{ 'siteAdmin.pictures.remove' | translate }}
+                    </button>
+                  }
+                </div>
                 @if (pictureErrors()[slot]; as m) {
                   <crn-form-errors [messages]="[m]" />
                 }

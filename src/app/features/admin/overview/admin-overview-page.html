@@ -1,0 +1,67 @@
+<div crnScrollFade class="page__scroll page__scroll--bleed">
+  <crn-page-header
+    flush
+    compact
+    scene="candle"
+    [kicker]="'kicker.admin' | translate"
+    [title]="'nav.adminOverview' | translate"
+  />
+
+  <div class="page__body">
+    <section class="block" aria-labelledby="todo-title">
+      <h2 id="todo-title" class="block__title">{{ 'adminOverview.waiting' | translate }}</h2>
+      @let list = tasks();
+      @if (list.length) {
+        <ul class="tasks">
+          @for (t of list; track t.id) {
+            <li>
+              <a
+                class="cn-card task"
+                [class.task--warning]="t.tone === 'warning'"
+                [routerLink]="t.path"
+              >
+                <crn-icon class="task__icon" [name]="t.icon" />
+                <span class="task__body">
+                  <span class="task__title">
+                    @if (t.count !== undefined) {
+                      <span class="task__count cn-num">{{ t.count }}</span>
+                    }
+                    {{ 'adminOverview.task.' + t.id + '.title' | translate: { n: t.count } }}
+                  </span>
+                  <span class="cn-muted task__text">{{
+                    'adminOverview.task.' + t.id + '.text' | translate: t.params ?? {}
+                  }}</span>
+                </span>
+                <crn-icon class="task__go" name="chevron_right" />
+              </a>
+            </li>
+          }
+        </ul>
+      } @else if (!loading() && !telegramError()) {
+        <p class="cn-card done" role="status">
+          <crn-icon class="done__icon" name="check_circle" />
+          {{ 'adminOverview.allDone' | translate }}
+        </p>
+      }
+    </section>
+
+    <section class="block" aria-labelledby="sections-title">
+      <h2 id="sections-title" class="block__title">{{ 'adminOverview.sections' | translate }}</h2>
+      <ul class="sections">
+        @for (s of sections; track s.id) {
+          <li>
+            <a class="cn-card section" [routerLink]="s.path">
+              <crn-icon class="section__icon" [name]="s.icon" />
+              <span class="section__title">{{
+                'adminOverview.section.' + s.id + '.title' | translate
+              }}</span>
+              <span class="cn-muted section__text">{{
+                'adminOverview.section.' + s.id + '.text' | translate
+              }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>

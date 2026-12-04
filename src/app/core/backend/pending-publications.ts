@@ -14,12 +14,12 @@ export const PENDING_RETRY_MS = 5_000;
 const NONE: PublishingPendingCount = { bases: 0, announcements: 0 };
 
 /**
- * What waits for an administrator on the Publications page: base proposals to review and
- * announcement drafts. The badges on the account button, next to "Publications" in the account
- * menu and on the tabs of the page. Read as soon as an administrator's session is confirmed
+ * What waits for an administrator: base proposals to review and announcement drafts. The badges on
+ * the account button, next to "Administration" in the account menu and beside the entries of the
+ * administration menu. Read as soon as an administrator's session is confirmed
  * ({@link start}: at sign-in and at every page load), then every minute, when the page comes back
  * to the foreground and each time the menu opens; a failed read is tried again after a few seconds.
- * The tabs of the page set their part after every list they read.
+ * The pages of proposals and announcements set their part after every list they read.
  */
 @Injectable({ providedIn: 'root' })
 export class PendingPublications {

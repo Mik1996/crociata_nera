@@ -10,7 +10,7 @@ import type { TestUser } from '../../support/users';
  * filtered page is on its way is a different scenario (see OBS-01 in e2e/STRATEGY.md).
  */
 async function userRow(page: Page, user: TestUser): Promise<Locator> {
-  await page.goto('/admin');
+  await page.goto('/admin/users');
   const table = page.getByRole('table', { name: new RegExp(t('admin.users')) });
   await table.getByRole('button', { name: t('table.showFilters') }).click();
   const filtered = page.waitForResponse(
@@ -29,6 +29,30 @@ async function userRow(page: Page, user: TestUser): Promise<Locator> {
   return row;
 }
 
+/** Opens the menu of a user's row and returns its entry named `label`. */
+async function menuEntry(
+  page: Page,
+  row: Locator,
+  user: TestUser,
+  label: string,
+): Promise<Locator> {
+  await row
+    .getByRole('button', { name: t('admin.actions.menuOf', { name: user.username }) })
+    .click();
+  return page.getByRole('menuitem', { name: label, exact: true });
+}
+
+/** Gives or takes away the administrator role from the row's menu, confirming it. */
+async function changeRole(page: Page, row: Locator, user: TestUser, admin: boolean): Promise<void> {
+  await (
+    await menuEntry(page, row, user, t(admin ? 'admin.actions.grant' : 'admin.actions.revoke'))
+  ).click();
+  const key = admin ? 'admin.roleDialog.grant' : 'admin.roleDialog.revoke';
+  const dialog = page.getByRole('dialog', { name: t(`${key}.title`, { name: user.username }) });
+  await dialog.getByRole('button', { name: t(`${key}.confirm`), exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
 test.describe('Administration of users', () => {
   test('an administrator grants and removes the ADMIN role; it applies at once @P1', async ({
     page,
@@ -40,14 +64,10 @@ test.describe('Administration of users', () => {
     await signIn(admin);
 
     const row = await userRow(page, target);
-    // The row's switch, found by the name screen readers announce.
-    const toggle = row.getByRole('switch', {
-      name: t('admin.adminToggle', { name: target.username }),
-      exact: true,
-    });
-    await expect(toggle).not.toBeChecked();
-    await toggle.click();
-    await expect(toggle).toBeChecked();
+    const role = row.getByRole('cell').filter({ hasText: t('admin.role.member') });
+    await expect(role).toHaveCount(1);
+    await changeRole(page, row, target, true);
+    await expect(row.getByRole('cell', { name: t('admin.role.admin'), exact: true })).toBeVisible();
     // Saved, and the target's sessions are closed so the new role takes effect.
     await expect
       .poll(
@@ -62,8 +82,7 @@ test.describe('Administration of users', () => {
     ).toContain('ADMIN');
     expect((await target.api.get('/admin/users')).status).toBe(200);
 
-    await toggle.click();
-    await expect(toggle).not.toBeChecked();
+    await changeRole(page, row, target, false);
     await expect.poll(async () => (await target.api.get('/admin/users')).status).toBe(403);
   });
 
@@ -78,16 +97,14 @@ test.describe('Administration of users', () => {
     await signIn(admin);
 
     const row = await userRow(page, target);
-    await row
-      .getByRole('button', { name: t('admin.actions.linkOf', { name: target.username }) })
-      .click();
+    await (await menuEntry(page, row, target, t('admin.actions.link'))).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox').fill(account.tag);
     await dialog.getByRole('textbox').press('Enter');
     await dialog.getByRole('button', { name: t('admin.actions.link'), exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(row).toContainText(account.tag);
-    // The "Player" column shows the in-game name, to recognise who signed up.
+    // The "Game accounts" column shows the in-game name, to recognise who signed up.
     if (account.name) await expect(row).toContainText(account.name);
 
     const me = await target.api.me();
@@ -106,9 +123,7 @@ test.describe('Administration of users', () => {
     await signIn(admin);
 
     const row = await userRow(page, target);
-    await row
-      .getByRole('button', { name: t('admin.actions.deleteOf', { name: target.username }) })
-      .click();
+    await (await menuEntry(page, row, target, t('admin.actions.delete'))).click();
     const dialog = page.getByRole('dialog', { name: t('admin.deleteDialog.title') });
     const confirm = dialog.getByRole('button', { name: t('admin.actions.delete'), exact: true });
     await dialog
@@ -130,7 +145,7 @@ test.describe('Administration of users', () => {
     ).toBe(401);
   });
 
-  test('the ADMIN switch of each row is announced with the user’s name @P2', async ({
+  test('the menu of each row is announced with the user’s name @P2', async ({
     page,
     users,
     signIn,
@@ -139,10 +154,9 @@ test.describe('Administration of users', () => {
     const target = await users.create();
     await signIn(admin);
     const row = await userRow(page, target);
-    // The focusable switch itself carries the name (BUG-02, fixed).
-    await expect(row.getByRole('switch')).toHaveAccessibleName(
-      t('admin.adminToggle', { name: target.username }),
-    );
+    await expect(
+      row.getByRole('button', { name: t('admin.actions.menuOf', { name: target.username }) }),
+    ).toBeVisible();
   });
 
   test('the administrator’s own row cannot be demoted or deleted from the page @P2', async ({
@@ -153,9 +167,9 @@ test.describe('Administration of users', () => {
     const admin = await users.create({ admin: true });
     await signIn(admin);
     const row = await userRow(page, admin);
-    await expect(row.getByRole('switch')).toBeDisabled();
+    await expect(await menuEntry(page, row, admin, t('admin.actions.revokeOwn'))).toBeDisabled();
     await expect(
-      row.getByRole('button', { name: t('admin.actions.deleteOf', { name: admin.username }) }),
+      page.getByRole('menuitem', { name: t('admin.actions.deleteOwn'), exact: true }),
     ).toBeDisabled();
   });
 });

@@ -1,16 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BackendMessage } from '../../../core/backend/backend-api.types';
 import { backendErrors } from '../../../core/backend/backend-errors';
 import { SiteAdminService, SiteImageSlot } from '../../../core/backend/site-admin.service';
 import { SiteInfo } from '../../../core/site/site-info';
+import { HasUnsavedChanges } from '../../../core/utils/unsaved-changes';
 import { MAX_SOURCE_BYTES, prepareImage } from '../../../core/utils/prepare-image';
 import { Alert } from '../../../shared/components/alert/alert';
 import { FormErrors } from '../../../shared/components/form-errors/form-errors';
@@ -51,18 +59,28 @@ const MAX_SIDE: Record<SiteImageSlot, number> = { logo: 1024, group: 2400 };
     MatInputModule,
     MatProgressSpinnerModule,
     PageHeader,
-    RouterLink,
     ScrollFade,
     SiteTextsEditor,
     TranslatePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page--fill' },
+  host: { class: 'page--fill', '(window:beforeunload)': 'warnBeforeUnload($event)' },
   templateUrl: './site-page.html',
   styleUrl: './site-page.scss',
 })
-export class SitePage {
+export class SitePage implements HasUnsavedChanges {
   private readonly service = inject(SiteAdminService);
+  private readonly texts = viewChild(SiteTextsEditor);
+
+  /** The name or the texts were changed and not saved. */
+  hasUnsavedChanges(): boolean {
+    return this.dirty() || !!this.texts()?.dirty();
+  }
+
+  /** Reload or close with changes not saved: the browser asks first. */
+  protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsavedChanges()) event.preventDefault();
+  }
 
   protected readonly site = rxResource({ stream: () => this.service.get() });
   protected readonly maxName = MAX_SITE_NAME;
@@ -73,9 +91,10 @@ export class SitePage {
   protected readonly name = signal('');
   protected readonly shortName = signal('');
   protected readonly saving = signal(false);
-  protected readonly feedback = signal<{ kind: 'success' | 'error'; messages: BackendMessage[] } | null>(
-    null,
-  );
+  protected readonly feedback = signal<{
+    kind: 'success' | 'error';
+    messages: BackendMessage[];
+  } | null>(null);
 
   /** The slot being uploaded or removed. */
   protected readonly pictureBusy = signal<SiteImageSlot | null>(null);
@@ -88,11 +107,18 @@ export class SitePage {
   protected readonly valid = computed(() => {
     const name = this.name().trim();
     const short = this.shortName().trim();
-    return name.length >= 2 && name.length <= MAX_SITE_NAME && short.length >= 2 && short.length <= MAX_SITE_SHORT_NAME;
+    return (
+      name.length >= 2 &&
+      name.length <= MAX_SITE_NAME &&
+      short.length >= 2 &&
+      short.length <= MAX_SITE_SHORT_NAME
+    );
   });
   protected readonly dirty = computed(() => {
     const site = this.saved();
-    return !!site && (this.name().trim() !== site.name || this.shortName().trim() !== site.shortName);
+    return (
+      !!site && (this.name().trim() !== site.name || this.shortName().trim() !== site.shortName)
+    );
   });
 
   constructor() {

@@ -1,5 +1,12 @@
-@if (state.data()) {
-  @if (current(); as c) {
+@if (state.data(); as s) {
+  @if (!s.configured) {
+    <crn-alert tone="warning">
+      <p>
+        {{ 'announcementsAdmin.telegramOff' | translate }}
+        <a routerLink="/admin/telegram">{{ 'telegramAdmin.howTo' | translate }}</a>
+      </p>
+    </crn-alert>
+  } @else if (current(); as c) {
     <p class="channel">
       <crn-icon class="channel__icon" name="campaign" />
       <span>{{ 'telegramAdmin.announcementsChat.publishedIn' | translate }}</span>
@@ -16,18 +23,15 @@
           >{{ 'telegramAdmin.chats.cannotPost' | translate }}</crn-tag
         >
       }
-      <a class="channel__manage" routerLink="." [queryParams]="{ tab: 'channels' }" replaceUrl>{{
-        'publishing.tabs.channels' | translate
+      <a class="channel__manage" routerLink="/admin/telegram">{{
+        'telegramAdmin.announcementsChat.change' | translate
       }}</a>
     </p>
   } @else {
     <crn-alert tone="warning">
       <p>
         {{ 'telegramAdmin.announcementsChat.missing' | translate }}
-        <a routerLink="." [queryParams]="{ tab: 'channels' }" replaceUrl>{{
-          'publishing.tabs.channels' | translate
-        }}</a
-        >.
+        <a routerLink="/admin/telegram">{{ 'nav.telegram' | translate }}</a>.
       </p>
     </crn-alert>
   }

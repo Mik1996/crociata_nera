@@ -1,13 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { TelegramChat, TelegramStatus } from '../../../core/backend/backend-api.types';
 import { provideCocApiTest } from '../../../testing/fixtures';
-import { PublishingPage } from './publishing-page';
+import { AnnouncementsPage } from './announcements/announcements-page';
+import { BaseProposalsPage } from './bases/base-proposals-page';
+import { TelegramPage } from './channels/telegram-page';
 
-/** Test data and set-up shared by the specs of the Publications page and its tabs. */
+/** Test data and set-up shared by the specs of the publication pages (bases, announcements, Telegram). */
 export const STATUS_URL = '/api/v1/admin/telegram';
 export const ANNOUNCEMENTS_URL = '/api/v1/admin/announcements';
 
@@ -57,11 +60,19 @@ export const ok = <T>(result: T, messages: unknown[] = []) => ({
   status: { code: 200, name: 'HTTP_STATUS.OK' },
 });
 
+/** The pages that took the place of the tabs of the old Publications page. */
+const PAGES: Record<string, Type<unknown>> = {
+  bases: BaseProposalsPage,
+  announcements: AnnouncementsPage,
+  channels: TelegramPage,
+};
+
 /**
- * Renders the Publications page on a tab, answering the status of the bot (and the announcements,
- * empty, and their settings on their tab; the proposals come from the mock data).
+ * Renders a page of the publications (`bases`, `announcements` or `channels`: Telegram), answering
+ * the status of the bot when the page reads it (and the announcements, empty, and their settings;
+ * the proposals come from the mock data).
  */
-export async function renderPublishingPage(tab?: string, initial: TelegramStatus = status) {
+export async function renderPublishingPage(tab = 'bases', initial: TelegramStatus = status) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -72,10 +83,9 @@ export async function renderPublishingPage(tab?: string, initial: TelegramStatus
     ],
   });
   const httpMock = TestBed.inject(HttpTestingController);
-  const fixture = TestBed.createComponent(PublishingPage);
-  if (tab) fixture.componentRef.setInput('tab', tab);
+  const fixture = TestBed.createComponent(PAGES[tab] ?? BaseProposalsPage);
   fixture.detectChanges();
-  httpMock.expectOne(STATUS_URL).flush(ok(initial));
+  httpMock.match(STATUS_URL).forEach((r) => r.flush(ok(initial)));
   httpMock.match((r) => r.url === ANNOUNCEMENTS_URL).forEach((r) => r.flush(ok([])));
   httpMock
     .match((r) => r.url === `${ANNOUNCEMENTS_URL}/settings`)

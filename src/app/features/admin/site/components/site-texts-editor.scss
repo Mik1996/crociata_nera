@@ -30,25 +30,40 @@ crn-segmented-control {
 }
 
 .group {
-  display: grid;
-  gap: $space-s;
-  margin: 0 0 $space-m;
-  padding: 0;
-  border: 0;
-
-  legend {
-    margin-bottom: $space-s;
-    padding: 0;
-    font-weight: 600;
-  }
+  margin: 0 0 $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
 }
 
-// The field, then "Restore" beside it.
+.group__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-m;
+  align-items: baseline;
+  padding: $space-s $space-m;
+  cursor: pointer;
+}
+
+.group__name {
+  font-weight: 600;
+}
+
+.group__count {
+  font-size: var(--cn-fs-sm);
+}
+
+.group__fields {
+  display: grid;
+  gap: $space-s;
+  margin: 0;
+  padding: $space-s $space-m $space-m;
+  border: 0;
+}
+
+// The field, then "Default text" under it, on the right.
 .text {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
   gap: $space-xs;
-  align-items: start;
 }
 
 .counter {
@@ -56,12 +71,37 @@ crn-segmented-control {
 }
 
 .text__reset {
-  margin-top: $space-xs;
+  justify-self: end;
+  margin-top: calc(-1 * #{$space-xs});
+  --mat-button-text-container-height: 1.75rem;
+  --mat-button-text-label-text-size: var(--cn-fs-xs);
 }
 
-.actions {
+// Save bar: at the end of the form, and stuck to the bottom of the page while something is unsaved.
+.save-bar {
   display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+  align-items: center;
   justify-content: flex-end;
+  margin-top: $space-m;
+  padding: $space-s 0;
+}
+
+.save-bar--dirty {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: $space-s $space-m;
+  border: 1px solid var(--cn-gold);
+  border-radius: $radius-m;
+  background: var(--cn-surface-2);
+}
+
+.save-bar__note {
+  margin-inline-end: auto;
+  color: var(--cn-gold);
+  font-weight: 600;
 }
 
 .feedback {

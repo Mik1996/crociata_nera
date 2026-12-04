@@ -1,0 +1,11 @@
+@let key = data.admin ? 'admin.roleDialog.grant' : 'admin.roleDialog.revoke';
+<crn-confirm-dialog
+  [danger]="!data.admin"
+  [title]="key + '.title' | translate: { name: data.user.username }"
+  [confirmLabel]="key + '.confirm' | translate"
+  [busy]="busy()"
+  [errors]="errors()"
+  (confirm)="submit()"
+>
+  <p class="intro">{{ key + '.text' | translate: { name: data.user.username } }}</p>
+</crn-confirm-dialog>

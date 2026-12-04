@@ -211,6 +211,14 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   and of the Swagger UI page (`backend/src/app/api/v1/docs/route.ts`) are allowed by sha256 hash: changing
   them (even whitespace) means updating the hash (README "Content Security Policy"). A new external host
   (images, fonts, scripts) must be added to the policy too.
+- Administration (`features/admin/`, `adminGuard` on the `/admin` parent route, for administrators only, reached from
+  "Administration" of the account menu with the count of `PendingPublications`; not in the side navigation): `/admin` "To
+  do" (what waits: proposals, drafts, Telegram problems, each a link; then every page), `/admin/users`, `/admin/clans`,
+  `/admin/site` (asks before leaving with unsaved changes, `unsavedChangesGuard`), `/admin/bases` (proposals,
+  `?status=`), `/admin/announcements` (`?view=drafts|history|settings`, one level of tabs), `/admin/telegram` (channels,
+  base posts, bot details folded). `/admin/publishing?tab=` (the old page with tabs) redirects to them. Admin pages use
+  `<crn-page-header compact>` and a `.cn-page-lead` line; actions of a row go in a "⋮" menu with written-out entries
+  (`menu-danger` for destructive ones, `matMenuItemIcon` on the icons); a role change is confirmed.
 - Check visual changes in a real browser before declaring them done (mock server
   `npm run start:mock` for public pages; pages needing a session cannot be seen in mock mode).
 
@@ -295,7 +303,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `ImageStore` interface; max 400 bases for the free cluster). `GET /base-images/{key}/{variant}` is
   public: the key is random and changes with the image, so responses are cached as immutable.
 - Telegram (`backend/src/modules/telegram/`, off without `TELEGRAM_BOT_TOKEN`): every published base is
-  posted in the channel bound to its town hall (`TelegramChats`, set in the Channels tab of `/admin/publishing`), picture as JPEG,
+  posted in the channel bound to its town hall (`TelegramChats`, set on the Telegram page `/admin/telegram`), picture as JPEG,
   Italian caption (troops in English, author = linked account with the highest role, then town hall,
   chosen once) and a "copy base" button. `requestBasePostSync()` (called after every change of the
   arsenal and every 5 min) compares each base with its `TelegramBasePosts` record and sends, edits,
@@ -313,7 +321,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `AnnouncementBaselines.kindsSince`; a clan reaching a new level, read with its records (`ClanRecords.clanLevel`, picture: its game badge `badgeUrl`),
   one open draft per clan, the first time starting from the lowest level of its wars of the last 14 days,
   `AnnouncementBaselines.clanLevel`; opponent badges read from `api-assets.clashofclans.com` only), published or
-  discarded by administrators in the Announcements tab of `/admin/publishing` (site only, no Telegram buttons;
+  discarded by administrators on `/admin/announcements` (site only, no Telegram buttons;
   views `?view=`: drafts and history as backend tables, a draft opened in a dialog, bulk discard, settings),
   where a switch per kind turns its drafts on or off (`AnnouncementSettings`, `announcement-settings.service.ts`:
   what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). War calls (`warCall`, `war-call.service.ts`) are written by

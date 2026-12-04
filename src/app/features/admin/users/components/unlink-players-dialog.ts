@@ -3,11 +3,11 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { concatMap, from, last } from 'rxjs';
-import { AdminService } from '../../../core/backend/admin.service';
-import { AdminUser, BackendMessage } from '../../../core/backend/backend-api.types';
-import { backendErrors } from '../../../core/backend/backend-errors';
+import { AdminService } from '../../../../core/backend/admin.service';
+import { AdminUser, BackendMessage } from '../../../../core/backend/backend-api.types';
+import { backendErrors } from '../../../../core/backend/backend-errors';
 import type { AdminUserDialogData } from './link-players-dialog';
-import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 
 export interface UnlinkPlayersDialogData extends AdminUserDialogData {
   /** Called after each account unlinked, so the table is right even if a later one fails. */

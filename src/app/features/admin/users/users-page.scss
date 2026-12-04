@@ -1,0 +1,77 @@
+@use 'variables' as *;
+
+// Phones: two columns (user, menu) fit the screen, no sideways scrolling.
+.users--compact {
+  --crn-table-min-width: 0rem;
+}
+
+.feedback {
+  margin-bottom: $space-m;
+
+  p {
+    margin: 0.1rem 0;
+  }
+}
+
+.user {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  align-items: center;
+}
+
+.user__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.email {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  align-items: center;
+  margin-top: $space-xs;
+  font-size: var(--cn-fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.accounts {
+  display: grid;
+  gap: $space-xs;
+  margin: $space-xs 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 $space-xs;
+  align-items: center;
+  --crn-icon-size: 1.125rem;
+}
+
+.account__name {
+  font-weight: 600;
+}
+
+.account__tag {
+  font-size: var(--cn-fs-xs);
+}
+
+.none {
+  font-size: var(--cn-fs-sm);
+}
+
+.actions {
+  width: 3rem;
+  text-align: end;
+}
+
+.unverified {
+  color: var(--cn-gold);
+}
+
+.ok {
+  color: var(--cn-win);
+}

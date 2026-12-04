@@ -40,7 +40,7 @@ Search before designing; most features have a sibling to mirror:
 | Read-only page with a backend table | `features/raids/raids-page.*` + `backend/src/modules/raids/raid-members.table.ts` |
 | Page with admin actions and dialogs | `features/cwl-selection/` (+ `components/*-dialog.ts`) |
 | User-submitted content with moderation | `features/bases/` + `features/admin/publishing/bases/` |
-| Admin tab | `features/admin/publishing/publishing-page.*` tabs |
+| Admin page | a page under `features/admin/` (e.g. `publishing/channels/telegram-page.*`), its route under `/admin` in `app.routes.ts`, its entry in `adminMenu` (`layout/shell.ts`) and in the sections of `overview/admin-overview-page.ts` |
 | Data synced on a schedule | a module under `backend/src/modules/*/…-sync.service.ts` called by `lib/scheduler/war-sync-scheduler.ts` |
 | Live CoC datum in the official format | `GET /clan`, `/wars/current` (`modules/clan/clan-live.service.ts`) |
 | PDF of a table | `features/raids/raid-members-pdf.ts` (`TablePdf`) |

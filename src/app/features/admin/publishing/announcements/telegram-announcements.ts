@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { MatChipsModule } from '@angular/material/chips';
-import { Router } from '@angular/router';
+import { MatTabsModule } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PendingPublications } from '../../../../core/backend/pending-publications';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { IconName } from '../../../../shared/components/icon/icon-names';
+import { SwipeTabs } from '../../../../shared/directives/swipe-tabs';
 import { AnnouncementDrafts } from './announcement-drafts';
 import { AnnouncementHistory } from './announcement-history';
 import { AnnouncementSettingsForm } from './announcement-settings-form';
@@ -19,7 +20,7 @@ export const ANNOUNCEMENTS_VIEWS: readonly { id: AnnouncementsView; icon: IconNa
 ];
 
 /**
- * Announcements tab of the Publications page (administrators), in three views so that none grows
+ * The announcements page (administrators), in three views so that none grows
  * with the others: the drafts waiting for a decision (looked at, captions changed, published or
  * discarded), the history of those published or discarded (a table paged by the backend), and the
  * kinds that get drafts. The view is in the URL (`?view=history`).
@@ -27,7 +28,9 @@ export const ANNOUNCEMENTS_VIEWS: readonly { id: AnnouncementsView; icon: IconNa
 @Component({
   selector: 'crn-telegram-announcements',
   imports: [
-    MatChipsModule,
+    MatTabsModule,
+    RouterLink,
+    SwipeTabs,
     TranslatePipe,
     AnnouncementDrafts,
     AnnouncementHistory,
@@ -39,7 +42,6 @@ export const ANNOUNCEMENTS_VIEWS: readonly { id: AnnouncementsView; icon: IconNa
   styleUrl: './telegram-announcements.scss',
 })
 export class TelegramAnnouncements {
-  private readonly router = inject(Router);
   protected readonly pending = inject(PendingPublications);
   protected readonly views = ANNOUNCEMENTS_VIEWS;
 
@@ -48,14 +50,4 @@ export class TelegramAnnouncements {
   protected readonly current = computed<AnnouncementsView>(
     () => (ANNOUNCEMENTS_VIEWS.find((v) => v.id === this.view()) ?? ANNOUNCEMENTS_VIEWS[0]).id,
   );
-
-  protected select(view: AnnouncementsView | undefined): void {
-    // Clicking the chip already selected leaves it selected.
-    if (!view || view === this.current()) return;
-    void this.router.navigate([], {
-      queryParams: { view: view === ANNOUNCEMENTS_VIEWS[0].id ? null : view },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
-  }
 }

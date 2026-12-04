@@ -1,29 +1,38 @@
-<mat-chip-listbox
+<nav
+  mat-tab-nav-bar
+  crnSwipeTabs
   class="views"
-  hideSingleSelectionIndicator
+  [tabPanel]="panel"
   [attr.aria-label]="'announcementsAdmin.views.label' | translate"
-  [value]="current()"
-  (change)="select($event.value)"
 >
   @for (v of views; track v.id) {
-    <mat-chip-option [value]="v.id" [selectable]="current() !== v.id">
-      <crn-icon matChipAvatar [name]="v.icon" />
+    <a
+      mat-tab-link
+      routerLink="."
+      [queryParams]="{ view: v.id === views[0].id ? null : v.id }"
+      queryParamsHandling="merge"
+      replaceUrl
+      [active]="current() === v.id"
+    >
+      <crn-icon class="views__icon" [name]="v.icon" />
       {{ 'announcementsAdmin.views.' + v.id | translate }}
       @if (v.id === 'drafts' && pending.counts().announcements; as n) {
         <span class="count cn-num">{{ n }}</span>
       }
-    </mat-chip-option>
+    </a>
   }
-</mat-chip-listbox>
+</nav>
 
-@switch (current()) {
-  @case ('history') {
-    <crn-announcement-history />
+<mat-tab-nav-panel #panel>
+  @switch (current()) {
+    @case ('history') {
+      <crn-announcement-history />
+    }
+    @case ('settings') {
+      <crn-announcement-settings-form />
+    }
+    @default {
+      <crn-announcement-drafts />
+    }
   }
-  @case ('settings') {
-    <crn-announcement-settings-form />
-  }
-  @default {
-    <crn-announcement-drafts />
-  }
-}
+</mat-tab-nav-panel>

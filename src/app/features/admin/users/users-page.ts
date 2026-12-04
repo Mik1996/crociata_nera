@@ -6,33 +6,35 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSortModule } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { map, Observable } from 'rxjs';
-import { AdminService, AdminUserQuery } from '../../core/backend/admin.service';
-import { AuthService } from '../../core/backend/auth.service';
-import { AdminUser, BackendMessage } from '../../core/backend/backend-api.types';
-import { backendErrors } from '../../core/backend/backend-errors';
-import { LocalDatePipe } from '../../core/i18n/locale-pipes';
-import { Icon } from '../../shared/components/icon/icon';
-import { PageHeader } from '../../shared/components/page-header/page-header';
-import { serverTable } from '../../shared/components/table/server-table';
-import { Table } from '../../shared/components/table/table';
+import { map } from 'rxjs';
+import { AdminService, AdminUserQuery } from '../../../core/backend/admin.service';
+import { AuthService } from '../../../core/backend/auth.service';
+import { AdminUser, BackendMessage } from '../../../core/backend/backend-api.types';
+import { LocalDatePipe } from '../../../core/i18n/locale-pipes';
+import { Alert } from '../../../shared/components/alert/alert';
+import { Icon } from '../../../shared/components/icon/icon';
+import { PageHeader } from '../../../shared/components/page-header/page-header';
+import { serverTable } from '../../../shared/components/table/server-table';
+import { Table } from '../../../shared/components/table/table';
 import {
   DayRange,
   dayRangeInstants,
   TableFilters,
   TableQuery,
-} from '../../shared/components/table/table-filters';
-import { PendingPublications } from '../../core/backend/pending-publications';
-import { Tag } from '../../shared/components/tag/tag';
-import { ScrollFade } from '../../shared/directives/scroll-fade';
+} from '../../../shared/components/table/table-filters';
+import { Tag } from '../../../shared/components/tag/tag';
+import { ScrollFade } from '../../../shared/directives/scroll-fade';
+import { AdminRoleDialog, AdminRoleDialogData } from './components/admin-role-dialog';
 import { DeleteUserDialog } from './components/delete-user-dialog';
 import { AdminUserDialogData, LinkPlayersDialog } from './components/link-players-dialog';
 import { UnlinkPlayersDialog, UnlinkPlayersDialogData } from './components/unlink-players-dialog';
@@ -43,7 +45,6 @@ const PAGE_SIZE = 25;
 /** Backend field of each sortable column. */
 const SORT_FIELDS: Record<string, AdminUserQuery['sort']> = {
   user: 'username',
-  verified: 'verified',
   createdAt: 'createdAt',
 };
 
@@ -53,14 +54,15 @@ export function userQuery(query: TableQuery): AdminUserQuery {
   const text = (column: string) => (filters[column] as string | undefined)?.trim() || undefined;
   const flag = (column: string) => filters[column] as boolean | undefined;
   const created = dayRangeInstants(filters['createdAt'] as DayRange | undefined);
+  // One filter for the game accounts: a tag when it starts with "#", otherwise a name.
+  const account = text('accounts');
   const params: AdminUserQuery = {
     page: query.pageIndex + 1,
     limit: query.pageSize || PAGE_SIZE,
     user: text('user'),
-    playerTag: text('playerTag'),
-    player: text('player'),
-    admin: flag('admin'),
-    verified: flag('verified'),
+    playerTag: account?.startsWith('#') ? account : undefined,
+    player: account && !account.startsWith('#') ? account : undefined,
+    admin: flag('role'),
     createdFrom: created.from,
     createdBefore: created.before,
     ...(sort.direction && SORT_FIELDS[sort.active]
@@ -80,49 +82,56 @@ const DIALOG_CONFIG = {
 } as const;
 
 /**
- * Administration: registered users, ADMIN role, linked player tags and deletion of users. Links to
- * the Publications page (`/admin/publishing`: base proposals, announcements, Telegram channels),
- * with how many of them wait for a decision.
+ * Users (administrators): who signed up, their game accounts and who is an administrator. Every
+ * action of a row is in its menu, written out: link or unlink accounts, give or take away the
+ * administrator role (confirmed), delete. On phones a row is one column (accounts and role under
+ * the name) beside its menu.
  */
 @Component({
-  selector: 'crn-admin-page',
+  selector: 'crn-users-page',
   imports: [
+    NgTemplateOutlet,
     Table,
     MatButtonModule,
-    Icon,
-    MatSlideToggleModule,
+    MatMenuModule,
     MatSortModule,
     MatTableModule,
     MatTooltipModule,
     TranslatePipe,
     LocalDatePipe,
+    Alert,
+    Icon,
     PageHeader,
-    RouterLink,
     ScrollFade,
     Tag,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
-  templateUrl: './admin-page.html',
-  styleUrl: './admin-page.scss',
+  templateUrl: './users-page.html',
+  styleUrl: './users-page.scss',
 })
-export class AdminPage {
+export class UsersPage {
   private readonly admin = inject(AdminService);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  /** What waits on the Publications page: the badge of its button. */
-  protected readonly pending = inject(PendingPublications);
   protected readonly myId = computed(() => this.auth.user()?.id ?? null);
 
-  protected readonly columns = ['user', 'player', 'playerTag', 'admin', 'verified', 'createdAt', 'actions'];
+  /** Phones: the accounts and the role go under the name, beside the menu. */
+  protected readonly compactRows = toSignal(
+    inject(BreakpointObserver)
+      .observe('(max-width: 599.98px)')
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+  protected readonly columns = computed(() =>
+    this.compactRows() ? ['user', 'actions'] : ['user', 'accounts', 'role', 'createdAt', 'actions'],
+  );
 
   /** Filters by column: the backend applies them (as the sort and the pages). */
   protected readonly filters: TableFilters<AdminUser> = {
     user: { type: 'text', placeholder: 'admin.userPlaceholder' },
-    player: { type: 'text' },
-    playerTag: { type: 'text' },
-    admin: { type: 'boolean' },
-    verified: { type: 'boolean' },
+    accounts: { type: 'text', placeholder: 'admin.accountsPlaceholder' },
+    role: { type: 'boolean' },
     createdAt: { type: 'date' },
   };
   protected readonly pageSize = PAGE_SIZE;
@@ -143,18 +152,13 @@ export class AdminPage {
     computation: (total, previous) => (total >= 0 ? total : (previous?.value ?? 0)),
   });
 
-  protected readonly busy = signal<string | null>(null);
   protected readonly feedback = signal<{
     kind: 'success' | 'error';
     messages: BackendMessage[];
   } | null>(null);
 
-  /** In-game names of the linked accounts, comma separated (those the backend could not read left out). */
-  protected playerNames(user: AdminUser): string {
-    return user.players
-      .map((p) => p.name)
-      .filter((name): name is string => !!name)
-      .join(', ');
+  protected isAdmin(user: AdminUser): boolean {
+    return user.roles.includes('ADMIN');
   }
 
   /** "Link": Clash of Clans accounts linked by hand, without the in-game token. */
@@ -202,29 +206,16 @@ export class AdminPage {
       });
   }
 
-  protected toggleAdmin(user: AdminUser, admin: boolean): void {
-    this.update(user, { roles: admin ? ['USER', 'ADMIN'] : ['USER'] });
-  }
-
-  private update(user: AdminUser, changes: Parameters<AdminService['updateUser']>[1]): void {
-    this.apply(user, this.admin.updateUser(user.id, changes));
-  }
-
-  /** Runs a change of a user and puts the updated user in the table. */
-  private apply(user: AdminUser, request: Observable<AdminUser>): void {
-    this.busy.set(user.id);
+  /** Gives (`admin`) or takes away the administrator role, once confirmed. */
+  protected openRole(user: AdminUser, admin: boolean): void {
     this.feedback.set(null);
-    request.subscribe({
-      next: (updated) => {
-        this.updated(updated);
-        this.busy.set(null);
-      },
-      error: (error: unknown) => {
-        const { fields, general } = backendErrors(error);
-        this.feedback.set({ kind: 'error', messages: [...general, ...fields] });
-        this.busy.set(null);
-      },
-    });
+    this.dialog
+      .open<AdminRoleDialog, AdminRoleDialogData, AdminUser>(AdminRoleDialog, {
+        ...DIALOG_CONFIG,
+        data: { user, admin },
+      })
+      .afterClosed()
+      .subscribe((updated) => updated && this.updated(updated));
   }
 
   /** Puts the updated user in the table and says so. */

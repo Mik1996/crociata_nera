@@ -110,11 +110,8 @@
   flex-wrap: wrap;
   grid-column: 1 / -1;
   justify-content: flex-end;
+  align-items: center;
   gap: $space-xs;
-}
-
-.clan__archive:not(:disabled) {
-  color: var(--cn-red-text);
 }
 
 @container (min-width: 48rem) {

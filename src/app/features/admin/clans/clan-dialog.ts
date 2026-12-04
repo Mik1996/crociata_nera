@@ -25,7 +25,7 @@ import { FormErrors } from '../../../shared/components/form-errors/form-errors';
 import { Icon } from '../../../shared/components/icon/icon';
 import { Select, SelectOption } from '../../../shared/components/select/select';
 import { PLAYER_TAG_PATTERN } from '../../auth/auth-form';
-import { normalizePlayerTag } from '../components/link-players-dialog';
+import { normalizePlayerTag } from '../users/components/link-players-dialog';
 
 export interface ClanDialogData {
   /** The clan to change; `null` to add one. */
@@ -55,7 +55,10 @@ const LOOKS: readonly ClanLookName[] = ['black', 'red', 'gold', 'custom'];
 const DEFAULT_COLORS = { base: '#1f6fb2', accent: '#e2b24c' }; // color-lint: allow (form data, see above)
 
 /** What each slot asks for, and the size shown in the dialog. */
-const SLOT_RULES: Record<ClanImageSlot, { kind: 'crest' | 'mascot'; preview: string; maxSide: number }> = {
+const SLOT_RULES: Record<
+  ClanImageSlot,
+  { kind: 'crest' | 'mascot'; preview: string; maxSide: number }
+> = {
   crest: { kind: 'crest', preview: '256', maxSide: 1024 },
   stand: { kind: 'mascot', preview: '360', maxSide: 1536 },
   guard: { kind: 'mascot', preview: '360', maxSide: 1536 },
@@ -124,7 +127,10 @@ export class ClanDialog {
 
   protected readonly lookOptions = computed<SelectOption<ClanLookName>[]>(() => {
     this.language.current();
-    return LOOKS.map((look) => ({ value: look, label: this.language.t(`clansAdmin.look.${look}`) }));
+    return LOOKS.map((look) => ({
+      value: look,
+      label: this.language.t(`clansAdmin.look.${look}`),
+    }));
   });
 
   protected readonly busy = signal(false);
@@ -140,7 +146,9 @@ export class ClanDialog {
 
   /** The settings can be saved: a valid slug, and for a new clan a clan found in the game. */
   protected readonly canSave = computed(
-    () => this.slugValid() && (!this.adding || this.clan() !== null || this.found()?.registered === null),
+    () =>
+      this.slugValid() &&
+      (!this.adding || this.clan() !== null || this.found()?.registered === null),
   );
 
   protected title(): string {
@@ -232,13 +240,17 @@ export class ClanDialog {
       return;
     }
     if (file.size > MAX_SOURCE_BYTES) {
-      this.setPictureError(slot, { key: 'ERROR.IMAGE_IS_TOO_LARGE', params: { max: MAX_SOURCE_BYTES / 1024 / 1024 } });
+      this.setPictureError(slot, {
+        key: 'ERROR.IMAGE_IS_TOO_LARGE',
+        params: { max: MAX_SOURCE_BYTES / 1024 / 1024 },
+      });
       return;
     }
     this.pictureBusy.set(slot);
     let image: Blob;
     try {
-      image = (await prepareImage(file, { maxSide: SLOT_RULES[slot].maxSide, transparent: true })).blob;
+      image = (await prepareImage(file, { maxSide: SLOT_RULES[slot].maxSide, transparent: true }))
+        .blob;
     } catch {
       this.setPictureError(slot, { key: 'ERROR.IMAGE_IS_NOT_VALID' });
       this.pictureBusy.set(null);

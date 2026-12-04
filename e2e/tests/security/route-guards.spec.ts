@@ -16,7 +16,15 @@ const CLAN_PAGES = [
   // Read-only for members; closing and exclusions are for the leader of Crociata Nera.
   '/cwl-selection',
 ];
-const ADMIN_PAGES = ['/admin', '/admin/publishing'];
+const ADMIN_PAGES = [
+  '/admin',
+  '/admin/users',
+  '/admin/clans',
+  '/admin/site',
+  '/admin/bases',
+  '/admin/announcements',
+  '/admin/telegram',
+];
 
 /**
  * Opens `path` in a new tab of the same browser (same session) and checks where the router
@@ -39,6 +47,9 @@ async function expectLanding(page: Page, path: string, expected: string): Promis
 }
 
 test.describe('Page access by kind of visitor', () => {
+  // One new tab per page: with every page of the administration the default 30 s are too few.
+  test.describe.configure({ timeout: 90_000 });
+
   test('signed-out visitors are sent to the welcome page, which keeps the page asked for @cross @P0', async ({
     page,
   }) => {
@@ -114,6 +125,14 @@ test.describe('Page access by kind of visitor', () => {
     for (const path of [...CLAN_PAGES, ...ADMIN_PAGES, '/profile']) {
       await expectLanding(page, path, path);
     }
+    // The old page of the publications leads to the page that took each tab's place.
+    await expectLanding(page, '/admin/publishing', '/admin/bases');
+    await expectLanding(page, '/admin/publishing?tab=channels', '/admin/telegram');
+    await expectLanding(
+      page,
+      '/admin/publishing?tab=announcements&view=settings',
+      '/admin/announcements?view=settings',
+    );
   });
 
   test('signed-in users do not see the sign-in and sign-up pages @P2', async ({

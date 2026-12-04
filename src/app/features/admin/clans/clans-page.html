@@ -1,15 +1,11 @@
 <div crnScrollFade class="page__scroll page__scroll--bleed">
   <crn-page-header
     flush
+    compact
     scene="candle"
     [kicker]="'kicker.admin' | translate"
     [title]="'clansAdmin.title' | translate"
-    [subtitle]="'clansAdmin.subtitle' | translate"
   >
-    <a mat-stroked-button routerLink="/admin">
-      <crn-icon matButtonIcon name="arrow_back" />
-      {{ 'publishing.backToAdmin' | translate }}
-    </a>
     <button mat-flat-button type="button" (click)="openAdd()">
       <crn-icon matButtonIcon name="add" />
       {{ 'clansAdmin.actions.add' | translate }}
@@ -17,6 +13,7 @@
   </crn-page-header>
 
   <div class="page__body">
+    <p class="cn-page-lead">{{ 'clansAdmin.subtitle' | translate }}</p>
     @if (feedback(); as f) {
       <crn-alert class="feedback" [tone]="f.kind">
         @for (m of f.messages; track $index) {
@@ -52,7 +49,9 @@
               </h2>
               <p class="clan__tags">
                 @if (c.main) {
-                  <crn-tag tone="gold" appearance="solid">{{ 'clansAdmin.main' | translate }}</crn-tag>
+                  <crn-tag tone="gold" appearance="solid">{{
+                    'clansAdmin.main' | translate
+                  }}</crn-tag>
                 }
                 @if (c.status === 'archived') {
                   <crn-tag tone="danger">{{ 'clansAdmin.status.archived' | translate }}</crn-tag>
@@ -90,75 +89,78 @@
                   </div>
                 }
                 <div>
-                  <dt>{{ 'clansAdmin.facts.pictures' | translate }}</dt>
+                  <dt>{{ 'clansAdmin.facts.crest' | translate }}</dt>
                   <dd>
                     {{
-                      'clansAdmin.facts.picturesValue'
-                        | translate: { crest: c.images.crest ? 1 : 0, poses: poses(c) }
+                      (c.images.crest ? 'clansAdmin.facts.crestYes' : 'clansAdmin.facts.crestNo')
+                        | translate
                     }}
                   </dd>
+                </div>
+                <div>
+                  <dt>{{ 'clansAdmin.facts.mascot' | translate }}</dt>
+                  <dd>{{ 'clansAdmin.facts.poses' | translate: { n: poses(c) } }}</dd>
                 </div>
               </dl>
             </div>
 
             <div class="clan__actions">
-              @if (!c.main) {
-                <button
-                  mat-icon-button
-                  type="button"
-                  [disabled]="busy() !== null || !canMove(c, -1)"
-                  [matTooltip]="'clansAdmin.actions.up' | translate"
-                  [attr.aria-label]="'clansAdmin.actions.upOf' | translate: { name: c.name }"
-                  (click)="move(c, -1)"
-                >
-                  <crn-icon name="arrow_upward" />
-                </button>
-                <button
-                  mat-icon-button
-                  type="button"
-                  [disabled]="busy() !== null || !canMove(c, 1)"
-                  [matTooltip]="'clansAdmin.actions.down' | translate"
-                  [attr.aria-label]="'clansAdmin.actions.downOf' | translate: { name: c.name }"
-                  (click)="move(c, 1)"
-                >
-                  <crn-icon name="arrow_downward" />
-                </button>
-              }
               <button
-                mat-icon-button
+                mat-stroked-button
                 type="button"
                 [disabled]="busy() !== null"
-                [matTooltip]="'clansAdmin.actions.edit' | translate"
                 [attr.aria-label]="'clansAdmin.actions.editOf' | translate: { name: c.name }"
                 (click)="openEdit(c)"
               >
-                <crn-icon name="edit" />
+                <crn-icon matButtonIcon name="edit" />
+                {{ 'clansAdmin.actions.edit' | translate }}
               </button>
               @if (!c.main) {
-                @if (c.status === 'archived') {
+                <button
+                  mat-icon-button
+                  type="button"
+                  [disabled]="busy() !== null"
+                  [matMenuTriggerFor]="more"
+                  [attr.aria-label]="'clansAdmin.actions.menuOf' | translate: { name: c.name }"
+                >
+                  <crn-icon name="more_vert" />
+                </button>
+                <mat-menu #more="matMenu" xPosition="before">
                   <button
-                    mat-icon-button
+                    mat-menu-item
                     type="button"
-                    [disabled]="busy() !== null"
-                    [matTooltip]="'clansAdmin.actions.restore' | translate"
-                    [attr.aria-label]="'clansAdmin.actions.restoreOf' | translate: { name: c.name }"
-                    (click)="restore(c)"
+                    [disabled]="!canMove(c, -1)"
+                    (click)="move(c, -1)"
                   >
-                    <crn-icon name="unarchive" />
+                    <crn-icon matMenuItemIcon name="arrow_upward" />
+                    <span>{{ 'clansAdmin.actions.up' | translate }}</span>
                   </button>
-                } @else {
                   <button
-                    mat-icon-button
+                    mat-menu-item
                     type="button"
-                    class="clan__archive"
-                    [disabled]="busy() !== null"
-                    [matTooltip]="'clansAdmin.actions.archive' | translate"
-                    [attr.aria-label]="'clansAdmin.actions.archiveOf' | translate: { name: c.name }"
-                    (click)="openArchive(c)"
+                    [disabled]="!canMove(c, 1)"
+                    (click)="move(c, 1)"
                   >
-                    <crn-icon name="archive" />
+                    <crn-icon matMenuItemIcon name="arrow_downward" />
+                    <span>{{ 'clansAdmin.actions.down' | translate }}</span>
                   </button>
-                }
+                  @if (c.status === 'archived') {
+                    <button mat-menu-item type="button" (click)="restore(c)">
+                      <crn-icon matMenuItemIcon name="unarchive" />
+                      <span>{{ 'clansAdmin.actions.restore' | translate }}</span>
+                    </button>
+                  } @else {
+                    <button
+                      mat-menu-item
+                      type="button"
+                      class="menu-danger"
+                      (click)="openArchive(c)"
+                    >
+                      <crn-icon matMenuItemIcon name="archive" />
+                      <span>{{ 'clansAdmin.actions.archive' | translate }}</span>
+                    </button>
+                  }
+                </mat-menu>
               }
             </div>
           </li>

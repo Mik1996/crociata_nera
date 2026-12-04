@@ -253,6 +253,7 @@ export class Shell {
       { label: 'nav.group.alliance', items: this.publicItems },
     ];
   });
+
   protected readonly settingsItem: MenuItem = {
     path: '/settings',
     label: 'nav.settings',

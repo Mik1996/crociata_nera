@@ -1,6 +1,6 @@
 ---
 name: crn-announcements
-description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the Announcements tab of /admin/publishing.
+description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the announcements page /admin/announcements.
 ---
 
 # Announcements (Telegram)

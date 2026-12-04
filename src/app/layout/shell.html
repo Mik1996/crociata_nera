@@ -131,18 +131,6 @@
           <a mat-menu-item routerLink="/admin">
             <crn-icon name="admin_panel_settings" />
             <span>{{ 'auth.account.admin' | translate }}</span>
-          </a>
-          <a mat-menu-item routerLink="/admin/clans">
-            <crn-icon name="shield" />
-            <span>{{ 'auth.account.clans' | translate }}</span>
-          </a>
-          <a mat-menu-item routerLink="/admin/site">
-            <crn-icon name="flag" />
-            <span>{{ 'auth.account.site' | translate }}</span>
-          </a>
-          <a mat-menu-item routerLink="/admin/publishing">
-            <crn-icon name="campaign" />
-            <span>{{ 'auth.account.publishing' | translate }}</span>
             @if (pendingPublications.count(); as n) {
               <span
                 class="menu-badge cn-num"

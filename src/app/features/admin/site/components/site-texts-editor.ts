@@ -1,5 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,17 +22,31 @@ import { SITE_TEXT_PARAMS } from '../../../../core/i18n/site-text-parser';
 import { LanguageCode, LANGUAGES } from '../../../../core/i18n/languages';
 import { LanguageService } from '../../../../core/i18n/language.service';
 import { SiteInfo } from '../../../../core/site/site-info';
-import { MAX_SITE_TEXT, SITE_TEXT_KEYS, SiteTextKey, SiteTexts } from '../../../../core/site/site-texts';
+import {
+  MAX_SITE_TEXT,
+  SITE_TEXT_KEYS,
+  SiteTextKey,
+  SiteTexts,
+} from '../../../../core/site/site-texts';
 import { Alert } from '../../../../shared/components/alert/alert';
 import { Icon } from '../../../../shared/components/icon/icon';
-import { SegmentedControl, SegmentOption } from '../../../../shared/components/segmented-control/segmented-control';
+import {
+  SegmentedControl,
+  SegmentOption,
+} from '../../../../shared/components/segmented-control/segmented-control';
 import { GameButton } from '../../../../shared/directives/button';
 
 /** The texts in groups, as the site uses them. */
 const GROUPS: readonly { id: string; keys: readonly SiteTextKey[] }[] = [
   {
     id: 'alliance',
-    keys: ['site.allianceOf', 'nav.group.alliance', 'kicker.players', 'join.subtitle', 'profile.access.notMember'],
+    keys: [
+      'site.allianceOf',
+      'nav.group.alliance',
+      'kicker.players',
+      'join.subtitle',
+      'profile.access.notMember',
+    ],
   },
   { id: 'seo', keys: SITE_TEXT_KEYS.filter((k) => k.startsWith('seo.')) },
   {
@@ -40,7 +63,16 @@ const GROUPS: readonly { id: string; keys: readonly SiteTextKey[] }[] = [
  */
 @Component({
   selector: 'crn-site-texts-editor',
-  imports: [Alert, GameButton, Icon, MatButtonModule, MatFormFieldModule, MatInputModule, SegmentedControl, TranslatePipe],
+  imports: [
+    Alert,
+    GameButton,
+    Icon,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    SegmentedControl,
+    TranslatePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site-texts-editor.html',
   styleUrl: './site-texts-editor.scss',
@@ -66,17 +98,25 @@ export class SiteTextsEditor {
   /** The translation file of the language shown: its texts are the placeholders. */
   protected readonly file = rxResource({
     params: () => this.language(),
-    stream: ({ params }) => this.http.get<Record<string, unknown>>(`i18n/${params}.json`, { context: noCache() }),
+    stream: ({ params }) =>
+      this.http.get<Record<string, unknown>>(`i18n/${params}.json`, { context: noCache() }),
   });
 
   /** The texts being written, every language. */
   protected readonly draft = signal<SiteTexts>({});
   protected readonly saving = signal(false);
-  protected readonly feedback = signal<{ kind: 'success' | 'error'; messages: BackendMessage[] } | null>(null);
+  protected readonly feedback = signal<{
+    kind: 'success' | 'error';
+    messages: BackendMessage[];
+  } | null>(null);
 
-  protected readonly dirty = computed(() => same(compact(this.draft()), compact(this.site().texts)) === false);
+  readonly dirty = computed(
+    () => same(compact(this.draft()), compact(this.site().texts)) === false,
+  );
   protected readonly valid = computed(() =>
-    Object.values(this.draft()).every((texts) => Object.values(texts ?? {}).every((t) => (t ?? '').trim().length <= MAX_SITE_TEXT)),
+    Object.values(this.draft()).every((texts) =>
+      Object.values(texts ?? {}).every((t) => (t ?? '').trim().length <= MAX_SITE_TEXT),
+    ),
   );
   /** Rewritten texts by language: the count beside each language. */
   protected readonly rewritten = computed(() => {
@@ -89,6 +129,18 @@ export class SiteTextsEditor {
     effect(() => this.draft.set(structuredClone(this.site().texts)));
   }
 
+  /** Texts of a group rewritten in the language shown. */
+  protected rewrittenIn(keys: readonly SiteTextKey[]): number {
+    const texts = this.draft()[this.language()] ?? {};
+    return keys.filter((key) => (texts[key] ?? '').trim()).length;
+  }
+
+  /** Drops what was written since the last save. */
+  protected revert(): void {
+    this.draft.set(structuredClone(this.site().texts));
+    this.feedback.set(null);
+  }
+
   protected text(key: SiteTextKey): string {
     return this.draft()[this.language()]?.[key] ?? '';
   }
@@ -96,7 +148,8 @@ export class SiteTextsEditor {
   /** The text of the translation file, placeholders and all. */
   protected fileText(key: SiteTextKey): string {
     let node: unknown = this.file.hasValue() ? this.file.value() : null;
-    for (const part of key.split('.')) node = node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : null;
+    for (const part of key.split('.'))
+      node = node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : null;
     return typeof node === 'string' ? node : '';
   }
 

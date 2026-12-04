@@ -143,3 +143,10 @@
     max-width: 12rem;
   }
 }
+
+.slot__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs;
+  justify-content: center;
+}

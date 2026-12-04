@@ -15,44 +15,71 @@
 
 <form [lang]="language()" (submit)="$event.preventDefault(); save()">
   @for (group of groups; track group.id) {
-    <fieldset class="group">
-      <legend>{{ 'siteAdmin.texts.group.' + group.id | translate }}</legend>
-      @for (key of group.keys; track key) {
-        @let value = text(key);
-        <div class="text">
-          <!-- Label always up: the default text shows as placeholder in every empty field. -->
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
-            <mat-label>{{ 'siteAdmin.texts.key.' + key | translate }}</mat-label>
-            <textarea
-              matInput
-              rows="2"
-              [name]="key"
-              [attr.maxlength]="max"
-              [placeholder]="fileText(key)"
-              [value]="value"
-              (input)="write(key, $any($event.target).value)"
-            ></textarea>
-            @if (value.length > max * 0.8) {
-              <mat-hint align="end" class="counter">{{ value.length }} / {{ max }}</mat-hint>
+    <details class="group" [open]="$first">
+      <summary class="group__summary">
+        <span class="group__name">{{ 'siteAdmin.texts.group.' + group.id | translate }}</span>
+        <span class="cn-muted group__count">{{
+          'siteAdmin.texts.groupCount'
+            | translate: { n: rewrittenIn(group.keys), total: group.keys.length }
+        }}</span>
+      </summary>
+      <fieldset class="group__fields">
+        <legend class="cn-visually-hidden">
+          {{ 'siteAdmin.texts.group.' + group.id | translate }}
+        </legend>
+        @for (key of group.keys; track key) {
+          @let value = text(key);
+          <div class="text">
+            <!-- Label always up: the default text shows as placeholder in every empty field. -->
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
+              <mat-label>{{ 'siteAdmin.texts.key.' + key | translate }}</mat-label>
+              <textarea
+                matInput
+                rows="2"
+                [name]="key"
+                [attr.maxlength]="max"
+                [placeholder]="fileText(key)"
+                [value]="value"
+                (input)="write(key, $any($event.target).value)"
+              ></textarea>
+              @if (value.length > max * 0.8) {
+                <mat-hint align="end" class="counter">{{ value.length }} / {{ max }}</mat-hint>
+              }
+            </mat-form-field>
+            @if (value) {
+              <button
+                mat-button
+                type="button"
+                class="text__reset"
+                [attr.aria-label]="
+                  'siteAdmin.texts.resetOf'
+                    | translate: { name: ('siteAdmin.texts.key.' + key | translate) }
+                "
+                (click)="write(key, '')"
+              >
+                <crn-icon matButtonIcon name="restart_alt" />
+                {{ 'siteAdmin.texts.reset' | translate }}
+              </button>
             }
-          </mat-form-field>
-          <button
-            mat-icon-button
-            type="button"
-            class="text__reset"
-            [disabled]="!value"
-            [attr.aria-label]="'siteAdmin.texts.reset' | translate"
-            [title]="'siteAdmin.texts.reset' | translate"
-            (click)="write(key, '')"
-          >
-            <crn-icon name="clear" />
-          </button>
-        </div>
-      }
-    </fieldset>
+          </div>
+        }
+      </fieldset>
+    </details>
   }
-  <div class="actions">
-    <button mat-flat-button type="submit" crnButton="primary" [disabled]="!dirty() || !valid() || saving()">
+  <!-- Always in reach while something is not saved: it sticks to the bottom of the page. -->
+  <div class="save-bar" [class.save-bar--dirty]="dirty()">
+    @if (dirty()) {
+      <span class="save-bar__note" role="status">{{ 'siteAdmin.texts.unsaved' | translate }}</span>
+      <button mat-button type="button" [disabled]="saving()" (click)="revert()">
+        {{ 'siteAdmin.texts.revert' | translate }}
+      </button>
+    }
+    <button
+      mat-flat-button
+      type="submit"
+      crnButton="primary"
+      [disabled]="!dirty() || !valid() || saving()"
+    >
       {{ 'siteAdmin.texts.save' | translate }}
     </button>
   </div>

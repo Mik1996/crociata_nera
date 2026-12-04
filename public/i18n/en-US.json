@@ -83,12 +83,15 @@
     "resetPassword": "Reset password",
     "verifyEmail": "Confirm email",
     "profile": "My profile",
-    "admin": "Administration",
     "clans": "Clans",
     "settings": "Settings",
     "bases": "Base arsenal",
-    "publishing": "Publications",
-    "site": "Identity"
+    "site": "Site",
+    "adminOverview": "To do",
+    "users": "Users",
+    "baseProposals": "Proposed bases",
+    "announcements": "Announcements",
+    "telegram": "Telegram"
   },
   "common": {
     "nameOrTag": "Name or tag",
@@ -118,7 +121,8 @@
     "opensInNewTab": "opens in a new tab",
     "close": "Close",
     "cancel": "Cancel",
-    "clanOfTheAlliance": "Clan {{allianceOf}}"
+    "clanOfTheAlliance": "Clan {{allianceOf}}",
+    "unsavedConfirm": "There are unsaved changes. Leave anyway?"
   },
   "sort": {
     "position": "Sort by position",
@@ -433,10 +437,7 @@
       "signOut": "Sign out",
       "profile": "My profile",
       "admin": "Administration",
-      "clans": "Clans",
-      "publishing": "Publications",
-      "pendingPublications": "{{n}} publications to review",
-      "site": "Site identity"
+      "pendingPublications": "{{n}} things to decide"
     },
     "errors": {
       "backendUnreachable": "Unable to reach the server. Please try again shortly.",
@@ -810,27 +811,24 @@
     }
   },
   "admin": {
-    "title": "Administration",
-    "subtitle": "Registered users: {{n}}",
-    "adminToggle": "Administrator: {{name}}",
     "columns": {
       "user": "User",
-      "player": "Player",
-      "playerTag": "Player tag",
-      "admin": "Admin",
-      "verified": "Email",
       "createdAt": "Registered",
-      "actions": "Actions"
+      "actions": "Actions",
+      "accounts": "Game accounts",
+      "role": "Role"
     },
     "tagVerified": "Verified (game token or administrator)",
     "tagUnverified": "Not verified",
     "actions": {
-      "link": "Link",
-      "unlink": "Unlink",
+      "link": "Link game accounts",
+      "unlink": "Unlink game accounts",
       "delete": "Delete",
-      "linkOf": "Link game accounts to {{name}}",
-      "unlinkOf": "Unlink game accounts from {{name}}",
-      "deleteOf": "Delete {{name}}"
+      "menuOf": "Actions for {{name}}",
+      "grant": "Make administrator",
+      "revoke": "Remove administrator role",
+      "revokeOwn": "You cannot remove your own role",
+      "deleteOwn": "You cannot delete your own account here"
     },
     "linkDialog": {
       "title": "Link accounts to {{name}}",
@@ -850,7 +848,27 @@
       "label": "To confirm, type {{name}}"
     },
     "users": "Registered users",
-    "userPlaceholder": "Name or email"
+    "userPlaceholder": "Name or email",
+    "lead": "Who signed up on the site ({{n}} in all), their game accounts and who is an administrator.",
+    "role": {
+      "admin": "Administrator",
+      "member": "User"
+    },
+    "emailUnconfirmed": "Email not confirmed",
+    "noAccounts": "No account",
+    "accountsPlaceholder": "Name or #tag",
+    "roleDialog": {
+      "grant": {
+        "title": "Make {{name}} an administrator?",
+        "text": "{{name}} will manage users, clans, the site, bases and announcements. Their sessions are closed: the new role applies at their next sign-in.",
+        "confirm": "Make administrator"
+      },
+      "revoke": {
+        "title": "Remove the role of {{name}}?",
+        "text": "{{name}} will no longer use the administration pages. Their sessions are closed.",
+        "confirm": "Remove the role"
+      }
+    }
   },
   "clansAdmin": {
     "title": "Clans",
@@ -858,7 +876,7 @@
     "main": "Main",
     "added": "Clan added: the site follows it from now on.",
     "status": {
-      "active": "Followed",
+      "active": "Active",
       "archived": "Archived"
     },
     "look": {
@@ -874,21 +892,21 @@
     "facts": {
       "since": "Followed since",
       "archivedAt": "Archived on",
-      "pictures": "Pictures",
-      "picturesValue": "crest {{crest}}/1 · mascot {{poses}}/5"
+      "crest": "Crest",
+      "crestYes": "uploaded",
+      "crestNo": "the game's",
+      "mascot": "Mascot",
+      "poses": "{{n}} of 5 poses"
     },
     "actions": {
       "add": "Add clan",
       "edit": "Edit",
       "editOf": "Edit {{name}}",
       "up": "Move up",
-      "upOf": "Move {{name}} up",
       "down": "Move down",
-      "downOf": "Move {{name}} down",
       "archive": "Archive",
-      "archiveOf": "Archive {{name}}",
       "restore": "Restore",
-      "restoreOf": "Restore {{name}}"
+      "menuOf": "More actions for {{name}}"
     },
     "archiveDialog": {
       "title": "Archive {{name}}?",
@@ -934,7 +952,7 @@
     }
   },
   "siteAdmin": {
-    "title": "Identity",
+    "title": "Site",
     "subtitle": "The name, pictures and texts of the site: header, browser tab, emails, documents, installed app and welcome page",
     "names": {
       "title": "Name",
@@ -956,7 +974,9 @@
         "logo": "Transparent PNG or WebP, longest side at least 256 px: also the tab and app icon",
         "group": "Transparent PNG or WebP, at least 800 px wide: welcome page"
       },
-      "remove": "Remove"
+      "remove": "Remove",
+      "change": "Change",
+      "upload": "Upload"
     },
     "texts": {
       "title": "Texts",
@@ -964,7 +984,7 @@
       "language": "Language of the texts",
       "rewritten": "{{n}} texts rewritten in this language",
       "params": "Available parameters:",
-      "reset": "Back to the default text",
+      "reset": "Default text",
       "save": "Save the texts",
       "group": {
         "alliance": "The alliance",
@@ -1057,7 +1077,11 @@
             }
           }
         }
-      }
+      },
+      "groupCount": "{{n}} of {{total}} rewritten",
+      "resetOf": "Back to the default text: {{name}}",
+      "unsaved": "Unsaved changes",
+      "revert": "Discard changes"
     }
   },
   "bases": {
@@ -1592,18 +1616,6 @@
     }
   },
   "publishing": {
-    "title": "Publications",
-    "subtitle": "Bases proposed by the members, announcements and Telegram channels: what waits for a decision before going out",
-    "backToAdmin": "Administration",
-    "tabs": {
-      "bases": "Bases",
-      "announcements": "Announcements",
-      "channels": "Channels"
-    },
-    "pending": {
-      "bases": "{{n}} bases to review",
-      "announcements": "{{n}} announcement drafts"
-    },
     "telegram": {
       "goesTo": "On Telegram it will go to",
       "postIn": "On Telegram in",
@@ -1645,17 +1657,19 @@
       "intro": "The base proposed by {{author}} will not be published. The author will see the reason and can correct and resend it.",
       "reason": "Reason for rejection",
       "reasonHint": "Tell the author what to fix"
-    }
+    },
+    "lead": "The bases members proposed: once approved they join the arsenal and the Telegram channel of their town hall; rejected ones go back to their author with the reason."
   },
   "telegramAdmin": {
-    "notConfigured": "The bot is not configured on the server (TELEGRAM_BOT_TOKEN): nothing is posted on Telegram.",
+    "notConfigured": "Telegram is not connected: nothing is published on Telegram.",
     "refresh": "Refresh",
     "announcementsChat": {
       "publishedIn": "The announcements go to",
-      "missing": "No channel receives the announcements: they cannot be published. Choose one in"
+      "missing": "No channel receives the announcements: they cannot be published. Choose one in",
+      "change": "Change channel"
     },
     "bot": {
-      "title": "Bot",
+      "title": "Technical details of the bot",
       "name": "Bot",
       "updates": "Updates",
       "mode": {
@@ -1665,7 +1679,7 @@
     },
     "posts": {
       "title": "Base posts",
-      "intro": "Approved bases go out in the channel of their town hall, chosen in",
+      "intro": "Approved bases go out in the channel of their town hall, chosen above in \"Channels\".",
       "sent": "posted",
       "pending": "on their way",
       "waiting": "TH{{level}} bases waiting: {{n}}. No channel is bound to TH{{level}}.",
@@ -1675,7 +1689,7 @@
     },
     "chats": {
       "title": "Channels",
-      "intro": "Choose what each channel receives: the announcements (one channel only) or the bases of a town hall. Every base lives in one channel only, the one of its town hall: if you change the town hall of a channel, its bases move to the channel of their town hall (or wait until there is one) and the bases of the new town hall arrive. The announcements channel never receives bases: to give it a town hall, set it back to “None” first. Lock the channels so they are not changed by mistake. A channel appears here when you add the bot as an administrator; if it already is one, post a message in the channel or add it below.",
+      "intro": "Each channel gets the announcements (one only) or the bases of a town hall. Lock a channel so it is not changed by mistake.",
       "noTownHall": "None",
       "announcements": "Announcements",
       "content": "Content",
@@ -1686,8 +1700,8 @@
       "lockOf": "Lock {{name}}",
       "lockHint": "A locked channel cannot change content or be forgotten.",
       "lockedHint": "Locked channel: unlock it to change the content.",
-      "remove": "Forget",
-      "removeOf": "Forget {{name}}",
+      "remove": "Remove",
+      "removeOf": "Remove {{name}}",
       "empty": "No channels yet.",
       "addLabel": "@username or id of the channel",
       "addHint": "The bot must already be an administrator of the channel",
@@ -1696,8 +1710,16 @@
         "channel": "Channel",
         "supergroup": "Supergroup",
         "group": "Group"
+      },
+      "steps": {
+        "admin": "Add the bot as an administrator of the channel, allowed to post.",
+        "seen": "Post a message in the channel, or write its @username below: it shows up in the list.",
+        "content": "Choose what it gets: the announcements or the bases of a town hall."
       }
-    }
+    },
+    "howTo": "How to connect it",
+    "lead": "Where announcements and bases go out: each channel gets the announcements or the bases of one town hall.",
+    "notConfiguredHow": "Whoever runs the server must set the bot token (TELEGRAM_BOT_TOKEN) and restart the site."
   },
   "announcementsAdmin": {
     "settings": {
@@ -1847,7 +1869,9 @@
       "yes": "In ({{n}})",
       "no": "Out ({{n}})",
       "none": "No answers yet."
-    }
+    },
+    "lead": "The site prepares the drafts by itself (month end, CWL, records…): you check them and publish them on Telegram. You can also write a war announcement.",
+    "telegramOff": "Telegram is not connected: you can check the drafts, but not publish them."
   },
   "warCall": {
     "newTitle": "New war announcement",
@@ -1881,5 +1905,62 @@
       "opponent": "Opponent name too long.",
       "scheduleWhen": "Choose the day and time of the publication."
     }
+  },
+  "adminOverview": {
+    "allDone": "Nothing waiting: everything is in order.",
+    "sections": "Sections",
+    "task": {
+      "bases": {
+        "title": "proposed bases to review",
+        "text": "Approve them into the arsenal or reject them with a reason."
+      },
+      "announcements": {
+        "title": "announcement drafts",
+        "text": "Check them and publish them on Telegram, or discard them."
+      },
+      "telegramOff": {
+        "title": "Telegram is not connected",
+        "text": "Until the bot is set up on the server, nothing goes out on Telegram."
+      },
+      "noAnnouncementsChannel": {
+        "title": "No channel for the announcements",
+        "text": "Choose the Telegram channel that gets them: without one, announcements cannot be published."
+      },
+      "failedPosts": {
+        "title": "failed Telegram posts",
+        "text": "See the error and try again."
+      },
+      "waitingPosts": {
+        "title": "bases waiting for a channel",
+        "text": "No channel for {{levels}}: connect one."
+      }
+    },
+    "section": {
+      "users": {
+        "title": "Users",
+        "text": "Who signed up, their game accounts and the administrators."
+      },
+      "clans": {
+        "title": "Clans",
+        "text": "The clans the site follows: add, order, colours and pictures."
+      },
+      "site": {
+        "title": "Site",
+        "text": "Name, logo, pictures and texts of the site."
+      },
+      "bases": {
+        "title": "Proposed bases",
+        "text": "The bases members proposed, to approve or reject."
+      },
+      "announcements": {
+        "title": "Announcements",
+        "text": "The drafts the site prepares, the history and which announcements to prepare."
+      },
+      "telegram": {
+        "title": "Telegram",
+        "text": "The channels, what each one gets and the posts of the bases."
+      }
+    },
+    "waiting": "Waiting for a decision"
   }
 }

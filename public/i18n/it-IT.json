@@ -83,12 +83,15 @@
     "resetPassword": "Reimposta password",
     "verifyEmail": "Conferma email",
     "profile": "Il mio profilo",
-    "admin": "Amministrazione",
     "clans": "Clan",
     "settings": "Impostazioni",
     "bases": "Arsenale basi",
-    "publishing": "Pubblicazioni",
-    "site": "Identità"
+    "site": "Sito",
+    "adminOverview": "Da fare",
+    "users": "Utenti",
+    "baseProposals": "Basi proposte",
+    "announcements": "Annunci",
+    "telegram": "Telegram"
   },
   "common": {
     "nameOrTag": "Nome o tag",
@@ -118,7 +121,8 @@
     "opensInNewTab": "si apre in una nuova scheda",
     "close": "Chiudi",
     "cancel": "Annulla",
-    "clanOfTheAlliance": "Clan {{allianceOf}}"
+    "clanOfTheAlliance": "Clan {{allianceOf}}",
+    "unsavedConfirm": "Ci sono modifiche non salvate. Uscire comunque?"
   },
   "sort": {
     "position": "Ordina per posizione",
@@ -433,10 +437,7 @@
       "signOut": "Esci",
       "profile": "Il mio profilo",
       "admin": "Amministrazione",
-      "clans": "Clan",
-      "publishing": "Pubblicazioni",
-      "pendingPublications": "{{n}} pubblicazioni da revisionare",
-      "site": "Identità del sito"
+      "pendingPublications": "{{n}} cose da decidere"
     },
     "errors": {
       "backendUnreachable": "Impossibile contattare il server. Riprova tra poco.",
@@ -810,27 +811,24 @@
     }
   },
   "admin": {
-    "title": "Amministrazione",
-    "subtitle": "Utenti registrati: {{n}}",
-    "adminToggle": "Amministratore: {{name}}",
     "columns": {
       "user": "Utente",
-      "player": "Giocatore",
-      "playerTag": "Tag giocatore",
-      "admin": "Admin",
-      "verified": "Email",
       "createdAt": "Registrato",
-      "actions": "Azioni"
+      "actions": "Azioni",
+      "accounts": "Account di gioco",
+      "role": "Ruolo"
     },
     "tagVerified": "Verificato (token del gioco o amministratore)",
     "tagUnverified": "Non verificato",
     "actions": {
-      "link": "Collega",
-      "unlink": "Scollega",
+      "link": "Collega account di gioco",
+      "unlink": "Scollega account di gioco",
       "delete": "Elimina",
-      "linkOf": "Collega account di gioco a {{name}}",
-      "unlinkOf": "Scollega account di gioco da {{name}}",
-      "deleteOf": "Elimina {{name}}"
+      "menuOf": "Azioni per {{name}}",
+      "grant": "Rendi amministratore",
+      "revoke": "Togli il ruolo di amministratore",
+      "revokeOwn": "Non puoi toglierti il ruolo da solo",
+      "deleteOwn": "Non puoi eliminare il tuo account da qui"
     },
     "linkDialog": {
       "title": "Collega account a {{name}}",
@@ -850,7 +848,27 @@
       "label": "Per confermare scrivi {{name}}"
     },
     "users": "Utenti registrati",
-    "userPlaceholder": "Nome o email"
+    "userPlaceholder": "Nome o email",
+    "lead": "Chi si è registrato sul sito ({{n}} in tutto), i suoi account di gioco e chi è amministratore.",
+    "role": {
+      "admin": "Amministratore",
+      "member": "Utente"
+    },
+    "emailUnconfirmed": "Email da confermare",
+    "noAccounts": "Nessun account",
+    "accountsPlaceholder": "Nome o #tag",
+    "roleDialog": {
+      "grant": {
+        "title": "Rendere {{name}} amministratore?",
+        "text": "{{name}} potrà gestire utenti, clan, sito, basi e annunci. Le sue sessioni vengono chiuse: al prossimo accesso avrà il nuovo ruolo.",
+        "confirm": "Rendi amministratore"
+      },
+      "revoke": {
+        "title": "Togliere il ruolo a {{name}}?",
+        "text": "{{name}} non potrà più usare le pagine di amministrazione. Le sue sessioni vengono chiuse.",
+        "confirm": "Togli il ruolo"
+      }
+    }
   },
   "clansAdmin": {
     "title": "Clan",
@@ -858,7 +876,7 @@
     "main": "Principale",
     "added": "Clan aggiunto: da ora il sito lo segue.",
     "status": {
-      "active": "Seguito",
+      "active": "Attivo",
       "archived": "Archiviato"
     },
     "look": {
@@ -874,21 +892,21 @@
     "facts": {
       "since": "Seguito dal",
       "archivedAt": "Archiviato il",
-      "pictures": "Immagini",
-      "picturesValue": "stemma {{crest}}/1 · mascotte {{poses}}/5"
+      "crest": "Stemma",
+      "crestYes": "caricato",
+      "crestNo": "quello del gioco",
+      "mascot": "Mascotte",
+      "poses": "{{n}} su 5 pose"
     },
     "actions": {
       "add": "Aggiungi clan",
       "edit": "Modifica",
       "editOf": "Modifica {{name}}",
       "up": "Sposta su",
-      "upOf": "Sposta su {{name}}",
       "down": "Sposta giù",
-      "downOf": "Sposta giù {{name}}",
       "archive": "Archivia",
-      "archiveOf": "Archivia {{name}}",
       "restore": "Ripristina",
-      "restoreOf": "Ripristina {{name}}"
+      "menuOf": "Altre azioni per {{name}}"
     },
     "archiveDialog": {
       "title": "Archiviare {{name}}?",
@@ -934,7 +952,7 @@
     }
   },
   "siteAdmin": {
-    "title": "Identità",
+    "title": "Sito",
     "subtitle": "Il nome, le immagini e i testi del sito: intestazione, scheda del browser, email, documenti, app installata e pagina di benvenuto",
     "names": {
       "title": "Nome",
@@ -956,7 +974,9 @@
         "logo": "PNG o WebP trasparente, lato lungo almeno 256 px: anche icona della scheda e dell'app",
         "group": "PNG o WebP trasparente, largo almeno 800 px: pagina di benvenuto"
       },
-      "remove": "Rimuovi"
+      "remove": "Rimuovi",
+      "change": "Cambia",
+      "upload": "Carica"
     },
     "texts": {
       "title": "Testi",
@@ -964,7 +984,7 @@
       "language": "Lingua dei testi",
       "rewritten": "{{n}} testi riscritti in questa lingua",
       "params": "Parametri disponibili:",
-      "reset": "Torna al testo predefinito",
+      "reset": "Testo predefinito",
       "save": "Salva i testi",
       "group": {
         "alliance": "L'alleanza",
@@ -1057,7 +1077,11 @@
             }
           }
         }
-      }
+      },
+      "groupCount": "{{n}} di {{total}} riscritti",
+      "resetOf": "Torna al testo predefinito: {{name}}",
+      "unsaved": "Modifiche non salvate",
+      "revert": "Annulla modifiche"
     }
   },
   "bases": {
@@ -1592,18 +1616,6 @@
     }
   },
   "publishing": {
-    "title": "Pubblicazioni",
-    "subtitle": "Basi proposte dai membri, annunci e canali Telegram: quello che aspetta una decisione prima di uscire",
-    "backToAdmin": "Amministrazione",
-    "tabs": {
-      "bases": "Basi",
-      "announcements": "Annunci",
-      "channels": "Canali"
-    },
-    "pending": {
-      "bases": "{{n}} basi da revisionare",
-      "announcements": "{{n}} bozze di annunci"
-    },
     "telegram": {
       "goesTo": "Su Telegram andrà in",
       "postIn": "Su Telegram in",
@@ -1645,17 +1657,19 @@
       "intro": "La base proposta da {{author}} non verrà pubblicata. L'autore vedrà il motivo e potrà correggerla e reinviarla.",
       "reason": "Motivo del rifiuto",
       "reasonHint": "Spiega all'autore cosa correggere"
-    }
+    },
+    "lead": "Le basi proposte dai membri: approvate entrano nell'arsenale e nel canale Telegram del loro municipio; rifiutate tornano all'autore con il motivo."
   },
   "telegramAdmin": {
-    "notConfigured": "Il bot non è configurato sul server (TELEGRAM_BOT_TOKEN): niente viene pubblicato su Telegram.",
+    "notConfigured": "Telegram non è collegato: niente viene pubblicato su Telegram.",
     "refresh": "Aggiorna",
     "announcementsChat": {
       "publishedIn": "Gli annunci escono in",
-      "missing": "Nessun canale riceve gli annunci: non possono essere pubblicati. Scegline uno in"
+      "missing": "Nessun canale riceve gli annunci: non possono essere pubblicati. Scegline uno in",
+      "change": "Cambia canale"
     },
     "bot": {
-      "title": "Bot",
+      "title": "Dettagli tecnici del bot",
       "name": "Bot",
       "updates": "Aggiornamenti",
       "mode": {
@@ -1665,7 +1679,7 @@
     },
     "posts": {
       "title": "Post delle basi",
-      "intro": "Le basi approvate escono nel canale del loro municipio, che si sceglie in",
+      "intro": "Le basi approvate escono nel canale del loro municipio, scelto qui sopra in «Canali».",
       "sent": "pubblicate",
       "pending": "in partenza",
       "waiting": "Basi TH{{level}} in attesa: {{n}}. Nessun canale è collegato al TH{{level}}.",
@@ -1675,7 +1689,7 @@
     },
     "chats": {
       "title": "Canali",
-      "intro": "Scegli cosa riceve ogni canale: gli annunci (un solo canale) o le basi di un municipio. Ogni base sta in un solo canale, quello del suo municipio: se cambi il municipio di un canale le sue basi si spostano nel canale che ha il loro municipio (o restano in attesa finché non ce n'è uno) e arrivano quelle del nuovo municipio. Il canale degli annunci non riceve mai basi: per dargli un municipio rimettilo prima su «Nessuno». Blocca i canali per non cambiarli per sbaglio. Un canale compare qui quando aggiungi il bot come amministratore; se lo è già, pubblica un messaggio nel canale oppure aggiungilo qui sotto.",
+      "intro": "Ogni canale riceve gli annunci (uno solo) oppure le basi di un municipio. Blocca un canale per non cambiarlo per sbaglio.",
       "noTownHall": "Nessuno",
       "announcements": "Annunci",
       "content": "Contenuto",
@@ -1686,8 +1700,8 @@
       "lockOf": "Blocca {{name}}",
       "lockHint": "Un canale bloccato non può cambiare contenuto né essere dimenticato.",
       "lockedHint": "Canale bloccato: sbloccalo per cambiare contenuto.",
-      "remove": "Dimentica",
-      "removeOf": "Dimentica {{name}}",
+      "remove": "Rimuovi",
+      "removeOf": "Rimuovi {{name}}",
       "empty": "Nessun canale, per ora.",
       "addLabel": "@username o id del canale",
       "addHint": "Il bot deve già essere amministratore del canale",
@@ -1696,8 +1710,16 @@
         "channel": "Canale",
         "supergroup": "Supergruppo",
         "group": "Gruppo"
+      },
+      "steps": {
+        "admin": "Aggiungi il bot come amministratore del canale, con il permesso di pubblicare.",
+        "seen": "Pubblica un messaggio nel canale, oppure scrivi qui sotto il suo @username: comparirà in elenco.",
+        "content": "Scegli cosa riceve: gli annunci o le basi di un municipio."
       }
-    }
+    },
+    "howTo": "Come collegarlo",
+    "lead": "Dove escono annunci e basi: ogni canale riceve gli annunci oppure le basi di un municipio.",
+    "notConfiguredHow": "Chi gestisce il server deve impostare il token del bot (TELEGRAM_BOT_TOKEN) e riavviare il sito."
   },
   "announcementsAdmin": {
     "settings": {
@@ -1847,7 +1869,9 @@
       "yes": "Ci sono ({{n}})",
       "no": "Non ci sono ({{n}})",
       "none": "Nessuna risposta per ora."
-    }
+    },
+    "lead": "Il sito prepara da solo le bozze (fine mese, CWL, record…): tu le controlli e le pubblichi su Telegram. Puoi anche scrivere un annuncio di guerra.",
+    "telegramOff": "Telegram non è collegato: puoi controllare le bozze, ma non pubblicarle."
   },
   "warCall": {
     "newTitle": "Nuovo annuncio di guerra",
@@ -1881,5 +1905,62 @@
       "opponent": "Nome dell'avversario troppo lungo.",
       "scheduleWhen": "Scegli giorno e ora della pubblicazione."
     }
+  },
+  "adminOverview": {
+    "allDone": "Niente in sospeso: è tutto in ordine.",
+    "sections": "Sezioni",
+    "task": {
+      "bases": {
+        "title": "basi proposte da revisionare",
+        "text": "Approvale nell'arsenale o rifiutale spiegando il motivo."
+      },
+      "announcements": {
+        "title": "bozze di annunci",
+        "text": "Controllale e pubblicale su Telegram, oppure scartale."
+      },
+      "telegramOff": {
+        "title": "Telegram non è collegato",
+        "text": "Finché il bot non è configurato sul server, niente esce su Telegram."
+      },
+      "noAnnouncementsChannel": {
+        "title": "Nessun canale per gli annunci",
+        "text": "Scegli il canale Telegram che li riceve: senza, gli annunci non si possono pubblicare."
+      },
+      "failedPosts": {
+        "title": "invii su Telegram non riusciti",
+        "text": "Guarda l'errore e riprova."
+      },
+      "waitingPosts": {
+        "title": "basi in attesa di un canale",
+        "text": "Nessun canale per {{levels}}: collegane uno."
+      }
+    },
+    "section": {
+      "users": {
+        "title": "Utenti",
+        "text": "Chi si è registrato, i suoi account di gioco e gli amministratori."
+      },
+      "clans": {
+        "title": "Clan",
+        "text": "I clan seguiti dal sito: aggiungili, ordinali, colori e immagini."
+      },
+      "site": {
+        "title": "Sito",
+        "text": "Nome, logo, immagini e testi del sito."
+      },
+      "bases": {
+        "title": "Basi proposte",
+        "text": "Le basi proposte dai membri, da approvare o rifiutare."
+      },
+      "announcements": {
+        "title": "Annunci",
+        "text": "Le bozze preparate dal sito, lo storico e quali annunci preparare."
+      },
+      "telegram": {
+        "title": "Telegram",
+        "text": "I canali, cosa riceve ognuno e i post delle basi."
+      }
+    },
+    "waiting": "In attesa di una decisione"
   }
 }

@@ -106,6 +106,11 @@ const NAMES = [
   'warning_amber',
   'wifi_off',
   'workspace_premium',
+  'more_vert',
+  'task_alt',
+  'web',
+  'diversity_3',
+  'restart_alt',
 ];
 
 const require = createRequire(import.meta.url);

@@ -523,9 +523,9 @@ bot nel canale Telegram del suo municipio, con l'immagine, il castello del clan,
 in gioco del suo villaggio di grado più alto) e il pulsante **Copia la base**. Modificare o eliminare la base
 sul sito modifica o elimina anche il post. La direzione è sempre sito → Telegram.
 
-- **Canali**: in **Amministrazione → Pubblicazioni**, tab **Canali** (`/admin/publishing?tab=channels`), si
-  sceglie il municipio di ogni canale. Nel tab **Basi** ogni proposta mostra il canale in cui uscirà e, una
-  volta approvata, lo stato del suo post.
+- **Canali**: in **Amministrazione → Telegram** (`/admin/telegram`) si sceglie il municipio di ogni canale. In
+  **Amministrazione → Basi proposte** (`/admin/bases`) ogni proposta mostra il canale in cui uscirà e, una volta
+  approvata, lo stato del suo post.
   Un canale compare lì quando il bot ne diventa amministratore (con il permesso di pubblicare). Se il bot lo
   era già prima, basta pubblicare un messaggio nel canale, oppure aggiungerlo con il suo `@username`.
 - **Municipio senza canale** (es. TH19): il bot non può creare canali. La base resta "in attesa" e parte
@@ -585,10 +585,10 @@ pagine di amministrazione. Nel repository restano solo i dati della **demo** (`n
 5. **Sul sito**, registrati con una delle email di `ADMIN_EMAILS`, poi dal menu dell'account:
    - **Clan** (`/admin/clans`): aggiungi gli altri clan dell'alleanza (tag, slug, colori, stemma e pose della
      mascotte, ruoli come "qui gioca la CWL chi resta fuori");
-   - **Identità del sito** (`/admin/site`): nome, logo (da cui escono favicon e icone dell'app), mascotte insieme e
+   - **Sito** (`/admin/site`): nome, logo (da cui escono favicon e icone dell'app), mascotte insieme e
      **Testi**: come si chiama l'alleanza ("dell'alleanza" → "della Crociata"), titoli e descrizioni per i motori di
      ricerca, la pagina di benvenuto e le regole, in ogni lingua;
-   - **Pubblicazioni** (`/admin/publishing`): canali Telegram, se il bot è attivo.
+   - **Telegram** (`/admin/telegram`): canali Telegram, se il bot è attivo.
 6. **Nel fork**:
    - in GitHub, la variabile `SITE_URL` (Settings → Secrets and variables → Actions → Variables) per i controlli di
      deploy e uptime (obbligatoria: senza, falliscono), e i secret `VPS_*` del deploy automatico;

@@ -57,7 +57,7 @@ then one route test proving it is wired).
   `core/backend/auth.service.spec.ts`).
 - Components: `TestBed.createComponent`, `await fixture.whenStable()`, query the DOM by classes/roles;
   assert texts in Italian (default test language) only when the text is the point.
-- Admin publishing pages have shared helpers in `features/admin/publishing/publishing-testing.ts`.
+- The admin pages of bases, announcements and Telegram share helpers in `features/admin/publishing/publishing-testing.ts` (`renderPublishingPage('bases' | 'announcements' | 'channels')`).
 - Run: `npx ng test --watch=false --include <spec>`; all: `npx ng test --watch=false`.
 
 ## 4. End-to-end

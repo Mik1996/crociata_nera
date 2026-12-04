@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { PendingPublications } from '../../../../core/backend/pending-publications';
 import { provideCocApiTest } from '../../../../testing/fixtures';
 import { TelegramAnnouncements } from './telegram-announcements';
@@ -36,10 +36,10 @@ describe('TelegramAnnouncements', () => {
 
   afterEach(() => httpMock.verify());
 
-  const chips = (el: HTMLElement) =>
-    [...el.querySelectorAll<HTMLElement>('.views mat-chip-option')].map((c) =>
-      c.textContent!.trim(),
-    );
+  const tabs = (el: HTMLElement) => [
+    ...el.querySelectorAll<HTMLAnchorElement>('.views [mat-tab-link]'),
+  ];
+  const labels = (el: HTMLElement) => tabs(el).map((t) => t.textContent!.trim());
 
   it('opens on the drafts, with how many wait, and loads nothing of the other views', async () => {
     const { fixture, el } = await render();
@@ -49,7 +49,7 @@ describe('TelegramAnnouncements', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(TestBed.inject(PendingPublications).counts().announcements).toBe(2);
-    const [drafts, history, settings] = chips(el);
+    const [drafts, history, settings] = labels(el);
     expect(drafts).toContain('Da decidere');
     expect(drafts).toContain('2');
     expect(history).toContain('Storico');
@@ -76,24 +76,12 @@ describe('TelegramAnnouncements', () => {
     expect(el.querySelector('crn-announcement-settings-form')).not.toBeNull();
   });
 
-  it('puts the view chosen in the URL, the default one left out', async () => {
-    const { fixture, el } = await render('settings');
+  it('links each view to its address, the default one left out', async () => {
+    const { el } = await render('settings');
     httpMock.expectOne(`${URL_BASE}/settings`).flush(ok({ kinds: [] }));
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const chip = (label: string) =>
-      [...el.querySelectorAll<HTMLElement>('.views mat-chip-option')]
-        .find((c) => c.textContent!.includes(label))!
-        .querySelector<HTMLElement>('.mdc-evolution-chip__action--primary')!;
-    chip('Storico').click();
-    fixture.detectChanges();
-    expect(navigate).toHaveBeenLastCalledWith(
-      [],
-      expect.objectContaining({ queryParams: { view: 'history' } }),
-    );
-    chip('Da decidere').click();
-    expect(navigate).toHaveBeenLastCalledWith(
-      [],
-      expect.objectContaining({ queryParams: { view: null } }),
-    );
+    const [drafts, history, settings] = tabs(el);
+    expect(drafts.getAttribute('href')).toBe('/');
+    expect(history.getAttribute('href')).toBe('/?view=history');
+    expect(settings.classList).toContain('mdc-tab--active');
   });
 });
