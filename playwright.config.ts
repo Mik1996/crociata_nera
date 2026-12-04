@@ -49,7 +49,15 @@ export default defineConfig({
     { name: 'mobile-chromium', grep: /@mobile/, use: { ...devices['Pixel 7'] } },
     // Critical journeys (tagged @cross) also run on the other engines: `npm run test:e2e:cross`.
     { name: 'firefox', grep: /@cross/, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', grep: /@cross/, use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'webkit',
+      grep: /@cross/,
+      use: { ...devices['Desktop Safari'] },
+      // WebKit runs the journeys three to four times slower than Chromium alongside the other
+      // workers: the longest journeys (a base proposed, approved and found) took 26-48 s.
+      timeout: 60_000,
+      expect: { timeout: 15_000 },
+    },
   ],
   webServer: {
     command: 'node e2e/stack/start-stack.mjs',
