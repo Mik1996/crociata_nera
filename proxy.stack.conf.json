@@ -1,0 +1,9 @@
+{
+  "/api/v1": {
+    "target": "http://127.0.0.1:3110",
+    "secure": false,
+    "changeOrigin": true,
+    "headers": { "origin": "https://localhost:4410" },
+    "logLevel": "info"
+  }
+}
