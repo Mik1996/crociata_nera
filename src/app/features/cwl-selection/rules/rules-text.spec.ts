@@ -1,6 +1,12 @@
 import { CwlSelectionRules } from '../../../core/backend/backend-api.types';
 import { DEFAULT_CWL_RULES } from '../../../core/utils/cwl-selection-rules';
-import { describeChange, pathLabel, rulesExplanation, townHallList } from './rules-text';
+import {
+  describeChange,
+  lineupSummary,
+  pathLabel,
+  rulesExplanation,
+  townHallList,
+} from './rules-text';
 
 /** Writes the key and its parameters, so the tests read what each paragraph says. */
 const t = (key: string, params?: Record<string, unknown>) =>
@@ -80,11 +86,21 @@ describe('rules texts', () => {
     const rules = rulesWith((r) => {
       r.eligibility.townHalls = [19];
       r.heroes.points = 0;
-      r.league = { ...r.league, electro31: 0, electro32: 0, electro33: 0, legend3: 0, legend2: 0, legend1: 0 };
+      r.league = {
+        ...r.league,
+        electro31: 0,
+        electro32: 0,
+        electro33: 0,
+        legend3: 0,
+        legend2: 0,
+        legend1: 0,
+      };
       r.penalties.newcomer = 0;
       r.penalties.missedAttack = 0;
     });
-    const titles = explain(rules).map((s) => s.title).join('\n');
+    const titles = explain(rules)
+      .map((s) => s.title)
+      .join('\n');
     for (const key of ['heroes', 'townHall', 'league', 'penalties']) {
       expect(titles).not.toContain(`rules.${key}.title`);
     }
@@ -107,7 +123,23 @@ describe('rules texts', () => {
     expect(commendations.items[0]).toContain('commendations.tiers.gold 3');
   });
 
+  it('says the line-up with several reserves, one or none', () => {
+    const text = (reserves: number) =>
+      rulesExplanation(DEFAULT_CWL_RULES, { starters: 30, reserves }, t).at(-1)!.text;
+    expect(text(5)).toBe('cwlSelection.rules.lineup.text{"starters":30,"reserves":5}');
+    expect(text(1)).toBe('cwlSelection.rules.lineup.textOne{"starters":30,"reserves":1}');
+    expect(text(0)).toBe('cwlSelection.rules.lineup.textNone{"starters":30,"reserves":0}');
+    expect(lineupSummary({ starters: 15, reserves: 3 }, t)).toBe(
+      'cwlSelection.lineup.many{"starters":15,"reserves":3}',
+    );
+    expect(lineupSummary({ starters: 15, reserves: 1 }, t)).toContain('cwlSelection.lineup.one');
+    expect(lineupSummary({ starters: 15, reserves: 0 }, t)).toContain('cwlSelection.lineup.none');
+  });
+
   it('describes the changes of the history', () => {
+    expect(describeChange({ path: 'lineup.starters', from: 15, to: 30 }, t)).toBe(
+      'cwlRules.sections.lineup · cwlRules.fields.lineup.starters: 15 → 30',
+    );
     expect(pathLabel('war.points', t)).toBe('cwlRules.sections.war · cwlRules.fields.war.points');
     expect(describeChange({ path: 'war.qualityShare', from: 75, to: 60 }, t)).toBe(
       'cwlRules.sections.war · cwlRules.fields.war.qualityShare: 75% → 60%',

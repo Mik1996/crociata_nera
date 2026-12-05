@@ -187,8 +187,14 @@ export interface LineupData extends ClanPart {
   kind: 'lineup';
   season: string;
   starters: LineupPlayer[];
+  /** The first reserves ({@link ANNOUNCED_RESERVES} at most): caption and picture stay short. */
   reserves: LineupPlayer[];
+  /** Reserves left out of the announcement (the site lists them all); missing in older drafts: 0. */
+  moreReserves?: number;
 }
+
+/** Reserves an announcement of the line-up lists: up to 35 may follow, the site has them all. */
+export const ANNOUNCED_RESERVES = 5;
 
 /** A clan of the alliance that reached a new level. */
 export interface ClanLevelData extends ClanPart {
@@ -547,5 +553,14 @@ interface SelectionRowPart {
 export function buildLineupData(clanTag: string, season: string, rows: SelectionRowPart[]): LineupData {
   const pick = (status: string) =>
     rows.filter((r) => r.status === status).map((r) => ({ name: r.name, townHallLevel: r.townHallLevel, clanTag: r.clanTag }));
-  return { kind: 'lineup', clanTag, clanName: clanName(clanTag), season, starters: pick('starter'), reserves: pick('reserve') };
+  const reserves = pick('reserve');
+  return {
+    kind: 'lineup',
+    clanTag,
+    clanName: clanName(clanTag),
+    season,
+    starters: pick('starter'),
+    reserves: reserves.slice(0, ANNOUNCED_RESERVES),
+    moreReserves: Math.max(0, reserves.length - ANNOUNCED_RESERVES),
+  };
 }

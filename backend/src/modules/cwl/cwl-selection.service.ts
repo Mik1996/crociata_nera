@@ -10,16 +10,13 @@ import { WarModel } from '@/modules/wars/war.model';
 import { createLineupDraft, dropLineupDrafts } from '@/modules/announcements/announcement-drafts.service';
 import { CwlExclusionModel } from './cwl-exclusion.model';
 import { CwlSelectionModel, SelectionState } from './cwl-selection.model';
-import { bonusMaxPoints, BonusCommendation, legacyRules, SelectionRules } from './cwl-selection.config';
+import { bonusMaxPoints, BonusCommendation, legacyLineup, legacyRules, SelectionRules } from './cwl-selection.config';
 import { currentRules } from './cwl-selection-rules.service';
 import {
   applyLineup,
-  DEFAULT_LINEUP_SIZE,
   EarnedCommendation,
   Exclusion,
   LastCwl,
-  LINEUP_SIZES,
-  LineupSize,
   ManualLineup,
   rankCandidates,
   SelectionCandidate,
@@ -80,14 +77,13 @@ export async function computeRanking(season: string, now = new Date(), draft: Se
   const from = new Date(now.getTime() - rules.war.windowDays * DAY_MS);
   // The main clan comes first.
   const primary = allianceClanTags()[0]!;
-  const [members, lastCwl, wars, exclusions, size] = await Promise.all([
+  const [members, lastCwl, wars, exclusions] = await Promise.all([
     PlayerModel.find(allianceMemberFilter())
       .select('tag name clanTag role league townHallLevel warPreference joinedAt heroes equipment')
       .lean(),
     lastCwlSeason(),
     regularWarStats(from),
     CwlExclusionModel.find({ season: { $in: [season, null] } }).lean(),
-    lineupSizeOf(season),
   ]);
   const excluded = new Map(exclusions.map((e) => [e.playerTag, e]));
   const earned = await earnedCommendations(members.map((m) => m.tag), from, rules);
@@ -117,11 +113,11 @@ export async function computeRanking(season: string, now = new Date(), draft: Se
       exclusion: exclusion ? toExclusion(exclusion) : null,
     };
   });
-  const rows = rankCandidates(candidates, { now, heroMaxLevels }, rules, size);
+  const rows = rankCandidates(candidates, { now, heroMaxLevels }, rules);
   return {
     generatedAt: now.toISOString(),
-    starters: size,
-    reserves: LINEUP_SIZES[size],
+    starters: rules.lineup.starters,
+    reserves: rules.lineup.reserves,
     rules,
     rulesUpdatedAt: saved?.updatedAt?.toISOString() ?? null,
     cwlSeason: lastCwl.season,
@@ -227,13 +223,7 @@ export async function ensureOpenSelection(now = new Date()): Promise<string> {
     season = nextSeason(season);
   }
   if (!(await CwlSelectionModel.exists({ season }))) {
-    // A new season keeps the size of the line-up of the one before.
-    const previous = await CwlSelectionModel.findOne({ season: { $lt: season } }).sort({ season: -1 }).select('lineupSize').lean();
-    await CwlSelectionModel.updateOne(
-      { season },
-      { $setOnInsert: { season, state: SelectionState.OPEN, lineupSize: previous?.lineupSize ?? DEFAULT_LINEUP_SIZE } },
-      { upsert: true },
-    );
+    await CwlSelectionModel.updateOne({ season }, { $setOnInsert: { season, state: SelectionState.OPEN } }, { upsert: true });
   }
   await CwlSelectionModel.deleteMany({ state: SelectionState.OPEN, season: { $lt: season } });
   return season;
@@ -242,7 +232,7 @@ export async function ensureOpenSelection(now = new Date()): Promise<string> {
 /**
  * Closes the open selection of `season`: the ranking of now is frozen, the draft of the line-up
  * announcement is prepared and the next season opens. `adminId` `null`: closed by the scheduler.
- * `lineup`: starters (as many as the size of the selection) and reserves picked by hand by whoever
+ * `lineup`: starters (as many as the starters of the rules) and reserves picked by hand by whoever
  * closes it ({@link applyLineup}), kept only
  * in the frozen ranking (reopening drops them with it). 404 for an unknown season, 409 when it is not
  * open, 400 for a line-up that does not fit the ranking of now.
@@ -259,8 +249,8 @@ export async function closeSelection(
   if (doc.state !== SelectionState.OPEN) throwException(409, MessageKey.CWL_SELECTION_NOT_OPEN);
   const ranking = await computeRanking(season, now);
   if (lineup) {
-    // As many starters as the size picked for the selection (`ranking.starters`), reserves free.
-    const players = applyLineup(ranking.players, lineup, ranking.starters as LineupSize);
+    // As many starters as the rules say (`ranking.starters`), reserves free.
+    const players = applyLineup(ranking.players, lineup, ranking.starters);
     if (!players) throwException(400, MessageKey.CWL_LINEUP_NOT_VALID);
     ranking.players = players;
     ranking.reserves = lineup.reserves.length;
@@ -306,27 +296,6 @@ export async function reopenSelection(season: string, now = new Date()): Promise
   );
   await CwlSelectionModel.deleteMany({ state: SelectionState.OPEN, season: { $gt: season } });
   await dropLineupDrafts(season);
-  return getCwlSelection(season, now);
-}
-
-/** Starters of the line-up of a season's selection (15 when it has none, or an older document). */
-async function lineupSizeOf(season: string): Promise<LineupSize> {
-  const doc = await CwlSelectionModel.findOne({ season }).select('lineupSize').lean();
-  return doc?.lineupSize === 30 ? 30 : DEFAULT_LINEUP_SIZE;
-}
-
-/**
- * Picks the size of the line-up of the open selection of `season` (administrators and the leader
- * of the main clan): 15 starters and 3 reserves, or 30 and 5. The ranking follows at once; the next
- * seasons start with the same size. 404 for an unknown season, 409 when it is not open.
- */
-export async function setLineupSize(season: string, size: LineupSize, now = new Date()): Promise<CwlSelection> {
-  await ensureOpenSelection(now);
-  const updated = await CwlSelectionModel.updateOne({ season, state: SelectionState.OPEN }, { $set: { lineupSize: size } });
-  if (!updated.matchedCount) {
-    if (!(await CwlSelectionModel.exists({ season }))) throwException(404, MessageKey.CWL_SELECTION_NOT_FOUND);
-    throwException(409, MessageKey.CWL_SELECTION_NOT_OPEN);
-  }
   return getCwlSelection(season, now);
 }
 
@@ -381,9 +350,16 @@ export async function getCwlSelection(season?: string, now = new Date()): Promis
   };
 }
 
-/** A ranking frozen before the rules could be changed: its town halls and the original rules. */
-type LegacyRanking = Omit<CwlRanking, 'rules' | 'rulesUpdatedAt'> &
-  Partial<Pick<CwlRanking, 'rules' | 'rulesUpdatedAt'>> & { maxTownHall?: number | null; minEligibleTownHall?: number | null };
+/**
+ * A ranking frozen before the rules could be changed (its town halls and the original rules), or
+ * before the line-up was part of them (rules without `lineup`).
+ */
+type LegacyRanking = Omit<CwlRanking, 'rules' | 'rulesUpdatedAt'> & {
+  rules?: Omit<SelectionRules, 'lineup'> & Partial<Pick<SelectionRules, 'lineup'>>;
+  rulesUpdatedAt?: string | null;
+  maxTownHall?: number | null;
+  minEligibleTownHall?: number | null;
+};
 
 /**
  * A ranking as frozen at its closing, with what older ones lack: manual line-ups (`automaticStatus`:
@@ -394,7 +370,10 @@ function frozenRanking(stored: LegacyRanking): CwlRanking {
   const { maxTownHall, minEligibleTownHall, ...ranking } = stored;
   return {
     ...ranking,
-    rules: ranking.rules ?? legacyRules(minEligibleTownHall ?? null, maxTownHall ?? null),
+    // Rules frozen before the line-up was part of them: the starters of the ranking, their default reserves.
+    rules: ranking.rules
+      ? { ...ranking.rules, lineup: ranking.rules.lineup ?? legacyLineup(ranking.starters) }
+      : legacyRules(minEligibleTownHall ?? null, maxTownHall ?? null, ranking.starters),
     rulesUpdatedAt: ranking.rulesUpdatedAt ?? null,
     players: ranking.players.map((p) => ({
       ...p,

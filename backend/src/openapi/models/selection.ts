@@ -53,8 +53,14 @@ const singleBonus = z
 
 export const CwlSelectionRules = model(
   'CwlSelectionRules',
-  'Rules of the CWL line-up ranking, set by administrators and the leader of the main clan. Points are whole numbers, shares percentages of the part they split; the most points a player can get add up to 100.',
+  'Settings of the CWL line-up selection, set by administrators and the leader of the main clan: the size of the line-up and the rules of the ranking. Points are whole numbers, shares percentages of the part they split; the most points a player can get add up to 100.',
   z.strictObject({
+    lineup: z
+      .strictObject({
+        starters: z.union([z.literal(15), z.literal(30)]).describe('Starters: 15 or 30 (a CWL war is 15 or 30 a side).'),
+        reserves: int('Reserves after the starters: 0 to 35 with 15 starters, 0 to 20 with 30 (at most 50 players together).'),
+      })
+      .describe('Size of the line-up: the first eligible players start, the next ones are reserves.'),
     eligibility: z
       .strictObject({
         townHalls: z.array(z.number().int().min(1)).describe('Town hall levels whose players may take a slot.'),
@@ -239,8 +245,8 @@ export const CwlSelection = model(
       .array(z.strictObject({ season: month('Season, `YYYY-MM`.'), state: z.enum(['open', 'closed']).describe('State of its selection.') }))
       .describe('Every selection, most recent first.'),
     generatedAt: dateTime('When the ranking was computed (closed: when it was closed).'),
-    starters: z.number().int().describe('Players in the line-up: 15 or 30, as picked for the selection.'),
-    reserves: z.number().int().describe('Reserves: 3 with 15 starters, 5 with 30, or as many as picked by hand at the closing.'),
+    starters: z.number().int().describe('Starters of the line-up: 15 or 30, from the rules (`lineup.starters`).'),
+    reserves: z.number().int().describe('Reserves: as many as the rules say (`lineup.reserves`), or as many as picked by hand at the closing.'),
     rules: CwlSelectionRules.describe('The rules the ranking was computed with (closed: those of its closing).'),
     rulesUpdatedAt: nullableDateTime('When those rules were last saved; `null`: the original rules.'),
     cwlSeason: month('Season, `YYYY-MM`.').nullable().describe('Last ended CWL season of the clans of the alliance; `null` if none was saved.'),

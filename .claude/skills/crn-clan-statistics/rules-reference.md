@@ -65,7 +65,7 @@ Stars + `WIN_BONUS = 10` per win, then destruction; wars in preparation skipped.
 
 ## CWL line-up selection (`modules/cwl/cwl-selection.rules.ts`)
 
-The scoring is **configurable** (admins and the main clan's leader, `/cwl-selection/rules`): every value is a field
+The scoring is **configurable** (admins and the main clan's leader, settings page `/cwl-selection/settings`): every value is a field
 of `SelectionRules` (`modules/cwl/cwl-selection.config.ts`, twin `src/app/core/utils/cwl-selection-rules.ts`, kept
 equal by `test/cwl-selection-twins.test.ts`). Saved in `CwlSelectionRules` (one document, merged over
 `DEFAULT_RULES`), history in `CwlSelectionRulesChanges`; validated by `selectionRulesSchema` (limits `RULE_LIMITS`,
@@ -86,7 +86,10 @@ own (`legacyRules` for rankings frozen before). Texts for members: `rulesExplana
   0,0,0,0,1,2,3,4,5,5; may be negative; the best band counts in the total.
 - Penalties: missed CWL attacks −3 each up to −15; newcomer −5 for `newcomerRoles ['member']` joined < 14 days ago.
   Score clamped 0–100.
-- Line-up size: 15 + 3 or 30 + 5 (`lineupSize`).
+- Line-up size (`lineup`, not part of the 100 points): `starters` 15 or 30 (`LINEUP_STARTERS`), `reserves` 0 to
+  `MAX_LINEUP_PLAYERS 50` − starters, default 3 (`DEFAULT_RESERVES`: 3 with 15, 5 with 30); rankings frozen before it
+  joined the rules read 15 + 3 or 30 + 5 from their starters (`legacyLineup`); `migrateLineupIntoRules` moved the old
+  per-selection `lineupSize` into the saved rules.
 - Order (`rankCandidates`): eligible first → score → town hall → league id → role → name.
 - Statuses: `starter`, `reserve`, `bench`, `ineligible`, `excluded` (stays ranked, takes no slot).
 - Lifecycle: one `CwlSelections` document per season; the open one is the first month whose CWL has not

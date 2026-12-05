@@ -1,0 +1,42 @@
+@use 'variables' as *;
+
+// The slider, then the two shares under it: the left one at the start, the right one at the end.
+:host {
+  display: grid;
+  gap: $space-xs;
+}
+
+.share {
+  display: grid;
+  gap: $space-xs;
+}
+
+.share__label {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.share__range {
+  width: 100%;
+  accent-color: var(--cn-gold);
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.share__values {
+  display: flex;
+  justify-content: space-between;
+  gap: $space-m;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+
+  strong {
+    color: var(--cn-text);
+  }
+}
+
+.share__right {
+  text-align: right;
+}

@@ -99,7 +99,10 @@ const SELECTION: CwlSelectionView = {
   generatedAt: '2026-11-14T10:00:00.000Z',
   starters: 15,
   reserves: 3,
-  rules: { ...DEFAULT_CWL_RULES, eligibility: { ...DEFAULT_CWL_RULES.eligibility, townHalls: [16, 17] } },
+  rules: {
+    ...DEFAULT_CWL_RULES,
+    eligibility: { ...DEFAULT_CWL_RULES.eligibility, townHalls: [16, 17] },
+  },
   rulesUpdatedAt: null,
   cwlSeason: '2026-10',
   warWindow: { from: '2026-08-16T10:00:00.000Z', days: 90, wars: 20 },
@@ -144,7 +147,6 @@ describe('CwlSelectionPage', () => {
       readmit: vi.fn(() => of(undefined)),
       close: vi.fn(() => of(CLOSED)),
       reopen: vi.fn(() => of(SELECTION)),
-      setLineupSize: vi.fn(() => of(SELECTION)),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -306,22 +308,18 @@ describe('CwlSelectionPage', () => {
     expect(link.getAttribute('href')).toBe('/players/%23P2');
   });
 
-  it('lets administrators switch the line-up between 15 + 3 and 30 + 5', async () => {
+  it('says the size of the line-up and sends administrators to the settings to change it', async () => {
     const { el, service, fixture } = await render();
-    expect(el.textContent).toContain('scegliere i 15 da schierare in Lega e le 3 riserve');
-    const sizes = [...el.querySelectorAll<HTMLButtonElement>('.size-switch .size')];
-    expect(sizes.map((b) => b.textContent!.trim())).toEqual(['15 + 3', '30 + 5']);
-    expect(sizes[0].getAttribute('aria-checked')).toBe('true');
-    // The size already chosen: nothing to do.
-    sizes[0].click();
-    expect(service.setLineupSize).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('scegliere la formazione della Lega: 15 titolari e 3 riserve');
+    expect(el.querySelector('a[href="/cwl-selection/settings"]')!.textContent).toContain(
+      'Impostazioni',
+    );
+    expect(el.querySelector('.size-switch')).toBeNull();
 
-    service.get.mockReturnValue(of({ ...SELECTION, starters: 30, reserves: 5 }));
-    sizes[1].click();
+    service.get.mockReturnValue(of({ ...SELECTION, starters: 30, reserves: 0 }));
+    fixture.componentInstance['reload']();
     await fixture.whenStable();
-    expect(service.setLineupSize).toHaveBeenCalledWith('2026-12', 30);
-    expect(el.querySelector('.size--on')!.textContent).toContain('30 + 5');
-    expect(el.textContent).toContain('scegliere i 30 da schierare in Lega e le 5 riserve');
+    expect(el.textContent).toContain('30 titolari, nessuna riserva');
     expect(el.querySelector('.legend')!.textContent).toContain('/30');
   });
 

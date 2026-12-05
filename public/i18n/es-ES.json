@@ -511,7 +511,6 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Ajustes de los borradores guardados.",
     "CWL_SELECTION_CLOSED": "Selección cerrada: el borrador del anuncio está listo.",
     "CWL_SELECTION_REOPENED": "Selección reabierta.",
-    "CWL_LINEUP_SIZE_CHANGED": "Alineación configurada: {{starters}} titulares y {{reserves}} reservas.",
     "ANNOUNCEMENT_CREATED": "Borrador creado.",
     "ANNOUNCEMENT_SCHEDULED": "Publicación programada.",
     "ANNOUNCEMENT_UNSCHEDULED": "Programación cancelada: lo publicarás tú.",
@@ -620,6 +619,7 @@
     "CWL_SELECTION_CANNOT_REOPEN": "Ya no se puede reabrir: la liga ya empezó o se cerró una temporada posterior.",
     "CWL_LINEUP_NOT_VALID": "La alineación no es válida: revisa titulares y reservas (como máximo 15 y 3, solo jugadores elegibles) e inténtalo de nuevo.",
     "CWL_LINEUP_SIZE_NOT_VALID": "La alineación solo puede tener 15 o 30 titulares.",
+    "CWL_RULES_TOO_MANY_RESERVES": "Titulares y reservas pueden ser 50 como máximo.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "Este anuncio no es un anuncio de guerra.",
     "SCHEDULE_IN_THE_PAST": "La hora de publicación debe estar en el futuro.",
     "CWL_RULES_TOTAL_NOT_100": "Los puntos máximos de las reglas deben sumar exactamente 100.",
@@ -1471,7 +1471,7 @@
     "loading": "Cargando…"
   },
   "cwlSelection": {
-    "subtitle": "Clasificación de los jugadores de los clanes {{allianceOf}} para elegir los {{starters}} que alinear en la Liga y las {{reserves}} reservas.",
+    "subtitle": "Clasificación de los jugadores de los clanes {{allianceOf}} para elegir la alineación de la Liga: {{lineup}}.",
     "empty": "Aún no hay jugadores del clan guardados: la clasificación aparecerá tras la próxima sincronización.",
     "summary": "Resumen",
     "legend": {
@@ -1559,7 +1559,9 @@
       },
       "lineup": {
         "title": "Equipo",
-        "text": "Los primeros {{starters}} elegibles son los titulares (azul), las {{reserves}} siguientes son las reservas (verde)."
+        "text": "Los primeros {{starters}} elegibles son los titulares (azul), los {{reserves}} siguientes son las reservas (verde).",
+        "textOne": "Los primeros {{starters}} elegibles son los titulares (azul), el siguiente es la reserva (verde).",
+        "textNone": "Los primeros {{starters}} elegibles son los titulares (azul); sin reservas."
       },
       "updatedAt": "Reglas actualizadas el {{date}}.",
       "original": "Reglas originales del sitio."
@@ -1678,12 +1680,12 @@
     },
     "movedByHand": "Movido a mano al cerrar (en la clasificación: {{place}}).",
     "byHand": "A mano",
-    "size": {
-      "label": "Alineación",
-      "option": "{{starters}} + {{reserves}}",
-      "tooltip": "{{starters}} titulares y {{reserves}} reservas"
+    "lineup": {
+      "many": "{{starters}} titulares y {{reserves}} reservas",
+      "one": "{{starters}} titulares y 1 reserva",
+      "none": "{{starters}} titulares, sin reservas"
     },
-    "editRules": "Reglas",
+    "editRules": "Ajustes",
     "ineligible": {
       "townHall": "Ayuntamiento no admitido",
       "warAttacks": "Ataques fallados en guerra",
@@ -2040,9 +2042,9 @@
     "waiting": "Esperando una decisión"
   },
   "cwlRules": {
-    "title": "Reglas de la selección CWL",
+    "title": "Ajustes de la selección CWL",
     "back": "Selección",
-    "lead": "Decide quién puede ser alineado y cuánto vale cada criterio. Los puntos que se pueden obtener deben sumar 100; la vista previa muestra cómo cambia la clasificación antes de guardar. Las reglas guardadas valen para la selección abierta y las siguientes; las cerradas mantienen las suyas.",
+    "lead": "Elige cuántos jugadores alinear, quién puede ser alineado y cuánto vale cada criterio. El total de puntos que se pueden obtener debe sumar 100; la vista previa muestra cómo cambia la clasificación antes de guardar. Los ajustes guardados valen para la selección abierta y las siguientes; las selecciones cerradas mantienen los suyos.",
     "upTo": "hasta {{n}} puntos",
     "fullConfidenceHint": "Con menos ataques la puntuación se reduce en proporción; 0: nunca se reduce.",
     "units": {
@@ -2054,6 +2056,8 @@
       "ok": "Total perfecto: se puede guardar.",
       "missing": "Faltan {{n}} puntos para llegar a 100.",
       "excess": "{{n}} puntos de más: quita algunos.",
+      "missingOne": "Falta 1 punto para llegar a 100.",
+      "excessOne": "1 punto de más: quítalo.",
       "label": "Puntos obtenibles: {{n}} de 100"
     },
     "parts": {
@@ -2071,6 +2075,7 @@
       "save": "Guardar"
     },
     "sections": {
+      "lineup": "Alineación",
       "eligibility": "Quién puede ser alineado",
       "attackQuality": "Calidad de un ataque",
       "cwl": "Última CWL",
@@ -2080,6 +2085,10 @@
       "townHall": "Ayuntamiento",
       "league": "Liga",
       "penalties": "Penalizaciones"
+    },
+    "lineup": {
+      "intro": "Cuántos jugadores alinear en la Liga y cuántas reservas tener listas, 50 como máximo en total. No cuenta en los 100 puntos.",
+      "reservesHint": "De 0 a {{max}}."
     },
     "eligibility": {
       "intro": "Solo quien cumple todas las condiciones ocupa un puesto; los demás siguen en la clasificación, al final.",
@@ -2091,6 +2100,11 @@
       "attacksPerWar": {
         "0": "Sin mínimo",
         "1": "Al menos 1",
+        "2": "Los 2"
+      },
+      "attacksPerWarShort": {
+        "0": "Ninguno",
+        "1": "≥ 1",
         "2": "Los 2"
       },
       "warPreferenceIn": "Solo con preferencia de guerra «dentro»",
@@ -2178,6 +2192,10 @@
       "no": "no"
     },
     "fields": {
+      "lineup": {
+        "starters": "Titulares",
+        "reserves": "Reservas"
+      },
       "eligibility": {
         "townHalls": "Ayuntamientos",
         "minWarAttacks": "Ataques en cada guerra",

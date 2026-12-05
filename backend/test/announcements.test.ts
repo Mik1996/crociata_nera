@@ -601,6 +601,62 @@ describe('CWL line-ups', () => {
     expect(caption).toContain('Seguite la CWL su crociatanera.it');
   });
 
+  it('list five reserves at most, and say how many more the site has', async () => {
+    const big = [
+      ...Array.from({ length: 30 }, (_, i) => row(i + 1, 'starter')),
+      ...Array.from({ length: 20 }, (_, i) => row(i + 31, 'reserve')),
+    ];
+    const data = buildLineupData(MAIN, '2026-12', big);
+    expect(data.reserves.map((p) => p.name)).toEqual(['Player 31', 'Player 32', 'Player 33', 'Player 34', 'Player 35']);
+    expect(data.moreReserves).toBe(15);
+    const caption = generatedCaption(data);
+    expect(caption).toContain('35. **Player 35**');
+    expect(caption).not.toContain('Player 36');
+    expect(caption).toContain('…e altre 15 riserve: l’elenco completo è su crociatanera.it.');
+    // 15 starters and 20 reserves fit in Telegram's caption.
+    const fifteen = [...Array.from({ length: 15 }, (_, i) => row(i + 1, 'starter')), ...Array.from({ length: 20 }, (_, i) => row(i + 16, 'reserve'))];
+    expect(captionLength(generatedCaption(buildLineupData(MAIN, '2026-12', fifteen)))).toBeLessThanOrEqual(1024);
+    expect(generatedCaption({ ...data, moreReserves: 1 }, 'en-US')).toContain('…and one more reserve');
+    const svgs = (await announcementSvgs(data)).join('');
+    expect(svgs.match(/rx="12"/g)).toHaveLength(35);
+    // Without reserves, or as many as listed: no word about more.
+    expect(buildLineupData(MAIN, '2026-12', rows).moreReserves).toBe(0);
+    expect(generatedCaption(buildLineupData(MAIN, '2026-12', rows))).not.toContain('elenco completo');
+  });
+
+  it('fit 30 starters in the caption: without town halls, then the names on one line', () => {
+    const long = (i: number, status: string, clanTag = MAIN) => ({ ...row(i, status, clanTag), name: `Guerriero n.${String(i).padStart(3, '0')}` });
+    const lineup = (others: number, reserves: number) => [
+      ...Array.from({ length: 30 }, (_, i) => long(i + 1, 'starter', i < others ? RED : MAIN)),
+      ...Array.from({ length: reserves }, (_, i) => long(i + 31, 'reserve')),
+    ];
+    const ends = (caption: string) => {
+      expect(captionLength(caption)).toBeLessThanOrEqual(1024);
+      expect(caption).toContain('Seguite la CWL su crociatanera.it');
+      expect(caption.split('\n').at(-1)).toBe('#FormazioneCWL #CrociataNera');
+    };
+    // 30 short names: one line each, without the town hall.
+    const short = generatedCaption(buildLineupData(MAIN, '2026-12', [...Array.from({ length: 30 }, (_, i) => row(i + 1, 'starter')), ...Array.from({ length: 5 }, (_, i) => row(i + 31, 'reserve'))]));
+    ends(short);
+    expect(short).toContain('30. **Player 30**\n');
+    expect(short).not.toContain('(TH');
+    // Names as long as the game allows (15), a few in another clan: on one line per part, each other clan named once.
+    const inline = generatedCaption(buildLineupData(MAIN, '2026-12', lineup(3, 20)));
+    ends(inline);
+    expect(inline).toContain('Guerriero n.004, Guerriero n.005');
+    expect(inline).toContain(' · Crociata Rossa: Guerriero n.001, Guerriero n.002, Guerriero n.003');
+    expect(inline).toContain('Guerriero n.031, Guerriero n.032');
+    expect(inline).not.toContain('Ecco chi scende in campo');
+    expect(inline).toContain('si sposti in tempo per la lega');
+    // Names as long as most: the intro and the line about the reserves left out stay.
+    const fewer = generatedCaption(buildLineupData(MAIN, '2026-12', [...Array.from({ length: 30 }, (_, i) => row(i + 1, 'starter')), ...Array.from({ length: 6 }, (_, i) => row(i + 31, 'reserve'))]));
+    ends(fewer);
+    expect(fewer).toContain('Ecco chi scende in campo');
+    expect(fewer).toContain('…e un’altra riserva');
+    // 15 starters still get the full list.
+    expect(generatedCaption(buildLineupData(MAIN, '2026-12', rows))).toContain('2. **Player 2** (TH17)');
+  });
+
   it('draw one page with every starter and reserve', async () => {
     const data = buildLineupData(MAIN, '2026-12', rows);
     const svgs = await announcementSvgs(data);

@@ -10,6 +10,8 @@
     [attr.aria-checked]="checked"
     [tabindex]="checked || (value() === undefined && i === 0) ? 0 : -1"
     [disabled]="disabled()"
+    [matTooltip]="option.label"
+    [matTooltipDisabled]="!clipped().includes(i)"
     (click)="choose(option)"
     (keydown)="onKeydown($event, i)"
   >

@@ -12,12 +12,14 @@
 
 // --- Bar of the most points (sticky) -------------------------------------------------------------
 
+// Above the top scroll hint of the page (z-index 3), a little below the edge so that the studs of
+// its frame stay in sight; the hint blurs the content passing in the gap.
 .budget {
   position: sticky;
-  top: 0;
-  z-index: 2;
-  margin: 0 0 $space-m;
-  padding: $space-m $space-l;
+  top: $space-s;
+  z-index: 4;
+  margin: 0 0 $space-xxl;
+  padding: $space-xl;
   border: 1px solid var(--cn-red-mid);
   transition: border-color 0.2s ease;
 
@@ -30,7 +32,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: $space-s $space-l;
+  gap: $space-l $space-xl;
 }
 
 .budget__title {
@@ -69,20 +71,20 @@
 .budget__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-s;
+  gap: $space-m;
   margin-left: auto;
 }
 
+// (Not `display: block`: the meter is a flex row of its segments, inline ones would have no width.)
 .budget__meter {
-  display: block;
-  margin: $space-s 0;
+  margin: $space-xl 0 $space-l;
   --crn-meter-height: 0.6rem;
 }
 
 .budget__parts {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-xs $space-l;
+  gap: $space-s $space-xl;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -115,49 +117,30 @@
 .layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: $space-m;
+  gap: $space-xxl;
   align-items: start;
 }
 
 .cards {
   display: grid;
-  gap: $space-m;
+  gap: $space-xxl;
   min-width: 0;
 }
 
-.card {
-  padding: $space-m $space-l $space-l;
-  min-width: 0;
-}
-
-.card__title {
-  display: flex;
-  align-items: center;
-  gap: $space-s;
-  margin: 0 0 $space-xs;
-  font-family: var(--cn-font-heading);
-  font-size: var(--cn-fs-lg);
-}
-
-.card__points {
-  margin-left: auto;
-  font-family: var(--cn-font-body);
-  font-size: var(--cn-fs-sm);
-  color: var(--cn-gold);
-  white-space: nowrap;
-}
+// The cards (`crn-collapsible-card`) lay their content in a column, one step between the groups
+// (intro, fields, notes…): no group has margins of its own.
 
 .card__intro,
 .card__note {
-  margin: 0 0 $space-m;
+  margin: 0;
   font-size: var(--cn-fs-sm);
+  line-height: 1.5;
 }
 
 .card__note {
   display: flex;
-  gap: $space-xs;
+  gap: $space-s;
   align-items: flex-start;
-  margin: $space-m 0 0;
 }
 
 .card__intro--warn {
@@ -167,9 +150,11 @@
 }
 
 .fields {
+  // Its fields fill the rows: a choice takes a cell like a number (two when its labels are long).
+  container-type: inline-size;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: $space-m;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: $space-xl;
   align-items: start;
 }
 
@@ -178,8 +163,24 @@
 .num,
 .choice {
   display: grid;
-  gap: $space-xs;
+  gap: $space-s;
   min-width: 0;
+}
+
+// A few choices side by side, in a cell of the fields.
+.choice {
+  // The control is a size container (`container-type: inline-size`): it has no width of its own
+  // from its labels, so it takes the cell's.
+  crn-segmented-control {
+    width: 100%;
+  }
+}
+
+// Long labels: two cells once the fields have two columns (narrower, the short labels show).
+@container (min-width: 30rem) {
+  .choice--wide {
+    grid-column: span 2;
+  }
 }
 
 .num__label {
@@ -240,37 +241,7 @@
 
 // --- Two shares on one slider --------------------------------------------------------------------
 
-.split {
-  display: grid;
-  gap: $space-xs;
-  margin-top: $space-m;
-}
-
-.split__label {
-  font-size: var(--cn-fs-sm);
-  color: var(--cn-field-label);
-}
-
-.split__range {
-  width: 100%;
-  accent-color: var(--cn-gold);
-}
-
-.split__values {
-  display: flex;
-  justify-content: space-between;
-  gap: $space-m;
-  font-size: var(--cn-fs-sm);
-  color: var(--cn-text-muted);
-
-  strong {
-    color: var(--cn-text);
-  }
-}
-
-.split__value--right {
-  text-align: right;
-}
+// (The sliders are groups of their card: the card spaces them.)
 
 // --- Check boxes ---------------------------------------------------------------------------------
 
@@ -322,7 +293,7 @@
 // --- Town halls ----------------------------------------------------------------------------------
 
 .town-halls {
-  margin: 0 0 $space-l;
+  margin: 0;
   padding: 0;
   border: 0;
 }
@@ -333,7 +304,7 @@
   align-items: center;
   gap: $space-s;
   width: 100%;
-  margin-bottom: $space-s;
+  margin-bottom: $space-m;
   font-size: var(--cn-fs-sm);
   color: var(--cn-field-label);
 }
@@ -363,7 +334,7 @@
 .town-halls__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
-  gap: $space-xs;
+  gap: $space-s;
 }
 
 .town-hall {
@@ -420,7 +391,7 @@
 .medals {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: $space-m;
+  gap: $space-l $space-xl;
 }
 
 .medal-field {
@@ -436,18 +407,19 @@
 
 .bonuses {
   display: grid;
-  gap: $space-s;
+  gap: $space-m;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// Medal, then its name with the most points it gives under it, then its fields.
 .bonus {
   display: grid;
-  grid-template-columns: 2.75rem minmax(8rem, 12rem) 1fr auto;
+  grid-template-columns: 2.75rem minmax(9rem, 13rem) 1fr;
   align-items: center;
-  gap: $space-s $space-m;
-  padding: $space-s;
+  gap: $space-s $space-l;
+  padding: $space-m $space-l;
   border: 1px solid var(--cn-border);
   border-radius: $radius-m;
   opacity: 0.7;
@@ -459,14 +431,20 @@
 }
 
 .bonus__medal {
+  grid-row: 1 / 3;
   width: 2.75rem;
 }
 
 .bonus__name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
   font-weight: 600;
 }
 
 .bonus__fields {
+  grid-column: 3;
+  grid-row: 1 / 3;
   display: flex;
   flex-wrap: wrap;
   gap: $space-s $space-m;
@@ -477,6 +455,9 @@
 }
 
 .bonus__max {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
   font-size: var(--cn-fs-sm);
   color: var(--cn-gold);
   white-space: nowrap;
@@ -486,8 +467,8 @@
 
 .leagues {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-  gap: $space-s;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: $space-m;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -496,8 +477,8 @@
 .league {
   display: flex;
   align-items: center;
-  gap: $space-s;
-  padding: $space-xs $space-s;
+  gap: $space-m;
+  padding: $space-s $space-m;
   border: 1px solid var(--cn-border);
   border-radius: $radius-m;
 }
@@ -525,13 +506,13 @@
 // --- Roles ---------------------------------------------------------------------------------------
 
 .roles {
-  margin: $space-m 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
 .roles__legend {
-  margin-bottom: $space-xs;
+  margin-bottom: $space-s;
   font-size: var(--cn-fs-sm);
   color: var(--cn-field-label);
 }
@@ -539,8 +520,6 @@
 // --- Preview -------------------------------------------------------------------------------------
 
 .preview {
-  padding: $space-m $space-l $space-l;
-
   p {
     margin: 0;
     font-size: var(--cn-fs-sm);
@@ -619,7 +598,12 @@
 // --- History -------------------------------------------------------------------------------------
 
 .history {
-  margin-top: $space-m;
+  margin-top: $space-xxl;
+
+  p {
+    margin: 0;
+    font-size: var(--cn-fs-sm);
+  }
 }
 
 .history__list {
@@ -655,24 +639,93 @@
     grid-template-columns: minmax(0, 1fr) 20rem;
   }
 
+  // Under the sticky bar of the points (its top offset + its height, measured by the page) with
+  // the same gap as between the cards.
   .preview {
     position: sticky;
-    top: 9rem;
+    top: calc(#{$space-s} + var(--budget-height, 0px) + #{$space-xl});
   }
 }
 
 @container (max-width: 40rem) {
+  // Phones: the same rhythm, a little less on the outer frames only.
+  .cards,
+  .layout {
+    gap: $space-xl;
+  }
+
+  crn-collapsible-card {
+    --crn-collapsible-pad-x: #{$space-l};
+    --crn-collapsible-gap: #{$space-l};
+  }
+
+  .history {
+    margin-top: $space-xl;
+  }
+
   .bonus {
     grid-template-columns: 2.75rem 1fr;
   }
 
-  .bonus__fields,
-  .bonus__max {
+  .bonus__fields {
     grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  // Phones: the actions on one line, "Restore the original rules" as an icon (its name stays for
+  // screen readers and in the tooltip).
+  .budget {
+    margin-bottom: $space-xl;
+    padding: $space-l;
+  }
+
+  .budget__head {
+    gap: $space-l;
+  }
+
+  .budget__total {
+    font-size: var(--cn-fs-lg);
+  }
+
+  .budget__status {
+    flex-basis: 8rem;
+    font-size: var(--cn-fs-sm);
   }
 
   .budget__actions {
+    flex-wrap: nowrap;
     margin-left: 0;
     width: 100%;
+
+    button {
+      white-space: nowrap;
+    }
+
+    button:not(.budget__restore) {
+      flex: 1 1 auto;
+      padding-inline: $space-m;
+    }
+  }
+
+  .budget__restore {
+    min-width: 0;
+    padding-inline: $space-s;
+  }
+
+  .budget__restore-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .budget__meter {
+    margin: $space-l 0 $space-m;
+  }
+
+  .budget__parts {
+    gap: $space-xs $space-l;
   }
 }

@@ -5,7 +5,7 @@
     mascot="oath"
     [kicker]="'kicker.cwlSelection' | translate"
     [title]="'nav.cwlSelection' | translate"
-    [subtitle]="'cwlSelection.subtitle' | translate: lineupSize()"
+    [subtitle]="'cwlSelection.subtitle' | translate: { lineup: lineupSummary() }"
   >
     @if (seasonOptions().length > 1) {
       <crn-select
@@ -18,7 +18,7 @@
       />
     }
     @if (canManage()) {
-      <a mat-stroked-button routerLink="/cwl-selection/rules">
+      <a mat-stroked-button routerLink="/cwl-selection/settings">
         <crn-icon name="tune" matButtonIcon />
         {{ 'cwlSelection.editRules' | translate }}
       </a>
@@ -93,34 +93,7 @@
           </div>
           @if (canManage()) {
             @if (s.state === 'open') {
-              <!-- Size of the line-up (administrators and the leader of the main clan), as tall as the button. -->
               <div class="season__actions">
-                <span
-                  class="size-switch"
-                  role="radiogroup"
-                  [attr.aria-label]="'cwlSelection.size.label' | translate"
-                >
-                  @for (size of lineupSizes; track size) {
-                    <button
-                      type="button"
-                      role="radio"
-                      class="size"
-                      [class.size--on]="s.starters === size"
-                      [attr.aria-checked]="s.starters === size"
-                      [disabled]="changingSize()"
-                      [matTooltip]="
-                        'cwlSelection.size.tooltip'
-                          | translate: { starters: size, reserves: reservesOf[size] }
-                      "
-                      (click)="setLineupSize(s, size)"
-                    >
-                      {{
-                        'cwlSelection.size.option'
-                          | translate: { starters: size, reserves: reservesOf[size] }
-                      }}
-                    </button>
-                  }
-                </span>
                 <button
                   mat-flat-button
                   type="button"

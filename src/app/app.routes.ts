@@ -121,10 +121,12 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/cwl-selection/cwl-selection-page').then((m) => m.CwlSelectionPage),
           },
+          // The settings were called "rules" before the size of the line-up joined them.
+          { path: 'cwl-selection/rules', redirectTo: 'cwl-selection/settings' },
           {
             // Administrators and the leader of the main clan (the backend refuses the others; the
             // page sends them back to the selection).
-            path: 'cwl-selection/rules',
+            path: 'cwl-selection/settings',
             title: 'cwlRules.title',
             canDeactivate: [unsavedChangesGuard],
             loadComponent: () =>

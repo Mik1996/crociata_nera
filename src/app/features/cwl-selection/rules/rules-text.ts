@@ -37,7 +37,10 @@ export interface RuleSection {
   items: string[];
 }
 
-/** Line-up size, for the last part ("the first 15 eligible players are the starters…"). */
+/**
+ * Line-up size, for the last part ("the first 15 eligible players are the starters…"): the
+ * selection's, which a line-up picked by hand may set apart from the rules'.
+ */
 export interface LineupSize {
   starters: number;
   reserves: number;
@@ -55,10 +58,10 @@ export function rulesExplanation(
 ): RuleSection[] {
   const max = maxPointsByPart(rules);
   const sections: RuleSection[] = [];
-  const k = (key: string, params?: Record<string, unknown>) => t(`cwlSelection.rules.${key}`, params);
+  const k = (key: string, params?: Record<string, unknown>) =>
+    t(`cwlSelection.rules.${key}`, params);
   /** "1 punto", "−3 punti". */
-  const points = (n: number) =>
-    k(Math.abs(n) === 1 ? 'point' : 'points', { n: signed(n) });
+  const points = (n: number) => k(Math.abs(n) === 1 ? 'point' : 'points', { n: signed(n) });
   const item = (label: string, value: string) => k('item', { label, value });
   const upTo = (key: string, n: number) => k('upTo', { title: k(`${key}.title`), n });
 
@@ -89,7 +92,9 @@ export function rulesExplanation(
       items: [
         allAttacks > 0 ? item(t('commendations.cwlAllAttacks.name'), points(allAttacks)) : null,
         ...(['bronze', 'silver', 'gold'] as const).map((tier) =>
-          striker[tier] > 0 ? item(t(`commendations.cwlStriker.${tier}`), points(striker[tier])) : null,
+          striker[tier] > 0
+            ? item(t(`commendations.cwlStriker.${tier}`), points(striker[tier]))
+            : null,
         ),
         performance > 0 ? k('cwl.performance', { value: points(performance) }) : null,
         performance > 0 && fullConfidenceAttacks > 0
@@ -111,14 +116,22 @@ export function rulesExplanation(
         ...SINGLE_BONUS_TYPES.filter((type) => bonusMaxPoints(rules.commendations[type]) > 0).map(
           (type) => {
             const bonus = rules.commendations[type];
-            return item(t(`commendations.${type}.name`), points(bonus.points) + times(bonus.maxCount));
+            return item(
+              t(`commendations.${type}.name`),
+              points(bonus.points) + times(bonus.maxCount),
+            );
           },
         ),
         ...GRADED_BONUS_TYPES.filter((type) => bonusMaxPoints(rules.commendations[type]) > 0).map(
           (type) => {
             const bonus = rules.commendations[type];
-            const tiers = (['bronze', 'silver', 'gold'] as const).map((name) => tier(name, bonus[name]));
-            return item(t(`cwlRules.commendations.${type}`), tiers.join(', ') + times(bonus.maxCount));
+            const tiers = (['bronze', 'silver', 'gold'] as const).map((name) =>
+              tier(name, bonus[name]),
+            );
+            return item(
+              t(`cwlRules.commendations.${type}`),
+              tiers.join(', ') + times(bonus.maxCount),
+            );
           },
         ),
       ],
@@ -176,7 +189,9 @@ export function rulesExplanation(
     sections.push({
       title: max.league > 0 ? upTo('league', max.league) : k('league.title'),
       items: [
-        ...scored.map(({ band }) => item(t(`cwlRules.leagues.${band}`), points(rules.league[band]))),
+        ...scored.map(({ band }) =>
+          item(t(`cwlRules.leagues.${band}`), points(rules.league[band])),
+        ),
         ...(unscored.length
           ? [
               k('league.none', {
@@ -211,9 +226,25 @@ export function rulesExplanation(
     text: k('order.text'),
     items: [k('order.townHall'), k('order.league'), k('order.role')],
   });
-  sections.push({ title: k('lineup.title'), text: k('lineup.text', { ...lineup }), items: [] });
+  sections.push({
+    title: k('lineup.title'),
+    text: lineupText(lineup, t, 'cwlSelection.rules.lineup.text'),
+    items: [],
+  });
 
   return sections;
+}
+
+/** A text about the line-up in its form for the reserves: `<key>`, `<key>One` or `<key>None`. */
+function lineupText(lineup: LineupSize, t: Translate, key: string): string {
+  const suffix = lineup.reserves === 0 ? 'None' : lineup.reserves === 1 ? 'One' : '';
+  return t(`${key}${suffix}`, { ...lineup });
+}
+
+/** "15 titolari e 3 riserve", "15 titolari, nessuna riserva". */
+export function lineupSummary(lineup: LineupSize, t: Translate): string {
+  const form = lineup.reserves === 0 ? 'none' : lineup.reserves === 1 ? 'one' : 'many';
+  return t(`cwlSelection.lineup.${form}`, { ...lineup });
 }
 
 /** Name of a value of the rules (`war.points` → "Guerre normali · Punti"). */
@@ -239,7 +270,8 @@ export function pathLabel(path: string, t: Translate): string {
 function valueText(path: string, value: unknown, t: Translate): string {
   if (value === null || value === undefined) return t('cwlRules.history.none');
   if (typeof value === 'boolean') return t(value ? 'cwlRules.history.yes' : 'cwlRules.history.no');
-  if (path === 'eligibility.townHalls' && Array.isArray(value)) return townHallList(value as number[]);
+  if (path === 'eligibility.townHalls' && Array.isArray(value))
+    return townHallList(value as number[]);
   if (path === 'penalties.newcomerRoles' && Array.isArray(value)) {
     return value.length
       ? (value as CwlApiRole[]).map((role) => t(ROLE_KEYS[role])).join(', ')
@@ -259,7 +291,7 @@ export function describeChange(change: CwlRulesChange['changes'][number], t: Tra
 export function townHallList(levels: readonly number[]): string {
   const sorted = [...levels].sort((a, b) => b - a);
   const ranges: string[] = [];
-  for (let i = 0; i < sorted.length; ) {
+  for (let i = 0; i < sorted.length;) {
     let j = i;
     while (j + 1 < sorted.length && sorted[j + 1] === sorted[j]! - 1) j++;
     ranges.push(j === i ? `${sorted[i]}` : `${sorted[i]}–${sorted[j]}`);

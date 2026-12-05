@@ -9,7 +9,6 @@ import {
   BaseResult,
   CwlExclusion,
   CwlLineup,
-  CwlLineupSize,
   CwlRanking,
   CwlRulesState,
   CwlSelection,
@@ -52,11 +51,6 @@ export abstract class CwlSelectionService {
   abstract close(season: string, lineup?: CwlLineup | null): Observable<CwlSelection>;
   /** Opens a closed selection again, while its CWL has not started (`permissions.manage`). */
   abstract reopen(season: string): Observable<CwlSelection>;
-  /**
-   * Picks the size of the line-up of the open selection: 15 starters and 3 reserves, or 30 and 5
-   * (`permissions.manage`); the next seasons start with the same size.
-   */
-  abstract setLineupSize(season: string, starters: CwlLineupSize): Observable<CwlSelection>;
   /** The rules of the ranking, the original ones and their history (`permissions.manage`). */
   abstract getRules(): Observable<CwlRulesState>;
   /**
@@ -111,14 +105,6 @@ export class HttpCwlSelectionService extends CwlSelectionService {
   reopen(season: string): Observable<CwlSelection> {
     return this.http
       .post<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/reopen`, {})
-      .pipe(map((response) => response.result!));
-  }
-
-  setLineupSize(season: string, starters: CwlLineupSize): Observable<CwlSelection> {
-    return this.http
-      .put<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/lineup-size`, {
-        starters,
-      })
       .pipe(map((response) => response.result!));
   }
 

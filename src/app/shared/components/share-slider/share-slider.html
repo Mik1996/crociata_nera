@@ -1,0 +1,23 @@
+<label class="share">
+  <span class="share__label">{{ label() }}</span>
+  <input
+    type="range"
+    step="1"
+    class="share__range"
+    [min]="min() ?? 0"
+    [max]="max() ?? total()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [attr.aria-valuetext]="valueText()"
+    (input)="onInput($any($event.target).value)"
+    (blur)="touch.emit()"
+  />
+</label>
+<span class="share__values" aria-hidden="true">
+  <span>
+    <strong>{{ value() }}{{ unit() }}</strong> {{ leftLabel() }}
+  </span>
+  <span class="share__right">
+    <strong>{{ rest() }}{{ unit() }}</strong> {{ rightLabel() }}
+  </span>
+</span>

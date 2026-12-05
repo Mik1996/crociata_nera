@@ -326,6 +326,8 @@ export type CwlLeagueBand =
  * points a player can get add up to 100.
  */
 export interface CwlSelectionRules {
+  /** Size of the line-up: the first eligible players start, the next ones are reserves (0 to 50 − starters). */
+  lineup: { starters: CwlLineupStarters; reserves: number };
   eligibility: {
     townHalls: number[];
     /** Attacks in the regular wars of the window needed to be eligible; 0: no minimum. */
@@ -427,11 +429,8 @@ export interface CwlSelectionPlayer {
   automaticStatus: CwlLineupStatus | null;
 }
 
-/** Starters of the line-up of a selection: 15 (with 3 reserves) or 30 (with 5). */
-export type CwlLineupSize = 15 | 30;
-
-/** Reserves that come with each size of the line-up (same as the backend's `LINEUP_SIZES`). */
-export const CWL_LINEUP_SIZES: Readonly<Record<CwlLineupSize, number>> = { 15: 3, 30: 5 };
+/** Starters of a CWL line-up: 15 or 30, as the settings say. */
+export type CwlLineupStarters = 15 | 30;
 
 /** The places a line-up picked by hand moves eligible players between. */
 export type CwlLineupStatus = 'starter' | 'reserve' | 'bench';

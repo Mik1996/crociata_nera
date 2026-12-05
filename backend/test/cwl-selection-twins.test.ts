@@ -2,9 +2,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   CLAN_ROLES,
+  DEFAULT_RESERVES,
   DEFAULT_RULES,
   GRADED_BONUS_COMMENDATIONS,
   LEAGUE_BANDS,
+  LINEUP_STARTERS,
+  MAX_LINEUP_PLAYERS,
   MAX_TOWN_HALL_LEVEL,
   maxPointsByPart,
   SelectionRules,
@@ -35,6 +38,10 @@ describe('CWL selection rules twins', () => {
     expect(browser.GRADED_BONUS_TYPES).toEqual(GRADED_BONUS_COMMENDATIONS);
     expect(browser.SINGLE_BONUS_TYPES).toEqual(SINGLE_BONUS_COMMENDATIONS);
     expect(browser.RULE_LIMITS).toEqual(RULE_LIMITS);
+    expect(browser.LINEUP_STARTERS).toEqual(LINEUP_STARTERS);
+    expect(browser.MAX_LINEUP_PLAYERS).toBe(MAX_LINEUP_PLAYERS);
+    expect(browser.DEFAULT_RESERVES).toEqual(DEFAULT_RESERVES);
+    for (const starters of LINEUP_STARTERS) expect(browser.maxReserves(starters)).toBe(MAX_LINEUP_PLAYERS - starters);
     expect(Object.fromEntries(browser.LEAGUE_BANDS.map(({ band, id }) => [band, id]))).toEqual(LEAGUE_BANDS);
     expect(browser.LEAGUE_BANDS.map(({ band }) => band)).toEqual(Object.keys(LEAGUE_BANDS));
   });

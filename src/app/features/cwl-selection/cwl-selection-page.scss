@@ -69,63 +69,9 @@
   flex: 0 1 auto;
   flex-wrap: wrap;
   max-width: 100%;
-  // The switch takes the height of the button next to it.
-  align-items: stretch;
   gap: $space-s;
   // Under the texts (phones): centred.
   @include layout.actions-centred-below(44rem);
-}
-
-// Two sizes side by side, the chosen one filled with gold: the look of the segmented filters
-// (`.mat-button-toggle-group` in styles.scss).
-.size-switch {
-  display: inline-flex;
-  border: 2px solid var(--cn-panel-border);
-  border-radius: var(--cn-control-radius);
-  box-shadow: 0 2px 0 var(--cn-panel-border);
-  overflow: hidden;
-  // As tall as the button also when they wrap on two lines (phones), border included.
-  box-sizing: border-box;
-  min-height: var(--cn-control-height);
-}
-
-.size {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 4.5rem;
-  padding: $space-xs $space-m;
-  border: 0;
-  background: transparent;
-  color: var(--cn-text);
-  font-family: var(--cn-font-heading);
-  font-weight: var(--cn-heading-weight);
-  letter-spacing: var(--cn-heading-tracking);
-  font-size: var(--cn-fs-sm);
-  cursor: pointer;
-
-  & + & {
-    border-left: 2px solid var(--cn-panel-border);
-  }
-
-  &:hover:not(:disabled) {
-    background: var(--cn-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--cn-gold);
-    outline-offset: -2px;
-  }
-
-  &:disabled {
-    cursor: progress;
-  }
-}
-
-.size--on,
-.size--on:hover:not(:disabled) {
-  background: var(--cn-gold-toggle);
-  color: var(--cn-on-gold);
 }
 
 .season__action {

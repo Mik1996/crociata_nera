@@ -1,0 +1,95 @@
+@use 'variables' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.collapsible {
+  // Opening and closing slide where the browser can animate to `auto` (elsewhere they are instant).
+  interpolate-size: allow-keywords;
+
+  &::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 0.2s ease,
+      content-visibility 0.2s allow-discrete;
+  }
+
+  &[open]::details-content {
+    block-size: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::details-content {
+      transition: none;
+    }
+  }
+}
+
+.collapsible__summary {
+  display: flex;
+  align-items: center;
+  gap: $space-m;
+  padding: var(--crn-collapsible-pad-y, #{$space-l}) var(--crn-collapsible-pad-x, #{$space-xl});
+  border-radius: var(--cn-card-radius);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover .collapsible__chevron {
+    color: var(--cn-gold);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cn-field-border-focus);
+    outline-offset: 2px;
+  }
+}
+
+.collapsible__title {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--cn-font-heading);
+  font-size: var(--cn-fs-lg);
+}
+
+.collapsible__note {
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-fs-sm);
+  font-weight: 600;
+  color: var(--cn-gold);
+  white-space: nowrap;
+  // A little more room than the space before it, in the title's own font.
+  margin-left: $space-xs;
+}
+
+.collapsible__chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--cn-text-muted);
+  transition:
+    transform 0.2s ease,
+    color 0.15s ease;
+  --crn-icon-size: 1.5rem;
+
+  .collapsible[open] & {
+    transform: rotate(180deg);
+  }
+}
+
+// The content: a column with one step between its groups (they have no margins of their own).
+.collapsible__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--crn-collapsible-gap, #{$space-xl});
+  padding: 0 var(--crn-collapsible-pad-x, #{$space-xl}) var(--crn-collapsible-pad-y, #{$space-xl});
+}

@@ -130,6 +130,42 @@ describe('CwlRulesPage', () => {
     expect(page.hasUnsavedChanges()).toBe(false);
   });
 
+  it('picks 15 or 30 starters and up to 50 players with the reserves, outside the 100 points', async () => {
+    const { page, el, settle } = await render();
+    const options = [...el.querySelectorAll('crn-collapsible-card')][0]!.textContent!;
+    expect(
+      [...el.querySelectorAll('crn-collapsible-card')][0]!.querySelectorAll('[role=radio]'),
+    ).toHaveLength(2);
+    expect(options).toMatch(/15\s*30/);
+    expect(options).toContain('Da 0 a 35.');
+    // The default reserves follow the size: 3 ↔ 5.
+    page['setStarters'](30);
+    await settle();
+    expect(page['model']()!.lineup).toEqual({ starters: 30, reserves: 5 });
+    expect(page['budget']()!.total).toBe(100);
+    expect(page['valid']()).toBe(true);
+    expect(el.textContent).toContain('Da 0 a 20.');
+    page['setStarters'](15);
+    await settle();
+    expect(page['model']()!.lineup).toEqual({ starters: 15, reserves: 3 });
+    // Reserves picked by hand stay, within the new most.
+    page['rulesForm'].lineup.reserves().value.set(30);
+    await settle();
+    expect(page['valid']()).toBe(true);
+    page['setStarters'](30);
+    await settle();
+    expect(page['model']()!.lineup).toEqual({ starters: 30, reserves: 20 });
+    page['rulesForm'].lineup.reserves().value.set(21);
+    await settle();
+    expect(page['valid']()).toBe(false);
+    page['rulesForm'].lineup.reserves().value.set(-1);
+    await settle();
+    expect(page['valid']()).toBe(false);
+    page['rulesForm'].lineup.reserves().value.set(0);
+    await settle();
+    expect(page['valid']()).toBe(true);
+  });
+
   it('discards the changes', async () => {
     const { page, button, settle } = await render();
     page['rulesForm'].war.points().value.set(10);

@@ -1,0 +1,19 @@
+<details class="collapsible" [open]="open()" (toggle)="onToggle($event)">
+  <summary class="collapsible__summary">
+    <h2 class="collapsible__title">
+      @if (icon(); as name) {
+        <crn-icon class="collapsible__icon" [name]="name" />
+      }
+      <span
+        >{{ heading() }}
+        @if (note(); as text) {
+          <span class="collapsible__note">({{ text }})</span>
+        }
+      </span>
+    </h2>
+    <crn-icon class="collapsible__chevron" name="expand_more" />
+  </summary>
+  <div class="collapsible__body">
+    <ng-content />
+  </div>
+</details>

@@ -511,7 +511,6 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Draft settings saved.",
     "CWL_SELECTION_CLOSED": "Selection closed: the announcement draft is ready.",
     "CWL_SELECTION_REOPENED": "Selection reopened.",
-    "CWL_LINEUP_SIZE_CHANGED": "Line-up set: {{starters}} starters and {{reserves}} reserves.",
     "ANNOUNCEMENT_CREATED": "Draft created.",
     "ANNOUNCEMENT_SCHEDULED": "Publication scheduled.",
     "ANNOUNCEMENT_UNSCHEDULED": "Schedule cancelled: you will publish it yourself.",
@@ -620,6 +619,7 @@
     "CWL_SELECTION_CANNOT_REOPEN": "It can no longer be reopened: the league has started or a later season was closed.",
     "CWL_LINEUP_NOT_VALID": "The line-up is not valid: check starters and reserves (at most 15 and 3, eligible players only) and try again.",
     "CWL_LINEUP_SIZE_NOT_VALID": "The line-up can only have 15 or 30 starters.",
+    "CWL_RULES_TOO_MANY_RESERVES": "Starters and reserves can be 50 at most.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "This announcement is not a war announcement.",
     "SCHEDULE_IN_THE_PAST": "The publication time must be in the future.",
     "CWL_RULES_TOTAL_NOT_100": "The most points of the rules must add up to exactly 100.",
@@ -1471,7 +1471,7 @@
     "loading": "Loading…"
   },
   "cwlSelection": {
-    "subtitle": "Ranking of the players of the clans {{allianceOf}} to pick the {{starters}} to field in the League and the {{reserves}} reserves.",
+    "subtitle": "Ranking of the players of the clans {{allianceOf}} to pick the League line-up: {{lineup}}.",
     "empty": "No clan player saved yet: the ranking will appear after the next synchronisation.",
     "summary": "Summary",
     "legend": {
@@ -1559,7 +1559,9 @@
       },
       "lineup": {
         "title": "Team",
-        "text": "The first {{starters}} eligible players are the starters (blue), the next {{reserves}} are the reserves (green)."
+        "text": "The first {{starters}} eligible players are the starters (blue), the next {{reserves}} are the reserves (green).",
+        "textOne": "The first {{starters}} eligible players are the starters (blue), the next one is the reserve (green).",
+        "textNone": "The first {{starters}} eligible players are the starters (blue); no reserves."
       },
       "updatedAt": "Rules updated on {{date}}.",
       "original": "Original rules of the site."
@@ -1678,12 +1680,12 @@
     },
     "movedByHand": "Moved by hand at the closing (in the ranking: {{place}}).",
     "byHand": "By hand",
-    "size": {
-      "label": "Line-up",
-      "option": "{{starters}} + {{reserves}}",
-      "tooltip": "{{starters}} starters and {{reserves}} reserves"
+    "lineup": {
+      "many": "{{starters}} starters and {{reserves}} reserves",
+      "one": "{{starters}} starters and 1 reserve",
+      "none": "{{starters}} starters, no reserves"
     },
-    "editRules": "Rules",
+    "editRules": "Settings",
     "ineligible": {
       "townHall": "Town Hall not allowed",
       "warAttacks": "Missed war attacks",
@@ -2040,9 +2042,9 @@
     "waiting": "Waiting for a decision"
   },
   "cwlRules": {
-    "title": "CWL selection rules",
+    "title": "CWL selection settings",
     "back": "Selection",
-    "lead": "Decide who can be fielded and how much each criterion is worth. The points a player can get must add up to 100; the preview shows how the ranking changes before saving. The rules saved apply to the open selection and the next ones; closed selections keep theirs.",
+    "lead": "Choose how many players to field, who can be fielded and how much each criterion is worth. The points a player can get must add up to 100; the preview shows how the ranking changes before saving. The settings saved apply to the open selection and the next ones; closed selections keep theirs.",
     "upTo": "up to {{n}} points",
     "fullConfidenceHint": "With fewer attacks the score is scaled down; 0: never scaled.",
     "units": {
@@ -2054,6 +2056,8 @@
       "ok": "Perfect total: ready to save.",
       "missing": "{{n}} points missing to reach 100.",
       "excess": "{{n}} points too many: take some away.",
+      "missingOne": "1 point missing to reach 100.",
+      "excessOne": "1 point too many: take it away.",
       "label": "Points available: {{n}} of 100"
     },
     "parts": {
@@ -2071,6 +2075,7 @@
       "save": "Save"
     },
     "sections": {
+      "lineup": "Line-up",
       "eligibility": "Who can be fielded",
       "attackQuality": "Quality of an attack",
       "cwl": "Last CWL",
@@ -2080,6 +2085,10 @@
       "townHall": "Town Hall",
       "league": "League",
       "penalties": "Penalties"
+    },
+    "lineup": {
+      "intro": "How many players to field in the League and how many reserves to keep ready, 50 at most in all. It does not count in the 100 points.",
+      "reservesHint": "From 0 to {{max}}."
     },
     "eligibility": {
       "intro": "Only players meeting every condition take a slot; the others stay in the ranking, at the bottom.",
@@ -2091,6 +2100,11 @@
       "attacksPerWar": {
         "0": "No minimum",
         "1": "At least 1",
+        "2": "Both"
+      },
+      "attacksPerWarShort": {
+        "0": "None",
+        "1": "≥ 1",
         "2": "Both"
       },
       "warPreferenceIn": "Only with war preference \"in\"",
@@ -2178,6 +2192,10 @@
       "no": "no"
     },
     "fields": {
+      "lineup": {
+        "starters": "Starters",
+        "reserves": "Reserves"
+      },
       "eligibility": {
         "townHalls": "Town Halls",
         "minWarAttacks": "Attacks in every war",

@@ -25,28 +25,6 @@
   </label>
 </ng-template>
 
-<!-- Two shares of a part on one slider: the left one is the value, the right one the rest. -->
-<ng-template #split let-field let-left="left" let-right="right" let-label="label">
-  <div class="split">
-    <span class="split__label">{{ label | translate }}</span>
-    <input
-      type="range"
-      step="1"
-      class="split__range"
-      [formField]="field"
-      [attr.aria-label]="label | translate"
-    />
-    <span class="split__values">
-      <span class="split__value split__value--left">
-        <strong>{{ field().value() }}%</strong> {{ left | translate }}
-      </span>
-      <span class="split__value split__value--right">
-        <strong>{{ 100 - field().value() }}%</strong> {{ right | translate }}
-      </span>
-    </span>
-  </div>
-</ng-template>
-
 <div crnScrollFade class="page__scroll page__scroll--bleed">
   <crn-page-header
     flush
@@ -73,6 +51,7 @@
         @if (budget(); as b) {
           <!-- Most points: always in sight, valid only at exactly 100. -->
           <section
+            #budgetBar
             class="cn-card budget"
             [class.budget--ok]="b.total === 100"
             aria-labelledby="budget-title"
@@ -88,22 +67,26 @@
                   {{ 'cwlRules.budget.ok' | translate }}
                 } @else if (b.missing > 0) {
                   <crn-icon name="warning_amber" />
-                  {{ 'cwlRules.budget.missing' | translate: { n: b.missing } }}
+                  {{ (b.missing === 1 ? 'cwlRules.budget.missingOne' : 'cwlRules.budget.missing') | translate: { n: b.missing } }}
                 } @else {
                   <crn-icon name="warning_amber" />
-                  {{ 'cwlRules.budget.excess' | translate: { n: -b.missing } }}
+                  {{ (b.missing === -1 ? 'cwlRules.budget.excessOne' : 'cwlRules.budget.excess') | translate: { n: -b.missing } }}
                 }
               </p>
               <div class="budget__actions">
                 <button
                   mat-button
                   type="button"
+                  class="budget__restore"
+                  [attr.aria-label]="'cwlRules.actions.restore' | translate"
                   [disabled]="isDefault() || saving()"
                   [matTooltip]="'cwlRules.actions.restoreHint' | translate"
                   (click)="restoreDefaults()"
                 >
                   <crn-icon name="restart_alt" matButtonIcon />
-                  {{ 'cwlRules.actions.restore' | translate }}
+                  <span class="budget__restore-text">{{
+                    'cwlRules.actions.restore' | translate
+                  }}</span>
                 </button>
                 <button
                   mat-stroked-button
@@ -144,11 +127,36 @@
 
         <div class="layout">
           <div class="cards">
+            <!-- Line-up: how many play; not part of the 100 points. -->
+            <crn-collapsible-card [heading]="'cwlRules.sections.lineup' | translate">
+              <p class="cn-muted card__intro">{{ 'cwlRules.lineup.intro' | translate }}</p>
+              <div class="fields">
+                <div class="choice">
+                  <span class="num__label">{{ 'cwlRules.fields.lineup.starters' | translate }}</span>
+                  <crn-segmented-control
+                    [label]="'cwlRules.fields.lineup.starters' | translate"
+                    [options]="startersOptions()"
+                    [value]="rules.lineup.starters"
+                    (valueChange)="setStarters($event)"
+                  />
+                </div>
+                <ng-container
+                  *ngTemplateOutlet="
+                    number;
+                    context: {
+                      $implicit: rulesForm.lineup.reserves,
+                      label: 'cwlRules.fields.lineup.reserves',
+                      hint: 'cwlRules.lineup.reservesHint' | translate: { max: maxReserves() }
+                    }
+                  "
+                />
+              </div>
+            </crn-collapsible-card>
+
             <!-- Eligibility -->
-            <section class="cn-card card" aria-labelledby="eligibility-title">
-              <h2 id="eligibility-title" class="card__title">
-                {{ 'cwlRules.sections.eligibility' | translate }}
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.eligibility' | translate"
+            >
               <p class="cn-muted card__intro">{{ 'cwlRules.eligibility.intro' | translate }}</p>
 
               <fieldset class="town-halls" [class.town-halls--invalid]="!rules.eligibility.townHalls.length">
@@ -182,7 +190,7 @@
               </fieldset>
 
               <div class="fields">
-                <div class="choice">
+                <div class="choice choice--wide">
                   <span class="num__label">{{
                     'cwlRules.eligibility.minWarAttacks' | translate
                   }}</span>
@@ -230,16 +238,13 @@
                   }
                 </div>
               </div>
-            </section>
+            </crn-collapsible-card>
 
             <!-- Last CWL -->
-            <section class="cn-card card" aria-labelledby="cwl-title">
-              <h2 id="cwl-title" class="card__title">
-                {{ 'cwlRules.sections.cwl' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: budget()?.parts?.cwl }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.cwl' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: budget()?.parts?.cwl }"
+            >
               <p class="cn-muted card__intro">{{ 'cwlRules.cwl.intro' | translate }}</p>
               <div class="medals">
                 <div class="medal-field">
@@ -306,16 +311,13 @@
                 <crn-icon name="info" />
                 {{ 'cwlRules.cwl.noCwl' | translate: { n: budget()?.parts?.cwl } }}
               </p>
-            </section>
+            </crn-collapsible-card>
 
             <!-- Other commendations -->
-            <section class="cn-card card" aria-labelledby="commendations-title">
-              <h2 id="commendations-title" class="card__title">
-                {{ 'cwlRules.sections.commendations' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: budget()?.parts?.commendations }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.commendations' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: budget()?.parts?.commendations }"
+            >
               <p class="cn-muted card__intro">
                 {{ 'cwlRules.commendations.intro' | translate: { days: rules.war.windowDays } }}
               </p>
@@ -381,16 +383,13 @@
                   </li>
                 }
               </ul>
-            </section>
+            </crn-collapsible-card>
 
             <!-- Regular wars -->
-            <section class="cn-card card" aria-labelledby="war-title">
-              <h2 id="war-title" class="card__title">
-                {{ 'cwlRules.sections.war' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: rules.war.points }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.war' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: rules.war.points }"
+            >
               <p class="cn-muted card__intro">{{ 'cwlRules.war.intro' | translate }}</p>
               <div class="fields">
                 <ng-container
@@ -428,39 +427,28 @@
                   "
                 />
               </div>
-              <ng-container
-                *ngTemplateOutlet="
-                  split;
-                  context: {
-                    $implicit: rulesForm.war.qualityShare,
-                    label: 'cwlRules.fields.war.qualityShare',
-                    left: 'cwlRules.war.quality',
-                    right: 'cwlRules.war.used',
-                  }
-                "
+              <crn-share-slider
+                class="split"
+                [formField]="rulesForm.war.qualityShare"
+                [label]="'cwlRules.fields.war.qualityShare' | translate"
+                [leftLabel]="'cwlRules.war.quality' | translate"
+                [rightLabel]="'cwlRules.war.used' | translate"
               />
-              <ng-container
-                *ngTemplateOutlet="
-                  split;
-                  context: {
-                    $implicit: rulesForm.attackQuality.starsShare,
-                    label: 'cwlRules.fields.attackQuality.starsShare',
-                    left: 'cwlRules.war.stars',
-                    right: 'cwlRules.war.destruction',
-                  }
-                "
+              <crn-share-slider
+                class="split"
+                [formField]="rulesForm.attackQuality.starsShare"
+                [label]="'cwlRules.fields.attackQuality.starsShare' | translate"
+                [leftLabel]="'cwlRules.war.stars' | translate"
+                [rightLabel]="'cwlRules.war.destruction' | translate"
               />
               <p class="cn-muted card__note">{{ 'cwlRules.war.qualityNote' | translate }}</p>
-            </section>
+            </crn-collapsible-card>
 
             <!-- Heroes -->
-            <section class="cn-card card" aria-labelledby="heroes-title">
-              <h2 id="heroes-title" class="card__title">
-                {{ 'cwlRules.sections.heroes' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: rules.heroes.points }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.heroes' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: rules.heroes.points }"
+            >
               <div class="fields">
                 <ng-container
                   *ngTemplateOutlet="
@@ -474,27 +462,20 @@
                   "
                 />
               </div>
-              <ng-container
-                *ngTemplateOutlet="
-                  split;
-                  context: {
-                    $implicit: rulesForm.heroes.levelsShare,
-                    label: 'cwlRules.fields.heroes.levelsShare',
-                    left: 'cwlRules.heroes.levels',
-                    right: 'cwlRules.heroes.equipment',
-                  }
-                "
+              <crn-share-slider
+                class="split"
+                [formField]="rulesForm.heroes.levelsShare"
+                [label]="'cwlRules.fields.heroes.levelsShare' | translate"
+                [leftLabel]="'cwlRules.heroes.levels' | translate"
+                [rightLabel]="'cwlRules.heroes.equipment' | translate"
               />
-            </section>
+            </crn-collapsible-card>
 
             <!-- Town hall -->
-            <section class="cn-card card" aria-labelledby="town-hall-title">
-              <h2 id="town-hall-title" class="card__title">
-                {{ 'cwlRules.sections.townHall' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: budget()?.parts?.townHall }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.townHall' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: budget()?.parts?.townHall }"
+            >
               @if (townHallActive()) {
                 <p class="cn-muted card__intro">
                   {{ 'cwlRules.townHall.intro' | translate: { level: topTownHall() } }}
@@ -518,16 +499,13 @@
                   "
                 />
               </div>
-            </section>
+            </crn-collapsible-card>
 
             <!-- League -->
-            <section class="cn-card card" aria-labelledby="league-title">
-              <h2 id="league-title" class="card__title">
-                {{ 'cwlRules.sections.league' | translate }}
-                <span class="card__points">{{
-                  'cwlRules.upTo' | translate: { n: budget()?.parts?.league }
-                }}</span>
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.league' | translate"
+              [note]="'cwlRules.upTo' | translate: { n: budget()?.parts?.league }"
+            >
               <p class="cn-muted card__intro">{{ 'cwlRules.league.intro' | translate }}</p>
               <ul class="leagues">
                 @for (l of leagueBands; track l.band) {
@@ -554,13 +532,12 @@
                   </li>
                 }
               </ul>
-            </section>
+            </crn-collapsible-card>
 
             <!-- Penalties -->
-            <section class="cn-card card" aria-labelledby="penalties-title">
-              <h2 id="penalties-title" class="card__title">
-                {{ 'cwlRules.sections.penalties' | translate }}
-              </h2>
+            <crn-collapsible-card
+              [heading]="'cwlRules.sections.penalties' | translate"
+            >
               <p class="cn-muted card__intro">{{ 'cwlRules.penalties.intro' | translate }}</p>
               <div class="fields">
                 <ng-container
@@ -622,15 +599,14 @@
                   </label>
                 }
               </fieldset>
-            </section>
+            </crn-collapsible-card>
           </div>
 
           <!-- Live preview -->
-          <aside class="cn-card preview" aria-labelledby="preview-title">
-            <h2 id="preview-title" class="card__title">
-              <crn-icon name="visibility" />
-              {{ 'cwlRules.preview.title' | translate }}
-            </h2>
+          <crn-collapsible-card class="preview"
+            [heading]="'cwlRules.preview.title' | translate"
+            icon="visibility"
+          >
             @if (!changed()) {
               <p class="cn-muted">{{ 'cwlRules.preview.idle' | translate }}</p>
             } @else if (!valid()) {
@@ -698,16 +674,15 @@
             } @else {
               <p class="cn-muted" role="status">{{ 'cwlRules.preview.loading' | translate }}</p>
             }
-          </aside>
+          </crn-collapsible-card>
         </div>
 
         <!-- History of the changes -->
         @if (state.value(); as st) {
-          <section class="cn-card card history" aria-labelledby="history-title">
-            <h2 id="history-title" class="card__title">
-              <crn-icon name="history_edu" />
-              {{ 'cwlRules.history.title' | translate }}
-            </h2>
+          <crn-collapsible-card class="history"
+            [heading]="'cwlRules.history.title' | translate"
+            icon="history_edu"
+          >
             @if (!st.history.length) {
               <p class="cn-muted">{{ 'cwlRules.history.empty' | translate }}</p>
             } @else {
@@ -737,7 +712,7 @@
                 }
               </ol>
             }
-          </section>
+          </crn-collapsible-card>
         }
       }
     </crn-load-state>

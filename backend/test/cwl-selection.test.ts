@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as me } from '@/app/api/v1/auth/me/route';
 import { POST as closeRoute } from '@/app/api/v1/cwl/selection/[season]/close/route';
-import { PUT as lineupSizeRoute } from '@/app/api/v1/cwl/selection/[season]/lineup-size/route';
 import { POST as reopenRoute } from '@/app/api/v1/cwl/selection/[season]/reopen/route';
 import { DELETE as readmit, PUT as exclude } from '@/app/api/v1/cwl/selection/exclusions/[tag]/route';
 import { GET as selectionPlayers } from '@/app/api/v1/cwl/selection/players/route';
@@ -51,6 +50,7 @@ import {
 } from '@/modules/cwl/cwl-selection.rules';
 import { DEFAULT_RULES, maxScore, SelectionRules } from '@/modules/cwl/cwl-selection.config';
 import { CwlSelectionRulesModel } from '@/modules/cwl/cwl-selection-rules.model';
+import { migrateLineupIntoRules } from '@/modules/cwl/cwl-selection-rules.service';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { syncWars } from '@/modules/wars/war-sync.service';
 import { mockCocApi } from './coc-mock';
@@ -410,12 +410,17 @@ describe('CWL line-up scores', () => {
 });
 
 describe('size of the line-up', () => {
-  it('takes 30 starters and 5 reserves when asked', () => {
-    const candidates = Array.from({ length: 40 }, (_, i) => candidate(`#S${String(i).padStart(2, '0')}`, 17));
-    const statuses = (size?: 15 | 30) => rankCandidates(candidates, CONTEXT, RULES, size).map((r) => r.status);
-    const counts = (list: string[]) => [list.filter((s) => s === 'starter').length, list.filter((s) => s === 'reserve').length];
-    expect(counts(statuses())).toEqual([15, 3]);
-    expect(counts(statuses(30))).toEqual([30, 5]);
+  it('takes as many starters and reserves as the rules say, none too', () => {
+    const candidates = Array.from({ length: 60 }, (_, i) => candidate(`#S${String(i).padStart(2, '0')}`, 17));
+    const counts = (lineup: SelectionRules['lineup']) => {
+      const list = rankCandidates(candidates, CONTEXT, rulesWith({ lineup })).map((r) => r.status);
+      return [list.filter((s) => s === 'starter').length, list.filter((s) => s === 'reserve').length];
+    };
+    expect(counts({ starters: 15, reserves: 3 })).toEqual([15, 3]);
+    expect(counts({ starters: 30, reserves: 5 })).toEqual([30, 5]);
+    expect(counts({ starters: 15, reserves: 0 })).toEqual([15, 0]);
+    expect(counts({ starters: 15, reserves: 35 })).toEqual([15, 35]);
+    expect(counts({ starters: 30, reserves: 20 })).toEqual([30, 20]);
   });
 });
 
@@ -433,7 +438,7 @@ describe('line-up picked by hand', () => {
 
   it('moves players between starters, reserves and bench, keeping ranks and the ranking\'s place', () => {
     const starters = tags('starter');
-    const moved = applyLineup(rows, { starters: [...starters.slice(1), '#P18'], reserves: [starters[0]!] })!;
+    const moved = applyLineup(rows, { starters: [...starters.slice(1), '#P18'], reserves: [starters[0]!] }, 15)!;
     const row = (tag: string) => moved.find((r) => r.tag === tag)!;
     expect(row('#P18')).toMatchObject({ status: 'starter', automaticStatus: 'bench' });
     expect(row(starters[0]!)).toMatchObject({ status: 'reserve', automaticStatus: 'starter', rank: 1 });
@@ -445,7 +450,7 @@ describe('line-up picked by hand', () => {
   });
 
   it('keeps the ranking as it is for its own line-up', () => {
-    expect(applyLineup(rows, { starters: tags('starter'), reserves: tags('reserve') })).toEqual(rows);
+    expect(applyLineup(rows, { starters: tags('starter'), reserves: tags('reserve') }, 15)).toEqual(rows);
   });
 
   it('takes as many starters as the size of the selection and any number of reserves, none too', () => {
@@ -456,24 +461,24 @@ describe('line-up picked by hand', () => {
     );
     const thirtyTags = { starters: many.slice(0, 30).map((r) => r.tag), reserves: [] };
     // 30 starters only for a line-up of 30, 15 only for one of 15.
-    expect(applyLineup(many, thirtyTags)).toBeNull();
+    expect(applyLineup(many, thirtyTags, 15)).toBeNull();
     expect(applyLineup(many, { starters: many.slice(0, 15).map((r) => r.tag), reserves: [] }, 30)).toBeNull();
     const thirty = applyLineup(many, thirtyTags, 30)!;
     expect(thirty.filter((r) => r.status === 'starter')).toHaveLength(30);
     expect(thirty.filter((r) => r.status === 'reserve')).toHaveLength(0);
-    const reserves = applyLineup(many, { starters: many.slice(0, 15).map((r) => r.tag), reserves: many.slice(15, 25).map((r) => r.tag) })!;
+    const reserves = applyLineup(many, { starters: many.slice(0, 15).map((r) => r.tag), reserves: many.slice(15, 25).map((r) => r.tag) }, 15)!;
     expect(reserves.filter((r) => r.status === 'reserve')).toHaveLength(10);
-    expect(applyLineup(rows, { starters: tags('starter'), reserves: [] })!.filter((r) => r.status === 'reserve')).toHaveLength(0);
+    expect(applyLineup(rows, { starters: tags('starter'), reserves: [] }, 15)!.filter((r) => r.status === 'reserve')).toHaveLength(0);
   });
 
   it('refuses starters other than the size, duplicates and players without a slot', () => {
     const starters = tags('starter');
-    expect(applyLineup(rows, { starters: [...starters, '#P18'], reserves: [] })).toBeNull();
-    expect(applyLineup(rows, { starters: starters.slice(1), reserves: [] })).toBeNull();
-    expect(applyLineup(rows, { starters, reserves: [starters[0]!] })).toBeNull();
-    expect(applyLineup(rows, { starters: [...starters.slice(1), '#LOW'], reserves: [] })).toBeNull();
-    expect(applyLineup(rows, { starters: [...starters.slice(1), '#OUT'], reserves: [] })).toBeNull();
-    expect(applyLineup(rows, { starters: [...starters.slice(1), '#NOBODY'], reserves: [] })).toBeNull();
+    expect(applyLineup(rows, { starters: [...starters, '#P18'], reserves: [] }, 15)).toBeNull();
+    expect(applyLineup(rows, { starters: starters.slice(1), reserves: [] }, 15)).toBeNull();
+    expect(applyLineup(rows, { starters, reserves: [starters[0]!] }, 15)).toBeNull();
+    expect(applyLineup(rows, { starters: [...starters.slice(1), '#LOW'], reserves: [] }, 15)).toBeNull();
+    expect(applyLineup(rows, { starters: [...starters.slice(1), '#OUT'], reserves: [] }, 15)).toBeNull();
+    expect(applyLineup(rows, { starters: [...starters.slice(1), '#NOBODY'], reserves: [] }, 15)).toBeNull();
   });
 });
 
@@ -916,36 +921,28 @@ describe('selections by season', () => {
     expect((await getCwlSelection(season)).players.every((p) => p.automaticStatus === null)).toBe(true);
   });
 
-  it('switches the line-up between 15 + 3 and 30 + 5, kept by the next seasons', async () => {
-    await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
+  it('follows the size of the line-up of the settings, and a closed selection keeps its own', async () => {
+    await seedAllianceRosters(['#MEMBER'], [], ['#CHIEF']);
     const member = await register('member', ['#MEMBER']);
-    const leader = await register('leader', ['#LEADER']);
     const token = await register('chief', ['#CHIEF']);
     await PlayerModel.create(
       Array.from({ length: 40 }, (_, i) => ({ tag: `#Q${String(i).padStart(3, '0')}`, name: `Q ${i}`, clanTag: NERA, townHallLevel: 17, inClan: true })),
     );
     const now = new Date();
     const season = await ensureOpenSelection(now);
-    const size = (starters: unknown, as = token, s = season) => call(lineupSizeRoute, { token: as, params: { season: s }, body: { starters } });
+    const setLineup = (starters: number, reserves: number) =>
+      call(putRules, { token, body: { rules: rulesWith({ lineup: { starters: starters as 15 | 30, reserves } }) } });
     const count = (players: { status: string }[], status: string) => players.filter((p) => p.status === status).length;
 
-    for (const denied of [member, leader]) expect((await size(30, denied)).status).toBe(403);
-    const wrong = await size(20);
-    expect(wrong.status).toBe(400);
-    expect(wrong.body.messages).toEqual([{ key: 'ERROR.CWL_LINEUP_SIZE_NOT_VALID', field: 'starters' }]);
-    expect((await size(30, token, '2020-01')).status).toBe(404);
-
-    const thirty = await size(30);
-    expect(thirty.status).toBe(200);
-    expect(thirty.body.messages).toEqual([{ key: 'SUCCESS.CWL_LINEUP_SIZE_CHANGED' }]);
-    expect(thirty.body.result).toMatchObject({ starters: 30, reserves: 5 });
-    expect(count(thirty.body.result.players, 'starter')).toBe(30);
-    expect(count(thirty.body.result.players, 'reserve')).toBe(5);
+    expect((await setLineup(30, 5)).status).toBe(200);
     // Every member reads it.
-    expect((await call(getSelection, { token: member })).body.result).toMatchObject({ starters: 30, reserves: 5 });
+    const thirty = (await call(getSelection, { token: member })).body.result;
+    expect(thirty).toMatchObject({ starters: 30, reserves: 5, rules: { lineup: { starters: 30, reserves: 5 } } });
+    expect(count(thirty.players, 'starter')).toBe(30);
+    expect(count(thirty.players, 'reserve')).toBe(5);
 
     // Closing by hand takes as many starters as the size: 15 are refused, 30 go.
-    const starters = (n: number) => (thirty.body.result.players as { tag: string }[]).slice(0, n).map((p) => p.tag);
+    const starters = (n: number) => (thirty.players as { tag: string }[]).slice(0, n).map((p) => p.tag);
     const byHand = (n: number) => call(closeRoute, { token, params: { season }, body: { lineup: { starters: starters(n), reserves: [] } } });
     const refused = await byHand(15);
     expect(refused.status).toBe(400);
@@ -953,20 +950,28 @@ describe('selections by season', () => {
     const closedByHand = await byHand(30);
     expect(closedByHand.status).toBe(200);
     expect(closedByHand.body.result).toMatchObject({ starters: 30, reserves: 0 });
-    await call(reopenRoute, { token, params: { season } });
 
-    // Closed with 30 and opened again: still 30. The next season starts with 30 too.
+    // Closed: new settings reach the next season only.
+    await setLineup(15, 0);
+    expect(await getCwlSelection(season, now)).toMatchObject({ state: 'closed', starters: 30, reserves: 0 });
+    const next = await getCwlSelection(undefined, now);
+    expect(next).toMatchObject({ season: nextSeason(season), starters: 15, reserves: 0 });
+    expect(count(next.players, 'reserve')).toBe(0);
+
+    // Opened again: the settings of now.
+    await call(reopenRoute, { token, params: { season } });
+    const reopened = await getCwlSelection(season, now);
+    expect(reopened).toMatchObject({ state: 'open', starters: 15, reserves: 0 });
+    expect(count(reopened.players, 'starter')).toBe(15);
+  });
+
+  it('read a ranking frozen before the size of the line-up joined the rules with the size it had', async () => {
+    await seedPlayers();
+    const now = new Date();
+    const season = await ensureOpenSelection(now);
     await closeSelection(season, null, now);
-    expect((await size(15)).status).toBe(409);
-    const next = (await getCwlSelection(undefined, now));
-    expect(next).toMatchObject({ season: nextSeason(season), starters: 30, reserves: 5 });
-    await call(reopenRoute, { token, params: { season } });
-    expect(await getCwlSelection(season, now)).toMatchObject({ state: 'open', starters: 30 });
-
-    const fifteen = (await size(15)).body.result;
-    expect(fifteen).toMatchObject({ starters: 15, reserves: 3 });
-    expect(count(fifteen.players, 'starter')).toBe(15);
-    expect(count(fifteen.players, 'reserve')).toBe(3);
+    await CwlSelectionModel.collection.updateOne({ season }, { $unset: { 'ranking.rules.lineup': '' }, $set: { 'ranking.starters': 30, 'ranking.reserves': 5 } });
+    expect((await getCwlSelection(season, now)).rules.lineup).toEqual({ starters: 30, reserves: 5 });
   });
 
   it('opens a closed selection again until its CWL starts', async () => {
@@ -1216,6 +1221,24 @@ describe('rules of the ranking', () => {
     expect((await put({ ...DEFAULT_RULES, league: { ...DEFAULT_RULES.league, extra: 1 } })).status).toBe(400);
   });
 
+  it('take 15 or 30 starters and reserves up to 50 players together', async () => {
+    const boss = await admin();
+    const put = (starters: unknown, reserves: unknown) => call(putRules, { token: boss, body: { rules: { ...DEFAULT_RULES, lineup: { starters, reserves } } } });
+    expect((await put(16, 3)).body.messages).toEqual([{ key: 'ERROR.CWL_LINEUP_SIZE_NOT_VALID', field: 'rules.lineup.starters' }]);
+    expect((await put(15, 36)).status).toBe(400);
+    expect((await put(30, 21)).body.messages).toEqual([{ key: 'ERROR.CWL_RULES_TOO_MANY_RESERVES', field: 'rules.lineup.reserves' }]);
+    expect((await put(15, -1)).status).toBe(400);
+    expect((await put(15, 2.5)).status).toBe(400);
+    for (const [starters, reserves] of [[15, 35], [30, 20], [15, 0], [30, 5]]) expect((await put(starters, reserves)).status).toBe(200);
+    // Saved and recorded in the history.
+    const read = (await call(getRules, { token: boss })).body.result;
+    expect(read.rules.lineup).toEqual({ starters: 30, reserves: 5 });
+    expect(read.history[0].changes).toHaveLength(2);
+    expect(read.history[0].changes).toEqual(
+      expect.arrayContaining([{ path: 'lineup.starters', from: 15, to: 30 }, { path: 'lineup.reserves', from: 0, to: 5 }]),
+    );
+  });
+
   it('rank the open selection at once, and show it to every member', async () => {
     await seedAllianceRosters(['#MEMBER'], [], ['#CHIEF']);
     const member = await register('member', ['#MEMBER']);
@@ -1302,6 +1325,36 @@ describe('rules of the ranking', () => {
     expect(legacy).not.toHaveProperty('maxTownHall');
     expect(legacy.players.find((p) => p.tag === '#TH15C')).toMatchObject({ status: 'ineligible', ineligibleReason: 'townHall' });
     expect(legacy.players.every((p) => p.breakdown.commendations === 0)).toBe(true);
+  });
+
+  it('take the size of the line-up picked on the selections, once', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const saved = async () => (await CwlSelectionRulesModel.findOne().lean())?.rules as SelectionRules | undefined;
+    const select = (season: string, lineupSize: number) =>
+      CwlSelectionModel.collection.insertOne({ season, state: 'closed', lineupSize, exclusions: [] });
+
+    // Saved rules without a line-up: the size of the latest selection, with its reserves.
+    await CwlSelectionRulesModel.collection.updateOne({}, { $unset: { 'rules.lineup': '' } });
+    await select('2026-10', 15);
+    await select('2026-11', 30);
+    await migrateLineupIntoRules();
+    expect((await saved())!.lineup).toEqual({ starters: 30, reserves: 5 });
+    expect((await saved())!.war).toEqual(RULES.war);
+    // Once: what is saved then stays.
+    await CwlSelectionRulesModel.collection.updateOne({}, { $set: { 'rules.lineup': { starters: 15, reserves: 0 } } });
+    await migrateLineupIntoRules();
+    expect((await saved())!.lineup).toEqual({ starters: 15, reserves: 0 });
+
+    // No saved rules: the original ones with a line-up of 30…
+    await CwlSelectionRulesModel.deleteMany({});
+    await migrateLineupIntoRules();
+    expect(await saved()).toEqual({ ...DEFAULT_RULES, lineup: { starters: 30, reserves: 5 } });
+    // …and nothing for a line-up of 15, the original one.
+    await CwlSelectionRulesModel.deleteMany({});
+    await CwlSelectionModel.deleteMany({});
+    await select('2026-12', 15);
+    await migrateLineupIntoRules();
+    expect(await CwlSelectionRulesModel.countDocuments()).toBe(0);
   });
 
   it('fall back to the original rules when the saved ones no longer fit', async () => {

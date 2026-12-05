@@ -36,14 +36,6 @@ import {
  * administrator. Excluded players keep their place in the ranking but take no slot.
  */
 
-/**
- * Sizes of the line-up an administrator or the leader of the main clan picks for a selection: the
- * starters (a CWL war of 15 or 30 a side) and the reserves that come with them.
- */
-export const LINEUP_SIZES = { 15: 3, 30: 5 } as const;
-export type LineupSize = keyof typeof LINEUP_SIZES;
-export const DEFAULT_LINEUP_SIZE: LineupSize = 15;
-
 export type SelectionStatus = 'starter' | 'reserve' | 'bench' | 'ineligible' | 'excluded';
 
 /** Why a player cannot take a slot (exclusions aside). */
@@ -353,17 +345,11 @@ function roleRank(role: string | null): number {
 
 /**
  * Ranks the candidates: eligible players first, by score, then town hall, then league, then role
- * (leader, co-leader, elder, member), then name; the first `size` not excluded are starters (15 by
- * default, or 30), the next ones reserves ({@link LINEUP_SIZES}).
+ * (leader, co-leader, elder, member), then name; the first eligible ones are starters and the next
+ * reserves, as many as the line-up of the rules (`rules.lineup`).
  */
-export function rankCandidates(
-  candidates: SelectionCandidate[],
-  context: SelectionContext,
-  rules: SelectionRules,
-  size: LineupSize = DEFAULT_LINEUP_SIZE,
-): SelectionRow[] {
-  const starters = size;
-  const reserves = LINEUP_SIZES[size];
+export function rankCandidates(candidates: SelectionCandidate[], context: SelectionContext, rules: SelectionRules): SelectionRow[] {
+  const { starters, reserves } = rules.lineup;
   const scored = candidates.map((c) => {
     const breakdown = scoreBreakdown(c, context, rules);
     const total = Object.values(breakdown).reduce((sum, part) => sum + part, 0);
@@ -452,13 +438,13 @@ const SLOT_STATUSES: readonly SelectionStatus[] = ['starter', 'reserve', 'bench'
  * The ranking with the line-up picked by hand: the given players become starters and reserves, the
  * other eligible players go to the bench; ranks and scores do not change, and every moved row keeps
  * the place the ranking gave it in `automaticStatus`. `null` when the line-up is not valid: starters
- * not as many as the size picked for the selection (`size`: 15 or 30, {@link LINEUP_SIZES}), a player
- * listed twice, or a player who is not in the ranking or not eligible (town hall too low, excluded).
- * Reserves are as many as wanted, none too.
+ * not as many as the starters of the rules (`starterCount`: 15 or 30), a player listed twice, or a
+ * player who is not in the ranking or not eligible (town hall too low, excluded). Reserves are as many
+ * as wanted, none too.
  */
-export function applyLineup(rows: SelectionRow[], lineup: ManualLineup, size: LineupSize = DEFAULT_LINEUP_SIZE): SelectionRow[] | null {
+export function applyLineup(rows: SelectionRow[], lineup: ManualLineup, starterCount: number): SelectionRow[] | null {
   const { starters, reserves } = lineup;
-  if (starters.length !== size) return null;
+  if (starters.length !== starterCount) return null;
   const picked = new Map<string, SelectionStatus>([
     ...starters.map((tag) => [tag, 'starter'] as const),
     ...reserves.map((tag) => [tag, 'reserve'] as const),

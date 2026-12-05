@@ -1,5 +1,6 @@
 import { UserModel } from '@/modules/auth/user.model';
-import { DEFAULT_RULES, SelectionRules } from './cwl-selection.config';
+import { DEFAULT_RULES, legacyLineup, SelectionRules } from './cwl-selection.config';
+import { CwlSelectionModel } from './cwl-selection.model';
 import { CwlSelectionRulesChangeModel, CwlSelectionRulesModel, RULES_KEY } from './cwl-selection-rules.model';
 import { selectionRulesSchema } from './cwl-selection.schemas';
 
@@ -113,4 +114,29 @@ export async function saveRules(rules: SelectionRules, restoredDefaults: boolean
     await CwlSelectionRulesChangeModel.create({ changedBy, changedAt: now, restoredDefaults, changes });
   }
   return getRulesState();
+}
+
+/**
+ * The size of the line-up moved from each selection (`lineupSize`, 15 or 30) into the rules
+ * (`lineup`): the rules take the size of the latest selection (the open one) with its usual reserves
+ * (3 or 5), so the open selection does not change. No-op once the saved rules have a line-up, or
+ * when none was saved and the size is the original one.
+ */
+export async function migrateLineupIntoRules(): Promise<void> {
+  const doc = await CwlSelectionRulesModel.findOne({ key: RULES_KEY }).lean();
+  if (doc && isObject(doc.rules) && 'lineup' in doc.rules) return;
+  const latest = await CwlSelectionModel.findOne({ lineupSize: { $exists: true } }).sort({ season: -1 }).select('lineupSize').lean();
+  const lineup = legacyLineup(latest?.lineupSize ?? DEFAULT_RULES.lineup.starters);
+  if (!doc) {
+    if (lineup.starters === DEFAULT_RULES.lineup.starters) return;
+    await CwlSelectionRulesModel.updateOne(
+      { key: RULES_KEY },
+      { $setOnInsert: { rules: { ...DEFAULT_RULES, lineup }, updatedBy: 'system' } },
+      { upsert: true },
+    );
+    console.log(`[migrations] CWL line-up of ${lineup.starters} + ${lineup.reserves} moved into the rules`);
+    return;
+  }
+  await CwlSelectionRulesModel.updateOne({ key: RULES_KEY, 'rules.lineup': { $exists: false } }, { $set: { 'rules.lineup': lineup } });
+  console.log(`[migrations] CWL line-up of ${lineup.starters} + ${lineup.reserves} added to the saved rules`);
 }

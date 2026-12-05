@@ -16,16 +16,14 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
 import {
-  CWL_LINEUP_SIZES,
   CwlExclusion,
-  CwlLineupSize,
   CwlScoreBreakdown,
   CwlSelection,
   CwlSelectionPlayer,
   CwlSelectionRules,
   CwlSelectionStatus,
 } from '../../core/backend/backend-api.types';
-import { maxPointsByPart } from '../../core/utils/cwl-selection-rules';
+import { DEFAULT_CWL_RULES, maxPointsByPart } from '../../core/utils/cwl-selection-rules';
 import { backendErrors } from '../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
 import { AllianceClans } from '../../core/clans/alliance-clans';
@@ -59,7 +57,7 @@ import {
   SelectionDecisionDialog,
 } from './components/selection-decision-dialog';
 import { cwlLineupPdf } from './cwl-lineup-pdf';
-import { rulesExplanation, townHallList } from './rules/rules-text';
+import { lineupSummary, rulesExplanation, townHallList } from './rules/rules-text';
 
 /** Roles as returned by the Clash of Clans API (`admin` is the elder). */
 const ROLES: Record<string, ClanRole> = {
@@ -231,16 +229,18 @@ export class CwlSelectionPage {
   protected readonly movedByHand = computed(
     () => this.rows().filter((row) => row.automaticStatus).length,
   );
-  /** The sizes of the line-up to switch between (`permissions.manage`, open selection only). */
-  protected readonly lineupSizes: readonly CwlLineupSize[] = [15, 30];
-  protected readonly reservesOf = CWL_LINEUP_SIZES;
-  /** The size of the line-up is being changed. */
-  protected readonly changingSize = signal(false);
-  /** Starters and reserves of the selection shown (15 and 3 until it loads), for the texts. */
+  /**
+   * Starters and reserves of the selection shown (the original 15 and 3 until it loads), for the
+   * texts; set in the settings, or picked by hand at the closing.
+   */
   protected readonly lineupSize = computed(() => ({
-    starters: this.selection()?.starters ?? 15,
-    reserves: this.selection()?.reserves ?? CWL_LINEUP_SIZES[15],
+    starters: this.selection()?.starters ?? DEFAULT_CWL_RULES.lineup.starters,
+    reserves: this.selection()?.reserves ?? DEFAULT_CWL_RULES.lineup.reserves,
   }));
+  /** "15 titolari e 3 riserve". */
+  protected readonly lineupSummary = computed(() =>
+    lineupSummary(this.lineupSize(), (key, params) => this.language.t(key, params)),
+  );
   /** Tag of the player whose exclusion is being removed. */
   protected readonly readmitting = signal<string | null>(null);
 
@@ -388,30 +388,6 @@ export class CwlSelectionPage {
           action === 'close' ? 'SUCCESS.CWL_SELECTION_CLOSED' : 'SUCCESS.CWL_SELECTION_REOPENED',
         );
       });
-  }
-
-  /** Switches the open selection between 15 starters + 3 reserves and 30 + 5 (`canManage`). */
-  protected setLineupSize(selection: CwlSelection, starters: CwlLineupSize): void {
-    if (this.changingSize() || selection.starters === starters) return;
-    this.changingSize.set(true);
-    this.service.setLineupSize(selection.season, starters).subscribe({
-      next: () => {
-        this.changingSize.set(false);
-        this.reload();
-        this.snackBar.open(
-          this.language.t('SUCCESS.CWL_LINEUP_SIZE_CHANGED', {
-            starters,
-            reserves: CWL_LINEUP_SIZES[starters],
-          }),
-          undefined,
-          { duration: 3000 },
-        );
-      },
-      error: (error: unknown) => {
-        this.changingSize.set(false);
-        this.showError(error);
-      },
-    });
   }
 
   protected exclude(row: CwlSelectionPlayer): void {

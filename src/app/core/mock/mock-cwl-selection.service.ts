@@ -10,8 +10,6 @@ import {
   CwlExclusion,
   CwlIneligibleReason,
   CwlLineup,
-  CwlLineupSize,
-  CWL_LINEUP_SIZES,
   CwlRanking,
   CwlRulesChange,
   CwlRulesState,
@@ -64,8 +62,6 @@ export class MockCwlSelectionService extends CwlSelectionService {
   /** Closed selections by season, with their frozen ranking. */
   private readonly closed = new Map<string, { ranking: CwlRanking; closedAt: string }>();
   private openSeason = nextSeason(seasonOf(new Date()));
-  /** Size of the line-up of the open selection; the next season keeps it. */
-  private lineupSize: CwlLineupSize = 15;
   /** Rules of the ranking, kept in memory until the page is reloaded. */
   private rules: CwlSelectionRules = DEFAULT_CWL_RULES;
   private rulesUpdatedAt: string | null = null;
@@ -75,20 +71,18 @@ export class MockCwlSelectionService extends CwlSelectionService {
     const wanted = season ?? this.openSeason;
     const frozen = this.closed.get(wanted);
     if (frozen) return of(this.view(wanted, frozen.ranking, frozen.closedAt));
-    return this.api
-      .getClan()
-      .pipe(
-        map((clan) =>
-          this.view(
-            wanted,
-            {
-              ...mockSelection(clan.members, new Date(), this.exclusions, this.lineupSize, this.rules),
-              rulesUpdatedAt: this.rulesUpdatedAt,
-            },
-            null,
-          ),
+    return this.api.getClan().pipe(
+      map((clan) =>
+        this.view(
+          wanted,
+          {
+            ...mockSelection(clan.members, new Date(), this.exclusions, this.rules),
+            rulesUpdatedAt: this.rulesUpdatedAt,
+          },
+          null,
         ),
-      );
+      ),
+    );
   }
 
   getPlayersTable(query: TableQuery, season?: string): Observable<TablePage<CwlSelectionPlayer>> {
@@ -152,11 +146,6 @@ export class MockCwlSelectionService extends CwlSelectionService {
     return this.get(season).pipe(delay(300));
   }
 
-  setLineupSize(season: string, starters: CwlLineupSize): Observable<CwlSelection> {
-    this.lineupSize = starters;
-    return this.get(season).pipe(delay(200));
-  }
-
   getRules(): Observable<CwlRulesState> {
     return of(this.rulesState()).pipe(delay(200));
   }
@@ -166,18 +155,21 @@ export class MockCwlSelectionService extends CwlSelectionService {
     if (changes.length) {
       this.rules = structuredClone(rules);
       this.rulesUpdatedAt = new Date().toISOString();
-      this.history.unshift({ changedBy: 'demo', changedAt: this.rulesUpdatedAt, restoredDefaults, changes });
+      this.history.unshift({
+        changedBy: 'demo',
+        changedAt: this.rulesUpdatedAt,
+        restoredDefaults,
+        changes,
+      });
     }
     return of(this.rulesState()).pipe(delay(300));
   }
 
   previewRules(rules: CwlSelectionRules): Observable<CwlRanking> {
-    return this.api
-      .getClan()
-      .pipe(
-        map((clan) => mockSelection(clan.members, new Date(), this.exclusions, this.lineupSize, rules)),
-        delay(250),
-      );
+    return this.api.getClan().pipe(
+      map((clan) => mockSelection(clan.members, new Date(), this.exclusions, rules)),
+      delay(250),
+    );
   }
 
   private rulesState(): CwlRulesState {
@@ -212,7 +204,11 @@ export class MockCwlSelectionService extends CwlSelectionService {
 }
 
 /** Every leaf value of the rules by path (`war.points`); lists are one value. */
-function flatten(value: unknown, prefix = '', into = new Map<string, unknown>()): Map<string, unknown> {
+function flatten(
+  value: unknown,
+  prefix = '',
+  into = new Map<string, unknown>(),
+): Map<string, unknown> {
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
     for (const [key, child] of Object.entries(value)) {
       flatten(child, prefix ? `${prefix}.${key}` : key, into);
@@ -239,8 +235,20 @@ interface MockResults {
   member: ClanMember;
   clanTag: string;
   warPreference: 'in' | 'out';
-  war: { wars: number; attacksUsed: number; attacksAvailable: number; stars: number; destruction: number; fewestAttacks: number };
-  cwl: (Omit<NonNullable<CwlSelectionPlayer['cwl']>, 'averageStarsPerAttack' | 'averageDestruction'> & { stars: number; destruction: number }) | null;
+  war: {
+    wars: number;
+    attacksUsed: number;
+    attacksAvailable: number;
+    stars: number;
+    destruction: number;
+    fewestAttacks: number;
+  };
+  cwl:
+    | (Omit<
+        NonNullable<CwlSelectionPlayer['cwl']>,
+        'averageStarsPerAttack' | 'averageDestruction'
+      > & { stars: number; destruction: number })
+    | null;
   /** One-off and graded medals earned in the window (one per period). */
   medals: { type: string; tier: 'bronze' | 'silver' | 'gold' | null }[];
   heroes: { levels: number; equipment: number } | null;
@@ -292,8 +300,13 @@ function mockResults(members: ClanMember[], now: Date): MockResults[] {
       };
     }
     const medals: MockResults['medals'] = [];
-    for (let i = random.int(0, 3); i > 0; i--) medals.push({ type: random.pick(['perfectWar', 'chiefHunter', 'fortress']), tier: null });
-    if (random.chance(0.4)) medals.push({ type: random.pick(['tireless', 'present', 'donor', 'perfect']), tier: random.pick([...tiers]) });
+    for (let i = random.int(0, 3); i > 0; i--)
+      medals.push({ type: random.pick(['perfectWar', 'chiefHunter', 'fortress']), tier: null });
+    if (random.chance(0.4))
+      medals.push({
+        type: random.pick(['tireless', 'present', 'donor', 'perfect']),
+        tier: random.pick([...tiers]),
+      });
     return {
       member: m,
       clanTag,
@@ -305,7 +318,13 @@ function mockResults(members: ClanMember[], now: Date): MockResults[] {
         stars: attacksUsed * perAttack,
         destruction: attacksUsed ? attacksUsed * (50 + (perAttack / 3) * 50) : 0,
         // The attacks missed spread one per war while they can.
-        fewestAttacks: !wars ? 0 : attacksUsed === attacksAvailable ? 2 : attacksAvailable - attacksUsed <= wars ? 1 : 0,
+        fewestAttacks: !wars
+          ? 0
+          : attacksUsed === attacksAvailable
+            ? 2
+            : attacksAvailable - attacksUsed <= wars
+              ? 1
+              : 0,
       },
       cwl,
       medals,
@@ -326,10 +345,9 @@ export function mockSelection(
   members: ClanMember[],
   now: Date,
   exclusions: ReadonlyMap<string, CwlExclusion> = new Map(),
-  starters: CwlLineupSize = 15,
   rules: CwlSelectionRules = DEFAULT_CWL_RULES,
 ): CwlRanking {
-  const reserves = CWL_LINEUP_SIZES[starters];
+  const { starters, reserves } = rules.lineup;
   const top = Math.max(...rules.eligibility.townHalls);
   const quality = (stars: number, destruction: number, attacks: number) => {
     if (!attacks) return 0;
@@ -364,7 +382,8 @@ export function mockSelection(
     }
     const breakdown: CwlScoreBreakdown = {
       cwlCommendations: cwl
-        ? (cwl.allAttacks ? rules.cwl.allAttacks : 0) + (cwl.striker ? rules.cwl.striker[cwl.striker] : 0)
+        ? (cwl.allAttacks ? rules.cwl.allAttacks : 0) +
+          (cwl.striker ? rules.cwl.striker[cwl.striker] : 0)
         : 0,
       cwlPerformance: cwl?.attacks
         ? rules.cwl.performance *
@@ -372,19 +391,22 @@ export function mockSelection(
           confidence(cwl.attacks, rules.cwl.fullConfidenceAttacks)
         : 0,
       commendations,
-      war: war.attacksAvailable && war.attacksUsed
-        ? maxPoints *
-          (qualityShare * quality(war.stars, war.destruction, war.attacksUsed) +
-            (1 - qualityShare) * Math.min(1, war.attacksUsed / war.attacksAvailable)) *
-          confidence(war.attacksUsed, rules.war.fullConfidenceAttacks)
-        : 0,
+      war:
+        war.attacksAvailable && war.attacksUsed
+          ? maxPoints *
+            (qualityShare * quality(war.stars, war.destruction, war.attacksUsed) +
+              (1 - qualityShare) * Math.min(1, war.attacksUsed / war.attacksAvailable)) *
+            confidence(war.attacksUsed, rules.war.fullConfidenceAttacks)
+          : 0,
       heroes: r.heroes
         ? rules.heroes.points *
           (levelsShare * (r.heroes.levels / 100) + (1 - levelsShare) * (r.heroes.equipment / 100))
         : 0,
       townHall: townHallCounts(rules) && m.townHall === top ? rules.townHall.points : 0,
       league: rules.league[leagueBandOf(m.league?.id)],
-      missedAttacks: cwl ? -Math.min(rules.penalties.missedAttacksMax, cwl.missed * rules.penalties.missedAttack) : 0,
+      missedAttacks: cwl
+        ? -Math.min(rules.penalties.missedAttacksMax, cwl.missed * rules.penalties.missedAttack)
+        : 0,
       activity: newcomer ? -rules.penalties.newcomer : 0,
     };
     const total = Object.values(breakdown).reduce((sum, part) => sum + part, 0);

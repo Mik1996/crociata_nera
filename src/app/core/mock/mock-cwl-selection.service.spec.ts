@@ -30,15 +30,24 @@ describe('mockSelection', () => {
     const firstIneligible = players.findIndex((p) => !p.eligible);
     expect(players.slice(firstIneligible).every((p) => !p.eligible)).toBe(true);
     expect(players.filter((p) => !p.eligible).every((p) => p.townHallLevel! < 18)).toBe(true);
-    expect(players.filter((p) => !p.eligible).every((p) => p.ineligibleReason === 'townHall')).toBe(true);
+    expect(players.filter((p) => !p.eligible).every((p) => p.ineligibleReason === 'townHall')).toBe(
+      true,
+    );
   });
 
-  it('takes 30 starters and 5 reserves for a line-up of 30', () => {
-    const members = Array.from({ length: 40 }, (_, i) => ({ ...member(i), townHall: 19 }));
-    const selection = mockSelection(members, new Date('2026-11-14T00:00:00Z'), new Map(), 30);
-    expect(selection).toMatchObject({ starters: 30, reserves: 5 });
-    expect(selection.players.filter((p) => p.status === 'starter')).toHaveLength(30);
-    expect(selection.players.filter((p) => p.status === 'reserve')).toHaveLength(5);
+  it('takes as many starters and reserves as the rules say', () => {
+    const members = Array.from({ length: 50 }, (_, i) => ({ ...member(i), townHall: 19 }));
+    const count = (starters: 15 | 30, reserves: number) => {
+      const rules = { ...DEFAULT_CWL_RULES, lineup: { starters, reserves } };
+      const selection = mockSelection(members, new Date('2026-11-14T00:00:00Z'), new Map(), rules);
+      expect(selection).toMatchObject({ starters, reserves });
+      return (['starter', 'reserve'] as const).map(
+        (status) => selection.players.filter((p) => p.status === status).length,
+      );
+    };
+    expect(count(30, 5)).toEqual([30, 5]);
+    expect(count(15, 0)).toEqual([15, 0]);
+    expect(count(30, 20)).toEqual([30, 20]);
   });
 
   it('marks the excluded players, who keep their place and take no slot', () => {
@@ -68,10 +77,14 @@ describe('mockSelection', () => {
       ...DEFAULT_CWL_RULES,
       eligibility: { ...DEFAULT_CWL_RULES.eligibility, townHalls: [16, 17, 18, 19] },
     };
-    const selection = mockSelection(members, now, new Map(), 15, rules);
+    const selection = mockSelection(members, now, new Map(), rules);
     expect(selection.players.every((p) => p.eligible)).toBe(true);
-    expect(selection.players.filter((p) => p.townHallLevel === 19).every((p) => p.breakdown.townHall === 10)).toBe(true);
-    const single = mockSelection(members, now, new Map(), 15, {
+    expect(
+      selection.players
+        .filter((p) => p.townHallLevel === 19)
+        .every((p) => p.breakdown.townHall === 10),
+    ).toBe(true);
+    const single = mockSelection(members, now, new Map(), {
       ...rules,
       eligibility: { ...rules.eligibility, townHalls: [19] },
     });

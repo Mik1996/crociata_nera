@@ -8,13 +8,14 @@ import {
   GradedBonusCommendation,
   LEAGUE_BAND_KEYS,
   LeagueBand,
+  LINEUP_STARTERS,
+  MAX_LINEUP_PLAYERS,
   MAX_TOWN_HALL_LEVEL,
   maxScore,
   SelectionRules,
   SINGLE_BONUS_COMMENDATIONS,
   SingleBonusCommendation,
 } from './cwl-selection.config';
-import { LINEUP_SIZES } from './cwl-selection.rules';
 
 /** Most reserves of a line-up picked by hand: every member of the three clans of the alliance. */
 const MAX_RESERVES = 150;
@@ -53,18 +54,13 @@ export const closeSelectionSchema = z.object({
   lineup: z
     .object(
       {
-        starters: lineupTags(Math.max(...Object.keys(LINEUP_SIZES).map(Number))).describe('Tags of the starters: as many as the size of the selection (15 or 30).'),
+        starters: lineupTags(Math.max(...LINEUP_STARTERS)).describe('Tags of the starters: as many as the starters of the rules (15 or 30).'),
         reserves: lineupTags(MAX_RESERVES).describe('Tags of the reserves, as many as wanted (none too).'),
       },
       { error: MessageKey.CWL_LINEUP_NOT_VALID },
     )
     .nullish()
     .transform((value) => value ?? null),
-});
-
-/** `PUT /cwl/selection/{season}/lineup-size`: starters of the line-up, 15 (3 reserves) or 30 (5 reserves) (`LINEUP_SIZES`). */
-export const lineupSizeSchema = z.object({
-  starters: z.union([z.literal(15), z.literal(30)], { error: MessageKey.CWL_LINEUP_SIZE_NOT_VALID }),
 });
 
 // --- rules of the ranking ----------------------------------------------------
@@ -82,6 +78,8 @@ export const RULE_LIMITS = {
   windowDays: { min: 7, max: 365 },
   maxCount: { min: 1, max: 20 },
   newcomerDays: { min: 1, max: 60 },
+  /** Starters and reserves together: at most the members of a clan. */
+  reserves: { min: 0, max: MAX_LINEUP_PLAYERS - Math.min(...LINEUP_STARTERS) },
 } as const;
 
 const int = (limits: { min: number; max: number }) =>
@@ -102,11 +100,21 @@ const league = z.strictObject(
 );
 
 /**
- * `PUT /cwl/selection/rules` and `POST /cwl/selection/rules/preview`: the rules of the ranking. Valid
- * only with at least one town hall picked and when the most points a player can get add up to 100.
+ * `PUT /cwl/selection/rules` and `POST /cwl/selection/rules/preview`: the settings of the selection
+ * (line-up size and ranking rules). Valid only with at least one town hall picked, at most
+ * {@link MAX_LINEUP_PLAYERS} starters and reserves, and when the most points a player can get add up to 100.
  */
 export const selectionRulesSchema = z
   .strictObject({
+    lineup: z
+      .strictObject({
+        starters: z.union([z.literal(LINEUP_STARTERS[0]), z.literal(LINEUP_STARTERS[1])], { error: MessageKey.CWL_LINEUP_SIZE_NOT_VALID }),
+        reserves: int(RULE_LIMITS.reserves),
+      })
+      .refine((l) => l.starters + l.reserves <= MAX_LINEUP_PLAYERS, {
+        error: MessageKey.CWL_RULES_TOO_MANY_RESERVES,
+        path: ['reserves'],
+      }),
     eligibility: z.strictObject({
       townHalls: z
         .array(int({ min: 1, max: MAX_TOWN_HALL_LEVEL }), { error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED })

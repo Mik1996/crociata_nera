@@ -3,6 +3,7 @@ import {
   CwlGradedBonus,
   CwlGradedBonusType,
   CwlLeagueBand,
+  CwlLineupStarters,
   CwlSelectionRules,
   CwlSingleBonus,
   CwlSingleBonusType,
@@ -13,6 +14,18 @@ import {
  * points of each part. Twin of the backend's `cwl-selection.config.ts` (same lists, same
  * `maxPointsByPart`, same original rules): change both together.
  */
+
+/** Starters a line-up may have. */
+export const LINEUP_STARTERS: readonly CwlLineupStarters[] = [15, 30];
+/** Most players of a line-up, starters and reserves together: the members of a clan. */
+export const MAX_LINEUP_PLAYERS = 50;
+/** Reserves that come with each number of starters by default. */
+export const DEFAULT_RESERVES: Readonly<Record<CwlLineupStarters, number>> = { 15: 3, 30: 5 };
+
+/** Most reserves with the given starters (the rest of {@link MAX_LINEUP_PLAYERS}). */
+export function maxReserves(starters: CwlLineupStarters): number {
+  return MAX_LINEUP_PLAYERS - starters;
+}
 
 /** Highest town hall level of the game. */
 export const MAX_TOWN_HALL_LEVEL = 19;
@@ -63,6 +76,7 @@ export const RULE_LIMITS = {
   windowDays: { min: 7, max: 365 },
   maxCount: { min: 1, max: 20 },
   newcomerDays: { min: 1, max: 60 },
+  reserves: { min: 0, max: MAX_LINEUP_PLAYERS - LINEUP_STARTERS[0]! },
 } as const;
 
 const noBonus = (): CwlGradedBonus => ({ bronze: 0, silver: 0, gold: 0, maxCount: 1 });
@@ -70,6 +84,7 @@ const noSingleBonus = (): CwlSingleBonus => ({ points: 0, maxCount: 1 });
 
 /** The original rules (the backend's `DEFAULT_RULES`); the backend sends them too, the demo uses these. */
 export const DEFAULT_CWL_RULES: CwlSelectionRules = {
+  lineup: { starters: 15, reserves: DEFAULT_RESERVES[15] },
   eligibility: {
     townHalls: [MAX_TOWN_HALL_LEVEL - 1, MAX_TOWN_HALL_LEVEL],
     minWarAttacks: 0,

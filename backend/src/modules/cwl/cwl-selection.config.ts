@@ -44,6 +44,19 @@ export function leagueBandOf(leagueId: number | null | undefined): LeagueBand {
   return leagueId && leagueId > LEAGUE_BANDS.legend1 ? 'legend1' : 'lower';
 }
 
+/** Starters of the line-up: a CWL war is 15 or 30 a side. */
+export const LINEUP_STARTERS = [15, 30] as const;
+export type LineupStarters = (typeof LINEUP_STARTERS)[number];
+/** Most players of a line-up, starters and reserves together: the members of a clan. */
+export const MAX_LINEUP_PLAYERS = 50;
+/** Reserves that come with each number of starters by default. */
+export const DEFAULT_RESERVES: Readonly<Record<LineupStarters, number>> = { 15: 3, 30: 5 };
+
+/** Most reserves with the given starters (the rest of {@link MAX_LINEUP_PLAYERS}). */
+export function maxReserves(starters: LineupStarters): number {
+  return MAX_LINEUP_PLAYERS - starters;
+}
+
 /** Commendations that can add points besides those of the last CWL, earned in the window of the wars. */
 export const GRADED_BONUS_COMMENDATIONS = [
   'champion',
@@ -74,6 +87,8 @@ export interface SingleBonus {
 }
 
 export interface SelectionRules {
+  /** Size of the line-up: the first `starters` eligible players start, the next `reserves` are reserves. */
+  lineup: { starters: LineupStarters; reserves: number };
   eligibility: {
     /** Town hall levels whose players may take a slot (at least one). */
     townHalls: number[];
@@ -135,6 +150,7 @@ const noSingleBonus = (): SingleBonus => ({ points: 0, maxCount: 1 });
 
 /** The original rules of the site (the ranking before the rules could be changed). */
 export const DEFAULT_RULES: SelectionRules = {
+  lineup: { starters: 15, reserves: DEFAULT_RESERVES[15] },
   eligibility: { townHalls: [MAX_TOWN_HALL_LEVEL - 1, MAX_TOWN_HALL_LEVEL], minWarAttacks: 0, warPreferenceIn: false, maxCwlMissedAttacks: null },
   attackQuality: { starsShare: 80 },
   cwl: { allAttacks: 5, striker: { bronze: 3, silver: 5, gold: 7 }, performance: 13, fullConfidenceAttacks: 3 },
@@ -221,11 +237,18 @@ export function maxScore(rules: SelectionRules): number {
 
 /**
  * The rules of a ranking frozen before they could be changed: the original ones with the town halls
- * that were eligible then (from the lowest eligible to the highest).
+ * that were eligible then (from the lowest eligible to the highest) and the starters of the ranking.
  */
-export function legacyRules(minEligibleTownHall: number | null, maxTownHall: number | null): SelectionRules {
-  if (minEligibleTownHall === null || maxTownHall === null) return DEFAULT_RULES;
+export function legacyRules(minEligibleTownHall: number | null, maxTownHall: number | null, starters: number): SelectionRules {
+  const lineup = legacyLineup(starters);
+  if (minEligibleTownHall === null || maxTownHall === null) return { ...DEFAULT_RULES, lineup };
   const townHalls: number[] = [];
   for (let level = minEligibleTownHall; level <= maxTownHall; level++) townHalls.push(level);
-  return { ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls } };
+  return { ...DEFAULT_RULES, lineup, eligibility: { ...DEFAULT_RULES.eligibility, townHalls } };
+}
+
+/** The line-up of a ranking frozen before it was part of the rules: 15 + 3 or 30 + 5. */
+export function legacyLineup(starters: number): SelectionRules['lineup'] {
+  const size: LineupStarters = starters === 30 ? 30 : 15;
+  return { starters: size, reserves: DEFAULT_RESERVES[size] };
 }

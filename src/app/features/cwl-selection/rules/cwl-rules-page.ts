@@ -4,9 +4,11 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -22,6 +24,7 @@ import {
   CwlApiRole,
   CwlGradedBonusType,
   CwlLeagueBand,
+  CwlLineupStarters,
   CwlRanking,
   CwlRulesState,
   CwlSelectionPlayer,
@@ -37,15 +40,19 @@ import { LocalDatePipe } from '../../../core/i18n/locale-pipes';
 import { HasUnsavedChanges } from '../../../core/utils/unsaved-changes';
 import {
   API_ROLES,
+  DEFAULT_RESERVES,
   GRADED_BONUS_TYPES,
   LEAGUE_BANDS,
+  LINEUP_STARTERS,
   MAX_TOWN_HALL_LEVEL,
+  maxReserves,
   maxPointsByPart,
   maxScore,
   RULE_LIMITS,
   SINGLE_BONUS_TYPES,
   townHallCounts,
 } from '../../../core/utils/cwl-selection-rules';
+import { CollapsibleCard } from '../../../shared/components/collapsible-card/collapsible-card';
 import { Icon } from '../../../shared/components/icon/icon';
 import { LoadState } from '../../../shared/components/load-state/load-state';
 import { Meter, MeterSegment } from '../../../shared/components/meter/meter';
@@ -54,6 +61,7 @@ import {
   SegmentedControl,
   SegmentOption,
 } from '../../../shared/components/segmented-control/segmented-control';
+import { ShareSlider } from '../../../shared/components/share-slider/share-slider';
 import { ScrollFade } from '../../../shared/directives/scroll-fade';
 import { CommendationMedal } from '../../../shared/game/commendation-medal';
 import { TownHallIcon } from '../../../shared/game/town-hall-icon';
@@ -111,17 +119,23 @@ function limits(path: SchemaPath<number>, range: { min: number; max: number }): 
     RouterLink,
     TranslatePipe,
     LocalDatePipe,
+    CollapsibleCard,
     Icon,
     LoadState,
     Meter,
     PageHeader,
     ScrollFade,
+    ShareSlider,
     SegmentedControl,
     CommendationMedal,
     TownHallIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'page--fill', '(window:beforeunload)': 'warnBeforeUnload($event)' },
+  host: {
+    class: 'page--fill',
+    '(window:beforeunload)': 'warnBeforeUnload($event)',
+    '[style.--budget-height.px]': 'budgetHeight()',
+  },
   templateUrl: './cwl-rules-page.html',
   styleUrl: './cwl-rules-page.scss',
 })
@@ -160,6 +174,9 @@ export class CwlRulesPage implements HasUnsavedChanges {
   private readonly restoring = signal(false);
 
   protected readonly rulesForm = form(this.rules, (path) => {
+    // Reserves: up to 50 players with the starters.
+    min(path.lineup.reserves, RULE_LIMITS.reserves.min);
+    max(path.lineup.reserves, ({ valueOf }) => maxReserves(valueOf(path.lineup.starters)));
     validate(path.eligibility.townHalls, ({ value }) =>
       value().length ? undefined : { kind: 'townHallRequired' },
     );
@@ -328,11 +345,29 @@ export class CwlRulesPage implements HasUnsavedChanges {
         timer = setTimeout(() => this.loadPreview(rules), PREVIEW_DELAY_MS);
       });
     });
+    // The preview sticks under the bar of the points, whose height changes with its width and texts.
+    const resize =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(([entry]) =>
+            this.budgetHeight.set((entry!.target as HTMLElement).offsetHeight),
+          );
+    effect((onCleanup) => {
+      const bar = this.budgetBar()?.nativeElement;
+      if (!bar || !resize) return;
+      resize.observe(bar);
+      onCleanup(() => resize.unobserve(bar));
+    });
     inject(DestroyRef).onDestroy(() => {
+      resize?.disconnect();
       clearTimeout(timer);
       this.previewRequest?.unsubscribe();
     });
   }
+
+  /** The sticky bar of the points and its height (px), for the preview sticking under it. */
+  private readonly budgetBar = viewChild<ElementRef<HTMLElement>>('budgetBar');
+  protected readonly budgetHeight = signal(0);
 
   hasUnsavedChanges(): boolean {
     return this.changed() && !this.saving();
@@ -389,11 +424,38 @@ export class CwlRulesPage implements HasUnsavedChanges {
     return this.model()?.penalties.newcomerRoles.includes(role) ?? false;
   }
 
+  /** Choices of the starters of the line-up: 15 or 30. */
+  protected readonly startersOptions = computed<SegmentOption<CwlLineupStarters>[]>(() =>
+    LINEUP_STARTERS.map((n) => ({ value: n, label: `${n}` })),
+  );
+  /** Most reserves with the starters picked. */
+  protected readonly maxReserves = computed(() => maxReserves(this.model()?.lineup.starters ?? 15));
+
+  /**
+   * Switches between 15 and 30 starters: reserves left as the default of the old size take the new
+   * one (3 ↔ 5); reserves picked by hand stay, within the new most.
+   */
+  protected setStarters(value: CwlLineupStarters | undefined): void {
+    if (!value) return;
+    this.update((rules) => {
+      const { starters, reserves } = rules.lineup;
+      if (starters === value) return;
+      rules.lineup = {
+        starters: value,
+        reserves:
+          reserves === DEFAULT_RESERVES[starters]
+            ? DEFAULT_RESERVES[value]
+            : Math.min(reserves, maxReserves(value)),
+      };
+    });
+  }
+
   /** Choices of the attacks needed in every regular war: none, one, both. */
   protected readonly attacksPerWarOptions = computed<SegmentOption<number>[]>(() =>
     [0, 1, 2].map((n) => ({
       value: n,
       label: this.language.t(`cwlRules.eligibility.attacksPerWar.${n}`),
+      shortLabel: this.language.t(`cwlRules.eligibility.attacksPerWarShort.${n}`),
     })),
   );
 
@@ -523,9 +585,20 @@ export class CwlRulesPage implements HasUnsavedChanges {
 
 /** Stand-in of the form until the rules load (never shown). */
 const EMPTY_RULES: CwlSelectionRules = {
-  eligibility: { townHalls: [], minWarAttacks: 0, warPreferenceIn: false, maxCwlMissedAttacks: null },
+  lineup: { starters: 15, reserves: 0 },
+  eligibility: {
+    townHalls: [],
+    minWarAttacks: 0,
+    warPreferenceIn: false,
+    maxCwlMissedAttacks: null,
+  },
   attackQuality: { starsShare: 0 },
-  cwl: { allAttacks: 0, striker: { bronze: 0, silver: 0, gold: 0 }, performance: 0, fullConfidenceAttacks: 0 },
+  cwl: {
+    allAttacks: 0,
+    striker: { bronze: 0, silver: 0, gold: 0 },
+    performance: 0,
+    fullConfidenceAttacks: 0,
+  },
   commendations: Object.fromEntries([
     ...GRADED_BONUS_TYPES.map((t) => [t, { bronze: 0, silver: 0, gold: 0, maxCount: 1 }]),
     ...SINGLE_BONUS_TYPES.map((t) => [t, { points: 0, maxCount: 1 }]),
@@ -534,5 +607,11 @@ const EMPTY_RULES: CwlSelectionRules = {
   heroes: { points: 0, levelsShare: 0 },
   townHall: { points: 0 },
   league: Object.fromEntries(LEAGUE_BANDS.map((b) => [b.band, 0])) as CwlSelectionRules['league'],
-  penalties: { missedAttack: 0, missedAttacksMax: 0, newcomer: 0, newcomerDays: 1, newcomerRoles: [] },
+  penalties: {
+    missedAttack: 0,
+    missedAttacksMax: 0,
+    newcomer: 0,
+    newcomerDays: 1,
+    newcomerRoles: [],
+  },
 };
