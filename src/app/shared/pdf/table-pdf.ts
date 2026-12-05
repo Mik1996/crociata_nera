@@ -30,11 +30,20 @@ export interface TablePdf<T> {
 
 export interface PdfNotes {
   title: string;
-  items: readonly string[];
+  /** A plain list. */
+  items?: readonly string[];
+  /** Titled parts, each with a sentence and a list (after `items`). */
+  sections?: readonly PdfNoteSection[];
   /** Starts a new page. */
   pageBreakBefore?: boolean;
   /** Title in the header of the page of the notes (with `pageBreakBefore`); `title` of the PDF otherwise. */
   pageTitle?: string;
+}
+
+export interface PdfNoteSection {
+  title: string;
+  text?: string;
+  items: readonly string[];
 }
 
 export interface PdfFact {

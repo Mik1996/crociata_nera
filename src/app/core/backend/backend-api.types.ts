@@ -254,24 +254,125 @@ export interface CwlExclusion {
   excludedAt: string;
 }
 
-/** Parts of the score of a player for the CWL line-up (penalties are negative). */
+/** Parts of the score of a player for the CWL line-up, as the rules give them (penalties are negative). */
 export interface CwlScoreBreakdown {
-  /** Commendations of the last CWL, 0–12. */
+  /** Commendations of the last CWL. */
   cwlCommendations: number;
-  /** Attacks of the last CWL, 0–13. */
+  /** Attacks of the last CWL. */
   cwlPerformance: number;
-  /** 0–40, or 0–65 for who was not in the last CWL (`war.maxPoints`). */
+  /** Other commendations earned in the window of the wars. */
+  commendations: number;
+  /** Regular wars, up to `war.maxPoints` (more for who was not in the last CWL). */
   war: number;
-  /** 0–20. */
   heroes: number;
-  /** 10 for the highest town hall of the clans, else 0. */
+  /** Points of the highest of the town halls picked, else 0. */
   townHall: number;
-  /** Home village league: Electro League 31 = 1 … Legend II and I = 5. */
+  /** Home village league (negative too). */
   league: number;
-  /** League attacks missed in the last CWL, -15–0. */
+  /** League attacks missed in the last CWL (≤ 0). */
   missedAttacks: number;
-  /** New arrival, -5 or 0. */
+  /** New arrival (≤ 0). */
   activity: number;
+}
+
+/** Why a player cannot take a slot of the line-up (exclusions aside). */
+export type CwlIneligibleReason = 'townHall' | 'warAttacks' | 'warPreference' | 'cwlMissed';
+
+/** Roles of the Clash of Clans API (`admin` is the elder). */
+export type CwlApiRole = 'member' | 'admin' | 'coLeader' | 'leader';
+
+/** Points of a graded commendation per tier, the best medals counted up to `maxCount` (one per period). */
+export interface CwlGradedBonus {
+  bronze: number;
+  silver: number;
+  gold: number;
+  maxCount: number;
+}
+/** Points of a one-off commendation, counted up to `maxCount`. */
+export interface CwlSingleBonus {
+  points: number;
+  maxCount: number;
+}
+
+/** Graded commendations that can add points to the CWL line-up score (besides those of the CWL). */
+export type CwlGradedBonusType =
+  | 'champion'
+  | 'perfect'
+  | 'giantSlayer'
+  | 'wall'
+  | 'tireless'
+  | 'present'
+  | 'capitalRaider'
+  | 'donor';
+/** One-off commendations that can add points to the CWL line-up score. */
+export type CwlSingleBonusType = 'perfectWar' | 'chiefHunter' | 'fortress' | 'legendTop';
+
+/** Home village leagues with points of their own; `lower`: below Dragon League 28 or no league. */
+export type CwlLeagueBand =
+  | 'lower'
+  | 'dragon28'
+  | 'dragon29'
+  | 'dragon30'
+  | 'electro31'
+  | 'electro32'
+  | 'electro33'
+  | 'legend3'
+  | 'legend2'
+  | 'legend1';
+
+/**
+ * Rules of the CWL line-up ranking (same as the backend's `SelectionRules`), set by administrators
+ * and the leader of the main clan. Points are whole numbers, shares percentages (0–100); the most
+ * points a player can get add up to 100.
+ */
+export interface CwlSelectionRules {
+  /** Size of the line-up: the first eligible players start, the next ones are reserves (0 to 50 − starters). */
+  lineup: { starters: CwlLineupStarters; reserves: number };
+  eligibility: {
+    townHalls: number[];
+    /** Attacks in the regular wars of the window needed to be eligible; 0: no minimum. */
+    minWarAttacks: number;
+    warPreferenceIn: boolean;
+    /** Most league attacks missed in the last CWL to stay eligible; `null`: no limit. */
+    maxCwlMissedAttacks: number | null;
+  };
+  attackQuality: { starsShare: number };
+  cwl: {
+    allAttacks: number;
+    striker: { bronze: number; silver: number; gold: number };
+    performance: number;
+    fullConfidenceAttacks: number;
+  };
+  commendations: Record<CwlGradedBonusType, CwlGradedBonus> &
+    Record<CwlSingleBonusType, CwlSingleBonus>;
+  war: { points: number; windowDays: number; qualityShare: number; fullConfidenceAttacks: number };
+  heroes: { points: number; levelsShare: number };
+  townHall: { points: number };
+  league: Record<CwlLeagueBand, number>;
+  penalties: {
+    missedAttack: number;
+    missedAttacksMax: number;
+    newcomer: number;
+    newcomerDays: number;
+    newcomerRoles: CwlApiRole[];
+  };
+}
+
+/** A save of the rules (`path` of each value changed, as `war.points`). */
+export interface CwlRulesChange {
+  changedBy: string;
+  changedAt: string;
+  restoredDefaults: boolean;
+  changes: { path: string; from: unknown; to: unknown }[];
+}
+
+/** The rules with the originals and their history (`GET /cwl/selection/rules`). */
+export interface CwlRulesState {
+  rules: CwlSelectionRules;
+  defaults: CwlSelectionRules;
+  updatedAt: string | null;
+  updatedBy: string | null;
+  history: CwlRulesChange[];
 }
 
 /**
@@ -288,9 +389,11 @@ export interface CwlSelectionPlayer {
   /** Home village league (`leagueTier`, higher id = higher league); `null` when unknown. */
   league: { id: number; name: string; iconUrl: string | null } | null;
   townHallLevel: number | null;
-  /** Town hall at most one level below the highest of the clans, and not excluded. */
+  /** Meets the eligibility of the rules, and not excluded. */
   eligible: boolean;
   status: CwlSelectionStatus;
+  /** Why the player cannot take a slot; `null` when eligible (exclusions aside). */
+  ineligibleReason: CwlIneligibleReason | null;
   /** 0–100: the parts of `breakdown` added up, never below 0. */
   score: number;
   breakdown: CwlScoreBreakdown;
@@ -301,7 +404,7 @@ export interface CwlSelectionPlayer {
     attacksAvailable: number;
     averageStarsPerAttack: number;
     averageDestruction: number;
-    /** 40, or 65 for who was not in the last CWL. */
+    /** Points of the wars, plus those of the last CWL for who was not in it. */
     maxPoints: number;
   };
   /** The last CWL, fought in any clan of the alliance; `null` when not in its line-up. */
@@ -326,11 +429,8 @@ export interface CwlSelectionPlayer {
   automaticStatus: CwlLineupStatus | null;
 }
 
-/** Starters of the line-up of a selection: 15 (with 3 reserves) or 30 (with 5). */
-export type CwlLineupSize = 15 | 30;
-
-/** Reserves that come with each size of the line-up (same as the backend's `LINEUP_SIZES`). */
-export const CWL_LINEUP_SIZES: Readonly<Record<CwlLineupSize, number>> = { 15: 3, 30: 5 };
+/** Starters of a CWL line-up: 15 or 30, as the settings say. */
+export type CwlLineupStarters = 15 | 30;
 
 /** The places a line-up picked by hand moves eligible players between. */
 export type CwlLineupStatus = 'starter' | 'reserve' | 'bench';
@@ -365,13 +465,28 @@ export interface CwlSelection {
   generatedAt: string;
   starters: number;
   reserves: number;
-  maxTownHall: number | null;
-  minEligibleTownHall: number | null;
+  /** The rules the ranking was computed with (closed: those of its closing). */
+  rules: CwlSelectionRules;
+  /** When those rules were last saved; `null`: the original rules. */
+  rulesUpdatedAt: string | null;
   /** Last ended CWL season of the clans of the alliance (`YYYY-MM`); `null` if none. */
   cwlSeason: string | null;
   warWindow: { from: string; days: number; wars: number };
   players: CwlSelectionPlayer[];
 }
+
+/** A ranking without its season: what `POST /cwl/selection/rules/preview` returns. */
+export type CwlRanking = Omit<
+  CwlSelection,
+  | 'season'
+  | 'state'
+  | 'signupStart'
+  | 'closedAt'
+  | 'closedBy'
+  | 'closedAutomatically'
+  | 'canReopen'
+  | 'seasons'
+>;
 
 /** What the caller may do on the CWL line-up besides reading it (worked out by the backend). */
 export interface CwlSelectionPermissions {

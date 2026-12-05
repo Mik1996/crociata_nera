@@ -65,19 +65,31 @@ Stars + `WIN_BONUS = 10` per win, then destruction; wars in preparation skipped.
 
 ## CWL line-up selection (`modules/cwl/cwl-selection.rules.ts`)
 
-- `STARTERS = 15`, `RESERVES = 3`, eligible town hall ≥ max − `TOWN_HALL_GAP (1)` among the clans.
-- `POINTS` (total 100): `cwlCommendations 12`, `cwlPerformance 13`, `war 40`, `heroes 20`, `townHall 10`,
-  `league 5`.
-- CWL commendations: `cwlAllAttacks 5` + `cwlStriker` bronze 3 / silver 5 / gold 7, scaled to 12.
-- Attack quality = 0.8 × (stars/attack ÷ 3) + 0.2 × (destruction ÷ 100).
-- CWL performance = 13 × quality × min(1, attacks / `CWL_FULL_CONFIDENCE_ATTACKS (3)`).
-- Regular wars (last `WAR_WINDOW_DAYS = 90`): max × (0.75 quality + 0.25 participation) ×
-  min(1, attacks / `WAR_FULL_CONFIDENCE_ATTACKS (8)`); players not in the last CWL get the CWL share added
-  to the war maximum (`warPointsFor`).
-- Heroes = 20 × (2/3 level ratio + 1/3 equipment ratio). Town hall: +10 only at the highest town hall.
-  League: `id − 105_000_030` clamped 0–5.
-- Penalties: missed attacks −3 each up to −15; newcomer −5 when role is exactly `member` and joined
-  < 14 days ago (elders and above exempt). Score clamped 0–100.
+The scoring is **configurable** (admins and the main clan's leader, settings page `/cwl-selection/settings`): every value is a field
+of `SelectionRules` (`modules/cwl/cwl-selection.config.ts`, twin `src/app/core/utils/cwl-selection-rules.ts`, kept
+equal by `test/cwl-selection-twins.test.ts`). Saved in `CwlSelectionRules` (one document, merged over
+`DEFAULT_RULES`), history in `CwlSelectionRulesChanges`; validated by `selectionRulesSchema` (limits `RULE_LIMITS`,
+`maxScore` must be exactly 100, no normalisation). The open selection uses the saved rules; a closed one stores its
+own (`legacyRules` for rankings frozen before). Texts for members: `rulesExplanation` (`features/cwl-selection/rules/rules-text.ts`).
+
+`DEFAULT_RULES` (same scores as before the rules were configurable):
+- Eligible: town halls `[18, 19]` (`MAX_TOWN_HALL_LEVEL = 19`); optional `minWarAttacks` (0–2: attacks in every regular war of the window played, at least one war; `WarTotals.fewestAttacks`), `warPreferenceIn`,
+  `maxCwlMissedAttacks` (`ineligibleReason`).
+- Attack quality = `starsShare 80`% × (stars/attack ÷ 3) + rest × (destruction ÷ 100).
+- Last CWL: `allAttacks 5` + striker bronze 3 / silver 5 / gold 7, `performance 13` × quality ×
+  min(1, attacks / `fullConfidenceAttacks 3`).
+- Other commendations: all 0; points per medal (best per period), up to `maxCount` per type, awarded within the war window.
+- Regular wars (last `windowDays 90`): `points 40` × (`qualityShare 75`% quality + rest participation) ×
+  min(1, attacks / `fullConfidenceAttacks 8`); players not in the last CWL get the CWL maximum added (`warPointsFor`).
+- Heroes `points 20` × (`levelsShare 67`% level ratio + rest equipment). Town hall `+10` at the highest picked, only
+  with two or more picked (`townHallCounts`). League per band (`lower`, Dragon 28–30, Electro 31–33, Legend III–I):
+  0,0,0,0,1,2,3,4,5,5; may be negative; the best band counts in the total.
+- Penalties: missed CWL attacks −3 each up to −15; newcomer −5 for `newcomerRoles ['member']` joined < 14 days ago.
+  Score clamped 0–100.
+- Line-up size (`lineup`, not part of the 100 points): `starters` 15 or 30 (`LINEUP_STARTERS`), `reserves` 0 to
+  `MAX_LINEUP_PLAYERS 50` − starters, default 3 (`DEFAULT_RESERVES`: 3 with 15, 5 with 30); rankings frozen before it
+  joined the rules read 15 + 3 or 30 + 5 from their starters (`legacyLineup`); `migrateLineupIntoRules` moved the old
+  per-selection `lineupSize` into the saved rules.
 - Order (`rankCandidates`): eligible first → score → town hall → league id → role → name.
 - Statuses: `starter`, `reserve`, `bench`, `ineligible`, `excluded` (stays ranked, takes no slot).
 - Lifecycle: one `CwlSelections` document per season; the open one is the first month whose CWL has not

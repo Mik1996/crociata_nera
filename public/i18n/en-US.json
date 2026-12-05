@@ -511,12 +511,12 @@
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Draft settings saved.",
     "CWL_SELECTION_CLOSED": "Selection closed: the announcement draft is ready.",
     "CWL_SELECTION_REOPENED": "Selection reopened.",
-    "CWL_LINEUP_SIZE_CHANGED": "Line-up set: {{starters}} starters and {{reserves}} reserves.",
     "ANNOUNCEMENT_CREATED": "Draft created.",
     "ANNOUNCEMENT_SCHEDULED": "Publication scheduled.",
     "ANNOUNCEMENT_UNSCHEDULED": "Schedule cancelled: you will publish it yourself.",
     "RSVP_BUTTONS_ADDED": "Answer buttons added.",
-    "RSVP_BUTTONS_REMOVED": "Answer buttons removed."
+    "RSVP_BUTTONS_REMOVED": "Answer buttons removed.",
+    "CWL_RULES_SAVED": "Rules saved: the ranking of the open selection already follows them."
   },
   "ERROR": {
     "UNAUTHORIZED": "You need to sign in to continue.",
@@ -619,8 +619,12 @@
     "CWL_SELECTION_CANNOT_REOPEN": "It can no longer be reopened: the league has started or a later season was closed.",
     "CWL_LINEUP_NOT_VALID": "The line-up is not valid: check starters and reserves (at most 15 and 3, eligible players only) and try again.",
     "CWL_LINEUP_SIZE_NOT_VALID": "The line-up can only have 15 or 30 starters.",
+    "CWL_RULES_TOO_MANY_RESERVES": "Starters and reserves can be 50 at most.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "This announcement is not a war announcement.",
-    "SCHEDULE_IN_THE_PAST": "The publication time must be in the future."
+    "SCHEDULE_IN_THE_PAST": "The publication time must be in the future.",
+    "CWL_RULES_TOTAL_NOT_100": "The most points of the rules must add up to exactly 100.",
+    "CWL_RULES_TOWN_HALL_REQUIRED": "Pick at least one eligible Town Hall.",
+    "CWL_RULES_PENALTY_CAP_TOO_LOW": "The cap of the penalty cannot be lower than the points lost for one attack."
   },
   "welcome": {
     "clanLevel": "Level {{n}}",
@@ -1467,7 +1471,7 @@
     "loading": "Loading…"
   },
   "cwlSelection": {
-    "subtitle": "Ranking of the players of the clans {{allianceOf}} to pick the {{starters}} to field in the League and the {{reserves}} reserves.",
+    "subtitle": "Ranking of the players of the clans {{allianceOf}} to pick the League line-up: {{lineup}}.",
     "empty": "No clan player saved yet: the ranking will appear after the next synchronisation.",
     "summary": "Summary",
     "legend": {
@@ -1477,7 +1481,6 @@
     },
     "facts": {
       "townHall": "Eligible town halls",
-      "townHallRange": "TH {{min}}–{{max}}",
       "noSeasons": "No closed season",
       "wars": "Wars considered",
       "warsValue": "Last {{days}} days, all clans ({{n}} wars)",
@@ -1485,16 +1488,83 @@
     },
     "rules": {
       "title": "How the ranking is computed",
-      "eligibility": "Eligible: the players of {{clans}} with the highest town hall of the clans and those one level below, not excluded. The others stay at the bottom of the ranking.",
-      "cwl": "Last CWL, fought in {{clansOr}} (up to 25 points): commendations up to 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) and stars per attack and destruction up to 13; with fewer than 3 attacks the performance is reduced in proportion.",
-      "war": "Regular wars of the last 90 days, in every clan {{allianceOf}} (up to 40 points): stars per attack and destruction (75%) and attacks used (25%); with fewer than 8 attacks the score is reduced in proportion.",
-      "order": "On equal scores the higher town hall goes first, then whoever is in a higher league, then the higher role (leader, co-leader, elder, member). The first {{starters}} eligible players are the starters (blue), the next {{reserves}} are the reserves (green).",
-      "heroes": "Heroes (up to 20 points): hero levels (two thirds) and equipment worn (one third) against the highest levels of the game; a hero not unlocked yet counts zero. Each player's profile is read again about every 6 hours.",
-      "townHall": "Town hall: 10 points to those with the highest town hall of the clans.",
-      "league": "League (up to 5 points): 1 point in Electro League 31, 2 in Electro 32, 3 in Electro 33, 4 in Legend III, 5 in Legend II and I; no points in the lower leagues.",
-      "penalties": "Penalties: 3 points for each attack missed in the last CWL (at most 15); 5 points for recruits (member role) who joined the clans {{allianceOf}} less than 14 days ago: elders, co-leaders and leaders coming back are not penalised.",
-      "exclusions": "Administrators and the leader of {{mainClan}} can exclude a player (for example for an announced absence): they keep their place in the ranking, marked as excluded, and their slot in the team goes to the next one. An exclusion lasts for the current season only, unless it is \"until revoked\".",
-      "noCwl": "Who was not in the line-up of the last CWL keeps its 25 points: they move to the regular wars, worth up to 65. So 100 can be reached without the CWL too."
+      "upTo": "{{title}} (up to {{n}} points)",
+      "point": "{{n}} point",
+      "points": "{{n}} points",
+      "item": "{{label}}: {{value}}",
+      "eligibility": {
+        "title": "Who is eligible",
+        "text": "The players of {{clans}} who meet all these conditions; the others stay at the bottom of the ranking.",
+        "townHall": "Town Hall {{townHalls}}",
+        "attacksOne": "At least one attack in every regular war played in the last {{days}} days",
+        "attacksBoth": "Both attacks in every regular war played in the last {{days}} days",
+        "preference": "War preference \"in\"",
+        "missed": "Attacks missed in the last CWL: at most {{n}}",
+        "notExcluded": "Not excluded"
+      },
+      "cwl": {
+        "title": "Last CWL",
+        "text": "Played in {{clansOr}}; of the league commendations only the tier earned counts.",
+        "performance": "Stars per attack and destruction: up to {{value}}",
+        "scaled": "With fewer than {{n}} attacks the performance is scaled down"
+      },
+      "commendations": {
+        "title": "Other commendations",
+        "text": "Medals won in the last {{days}} days, one per period.",
+        "times": "at most {{n}} times"
+      },
+      "war": {
+        "title": "Regular wars",
+        "text": "Last {{days}} days, in every clan {{allianceOf}}.",
+        "quality": "Stars per attack and destruction",
+        "used": "Attacks used",
+        "scaled": "With fewer than {{n}} attacks the score is scaled down",
+        "noCwl": "Players who were not in the last CWL line-up do not lose its {{cwl}} points: they move here, up to {{total}}"
+      },
+      "attackQuality": {
+        "title": "Quality of an attack",
+        "text": "For the CWL and the regular wars.",
+        "stars": "Stars",
+        "destruction": "Destruction"
+      },
+      "heroes": {
+        "title": "Heroes",
+        "text": "Against the highest levels of the game; a hero not unlocked yet counts zero. Every player profile is read again about every 6 hours.",
+        "levels": "Hero levels",
+        "equipment": "Levels of the equipped equipment"
+      },
+      "townHall": {
+        "title": "Town Hall",
+        "text": "{{points}} to players with Town Hall {{level}}."
+      },
+      "league": {
+        "title": "League",
+        "none": "No points: {{list}}"
+      },
+      "penalties": {
+        "title": "Penalties",
+        "missed": "{{points}} for each attack missed in the last CWL, at most {{max}}",
+        "newcomer": "{{points}} to players who joined the clans {{allianceOf}} less than {{days}} days ago ({{roles}})"
+      },
+      "exclusions": {
+        "title": "Exclusions",
+        "text": "Administrators and the leader of {{mainClan}} can exclude a player (for example for an announced absence): they keep their place in the ranking, marked as excluded, and their slot in the team goes to the next one. An exclusion lasts for the current season only, unless it is \"until revoked\"."
+      },
+      "order": {
+        "title": "On equal scores",
+        "text": "Goes first, in this order:",
+        "townHall": "the higher town hall",
+        "league": "whoever is in a higher league",
+        "role": "the higher role (leader, co-leader, elder, member)"
+      },
+      "lineup": {
+        "title": "Team",
+        "text": "The first {{starters}} eligible players are the starters (blue), the next {{reserves}} are the reserves (green).",
+        "textOne": "The first {{starters}} eligible players are the starters (blue), the next one is the reserve (green).",
+        "textNone": "The first {{starters}} eligible players are the starters (blue); no reserves."
+      },
+      "updatedAt": "Rules updated on {{date}}.",
+      "original": "Original rules of the site."
     },
     "generatedAt": "Computed on {{date}}",
     "ranking": "Ranking ({{n}})",
@@ -1524,7 +1594,8 @@
       "townHall": "Town hall",
       "league": "League",
       "missedAttacks": "Last CWL attacks missed",
-      "activity": "Activity"
+      "activity": "Activity",
+      "commendations": "Other commendations"
     },
     "penalty": "Penalty {{n}}",
     "cwlWars": "{{stars}} ★ · {{attacks}}/{{wars}} attacks",
@@ -1609,10 +1680,17 @@
     },
     "movedByHand": "Moved by hand at the closing (in the ranking: {{place}}).",
     "byHand": "By hand",
-    "size": {
-      "label": "Line-up",
-      "option": "{{starters}} + {{reserves}}",
-      "tooltip": "{{starters}} starters and {{reserves}} reserves"
+    "lineup": {
+      "many": "{{starters}} starters and {{reserves}} reserves",
+      "one": "{{starters}} starters and 1 reserve",
+      "none": "{{starters}} starters, no reserves"
+    },
+    "editRules": "Settings",
+    "ineligible": {
+      "townHall": "Town Hall not allowed",
+      "warAttacks": "Missed war attacks",
+      "warPreference": "War preference \"out\"",
+      "cwlMissed": "Too many attacks missed in the last CWL"
     }
   },
   "publishing": {
@@ -1962,5 +2040,208 @@
       }
     },
     "waiting": "Waiting for a decision"
+  },
+  "cwlRules": {
+    "title": "CWL selection settings",
+    "back": "Selection",
+    "lead": "Choose how many players to field, who can be fielded and how much each criterion is worth. The points a player can get must add up to 100; the preview shows how the ranking changes before saving. The settings saved apply to the open selection and the next ones; closed selections keep theirs.",
+    "upTo": "up to {{n}} points",
+    "fullConfidenceHint": "With fewer attacks the score is scaled down; 0: never scaled.",
+    "units": {
+      "points": "points",
+      "attacks": "attacks",
+      "days": "days"
+    },
+    "budget": {
+      "ok": "Perfect total: ready to save.",
+      "missing": "{{n}} points missing to reach 100.",
+      "excess": "{{n}} points too many: take some away.",
+      "missingOne": "1 point missing to reach 100.",
+      "excessOne": "1 point too many: take it away.",
+      "label": "Points available: {{n}} of 100"
+    },
+    "parts": {
+      "cwl": "Last CWL",
+      "commendations": "Other commendations",
+      "war": "Wars",
+      "heroes": "Heroes",
+      "townHall": "Town Hall",
+      "league": "League"
+    },
+    "actions": {
+      "restore": "Restore originals",
+      "restoreHint": "Puts the original rules of the site back in the form; they apply once you press \"Save\".",
+      "discard": "Discard changes",
+      "save": "Save"
+    },
+    "sections": {
+      "lineup": "Line-up",
+      "eligibility": "Who can be fielded",
+      "attackQuality": "Quality of an attack",
+      "cwl": "Last CWL",
+      "commendations": "Other commendations",
+      "war": "Regular wars",
+      "heroes": "Heroes",
+      "townHall": "Town Hall",
+      "league": "League",
+      "penalties": "Penalties"
+    },
+    "lineup": {
+      "intro": "How many players to field in the League and how many reserves to keep ready, 50 at most in all. It does not count in the 100 points.",
+      "reservesHint": "From 0 to {{max}}."
+    },
+    "eligibility": {
+      "intro": "Only players meeting every condition take a slot; the others stay in the ranking, at the bottom.",
+      "townHalls": "Eligible Town Halls",
+      "pickTop": "Top {{n}}",
+      "townHallRequired": "Pick at least one Town Hall.",
+      "minWarAttacks": "Attacks in every regular war",
+      "minWarAttacksHint": "Every war of the window the player took part in (at least one).",
+      "attacksPerWar": {
+        "0": "No minimum",
+        "1": "At least 1",
+        "2": "Both"
+      },
+      "attacksPerWarShort": {
+        "0": "None",
+        "1": "≥ 1",
+        "2": "Both"
+      },
+      "warPreferenceIn": "Only with war preference \"in\"",
+      "warPreferenceHint": "Players whose profile was not read yet are not excluded.",
+      "maxCwlMissed": "Most attacks missed in the last CWL"
+    },
+    "cwl": {
+      "intro": "Points of the League commendations and of the performance in the last CWL, played in any of the clans.",
+      "strikerNote": "League Warrior, Champion and Legend are three tiers of the same commendation: only the one earned counts (the highest enters the total).",
+      "performance": "Stars per attack and destruction",
+      "fullConfidence": "Attacks for full performance",
+      "noCwl": "Players who were not in the line-up do not lose these {{n}} points: they move to the regular wars."
+    },
+    "commendations": {
+      "intro": "Commendations earned in the last {{days}} days (the window of the wars): points for each medal, one per period, counted at most the number of times chosen.",
+      "champion": "Podium of the month",
+      "perfect": "Attack accuracy",
+      "giantSlayer": "3 stars on higher Town Halls",
+      "wall": "Solid defence",
+      "tireless": "No attack missed",
+      "present": "War attendance",
+      "capitalRaider": "Raid Weekend",
+      "donor": "Donations"
+    },
+    "war": {
+      "intro": "Regular wars of every clan in the window chosen.",
+      "quality": "quality of the attacks",
+      "used": "attacks used",
+      "stars": "stars",
+      "destruction": "destruction",
+      "qualityNote": "The quality of an attack (stars and destruction) applies to the CWL performance too."
+    },
+    "heroes": {
+      "levels": "hero levels",
+      "equipment": "equipment"
+    },
+    "townHall": {
+      "intro": "Points to players with Town Hall {{level}}, the highest of those picked.",
+      "single": "With a single eligible Town Hall these points are not given: spread them over the other criteria."
+    },
+    "league": {
+      "intro": "Points for each league, negative too to take some away. The highest value enters the total."
+    },
+    "leagues": {
+      "lower": "Lower leagues or none",
+      "dragon28": "Dragon 28",
+      "dragon29": "Dragon 29",
+      "dragon30": "Dragon 30",
+      "electro31": "Electro 31",
+      "electro32": "Electro 32",
+      "electro33": "Electro 33",
+      "legend3": "Legend III",
+      "legend2": "Legend II",
+      "legend1": "Legend I"
+    },
+    "penalties": {
+      "intro": "Points taken from the score; they do not count in the total of 100.",
+      "capTooLow": "Cannot be lower than the points for one attack."
+    },
+    "roles": {
+      "member": "Member",
+      "admin": "Elder",
+      "coLeader": "Co-leader",
+      "leader": "Leader"
+    },
+    "preview": {
+      "title": "Preview",
+      "idle": "Change a rule to see how the ranking of the open selection moves.",
+      "invalid": "Complete the rules (total 100) to see the preview.",
+      "failed": "Preview not available: try again shortly.",
+      "same": "No change in the ranking.",
+      "summary": "{{in}} in · {{out}} out",
+      "entering": "Joining the line-up",
+      "leaving": "Leaving the line-up",
+      "shifts": "Moves in the ranking",
+      "loading": "Computing…"
+    },
+    "history": {
+      "title": "History of the changes",
+      "empty": "The original rules were never changed.",
+      "restored": "Originals restored",
+      "changes": "{{n}} values changed",
+      "none": "none",
+      "yes": "yes",
+      "no": "no"
+    },
+    "fields": {
+      "lineup": {
+        "starters": "Starters",
+        "reserves": "Reserves"
+      },
+      "eligibility": {
+        "townHalls": "Town Halls",
+        "minWarAttacks": "Attacks in every war",
+        "warPreferenceIn": "Only preference \"in\"",
+        "maxCwlMissedAttacks": "Most attacks missed"
+      },
+      "attackQuality": {
+        "starsShare": "Stars / destruction"
+      },
+      "cwl": {
+        "allAttacks": "League Certainty",
+        "striker": {
+          "bronze": "League Warrior",
+          "silver": "League Champion",
+          "gold": "League Legend"
+        },
+        "performance": "Performance",
+        "fullConfidenceAttacks": "Attacks for full performance"
+      },
+      "war": {
+        "points": "Most points",
+        "windowDays": "Window",
+        "qualityShare": "Quality / attacks used",
+        "fullConfidenceAttacks": "Attacks for the full score"
+      },
+      "heroes": {
+        "points": "Most points",
+        "levelsShare": "Levels / equipment"
+      },
+      "townHall": {
+        "points": "Points to the highest Town Hall"
+      },
+      "penalties": {
+        "missedAttack": "Per attack missed",
+        "missedAttacksMax": "Cap for attacks missed",
+        "newcomer": "New arrivals",
+        "newcomerDays": "New for less than",
+        "newcomerRoles": "Roles penalised as new"
+      },
+      "bonus": {
+        "points": "Points",
+        "maxCount": "Times at most",
+        "bronze": "bronze",
+        "silver": "silver",
+        "gold": "gold"
+      }
+    }
   }
 }

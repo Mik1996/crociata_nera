@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+  CLAN_ROLES,
+  GRADED_BONUS_COMMENDATIONS,
+  LEAGUE_BAND_KEYS,
+  SINGLE_BONUS_COMMENDATIONS,
+} from '@/modules/cwl/cwl-selection.config';
 import { dateTime, model, month, nullableDateTime, tag } from './common';
 
 const points = (description: string) => z.number().describe(description);
@@ -30,6 +36,112 @@ export const CwlExclusionResult = model(
   }),
 );
 
+
+const int = (description: string) => z.number().int().describe(description);
+const share = (description: string) => z.number().int().min(0).max(100).describe(description);
+const gradedBonus = z
+  .strictObject({
+    bronze: int('Points of a bronze medal.'),
+    silver: int('Points of a silver medal.'),
+    gold: int('Points of a gold medal.'),
+    maxCount: int('Medals counted at most (the best ones, one per period).'),
+  })
+  .describe('Points of a graded commendation.');
+const singleBonus = z
+  .strictObject({ points: int('Points of each medal.'), maxCount: int('Medals counted at most.') })
+  .describe('Points of a one-off commendation.');
+
+export const CwlSelectionRules = model(
+  'CwlSelectionRules',
+  'Settings of the CWL line-up selection, set by administrators and the leader of the main clan: the size of the line-up and the rules of the ranking. Points are whole numbers, shares percentages of the part they split; the most points a player can get add up to 100.',
+  z.strictObject({
+    lineup: z
+      .strictObject({
+        starters: z.union([z.literal(15), z.literal(30)]).describe('Starters: 15 or 30 (a CWL war is 15 or 30 a side).'),
+        reserves: int('Reserves after the starters: 0 to 35 with 15 starters, 0 to 20 with 30 (at most 50 players together).'),
+      })
+      .describe('Size of the line-up: the first eligible players start, the next ones are reserves.'),
+    eligibility: z
+      .strictObject({
+        townHalls: z.array(z.number().int().min(1)).describe('Town hall levels whose players may take a slot.'),
+        minWarAttacks: int('Attacks (1 or 2) needed in every regular war of the window played to be eligible, with at least one war played (0: no minimum).'),
+        warPreferenceIn: z.boolean().describe('Only players whose war preference is "in" (an unread preference does not exclude).'),
+        maxCwlMissedAttacks: z.number().int().nullable().describe('Most league attacks missed in the last CWL to stay eligible; `null`: no limit.'),
+      })
+      .describe('Who may take a slot.'),
+    attackQuality: z.strictObject({ starsShare: share('Share of the stars in the quality of an attack; the rest is destruction.') }).describe('Quality of an attack.'),
+    cwl: z
+      .strictObject({
+        allAttacks: int('Points of Certezza di Lega (`cwlAllAttacks`).'),
+        striker: z
+          .strictObject({ bronze: int('Guerriero di Lega.'), silver: int('Campione di Lega.'), gold: int('Leggenda della Lega.') })
+          .describe('Points of each tier of `cwlStriker` (only the tier earned counts).'),
+        performance: int('Most points of the stars per attack and destruction of the league attacks.'),
+        fullConfidenceAttacks: int('League attacks needed for the performance to count in full (0: never scaled down).'),
+      })
+      .describe('Last CWL.'),
+    commendations: z
+      .strictObject({
+        ...Object.fromEntries(GRADED_BONUS_COMMENDATIONS.map((type) => [type, gradedBonus])),
+        ...Object.fromEntries(SINGLE_BONUS_COMMENDATIONS.map((type) => [type, singleBonus])),
+      })
+      .describe('Other commendations earned in the window of the wars.'),
+    war: z
+      .strictObject({
+        points: int('Most points of the regular wars.'),
+        windowDays: int('Days of regular wars counted.'),
+        qualityShare: share('Share of the quality of the attacks; the rest is the attacks used.'),
+        fullConfidenceAttacks: int('Attacks needed for the score to count in full (0: never scaled down).'),
+      })
+      .describe('Regular wars.'),
+    heroes: z
+      .strictObject({ points: int('Most points of the heroes.'), levelsShare: share('Share of the hero levels; the rest is the equipped equipment.') })
+      .describe('Heroes.'),
+    townHall: z.strictObject({ points: int('Points to the highest of the town halls picked, only with two or more picked.') }).describe('Town hall.'),
+    league: z
+      .strictObject(Object.fromEntries(LEAGUE_BAND_KEYS.map((band) => [band, int(`Points of ${band === 'lower' ? 'the leagues below Dragon League 28 and no league' : band}.`)])))
+      .describe('Points of each home village league (negative: a penalty).'),
+    penalties: z
+      .strictObject({
+        missedAttack: int('Points lost for each league attack missed in the last CWL.'),
+        missedAttacksMax: int('Most points lost for missed league attacks.'),
+        newcomer: int('Points lost by a new arrival.'),
+        newcomerDays: int('Days in the clans of the alliance below which a player is a new arrival.'),
+        newcomerRoles: z.array(z.enum(CLAN_ROLES)).describe('Roles penalised as new arrivals.'),
+      })
+      .describe('Penalties.'),
+  }),
+);
+
+export const CwlSelectionRulesState = model(
+  'CwlSelectionRulesState',
+  'The rules of the CWL line-up ranking with the original ones and the history of the changes.',
+  z.strictObject({
+    rules: CwlSelectionRules,
+    defaults: CwlSelectionRules.describe('The original rules.'),
+    updatedAt: nullableDateTime('Last save; `null` while the original rules were never changed.'),
+    updatedBy: z.string().nullable().describe('Username of who saved them last; `null` while never changed.'),
+    history: z
+      .array(
+        z.strictObject({
+          changedBy: z.string().describe('Username.'),
+          changedAt: dateTime('When.'),
+          restoredDefaults: z.boolean().describe('The original rules put back.'),
+          changes: z
+            .array(
+              z.strictObject({
+                path: z.string().describe('Value changed, as `war.points` or `league.legend1`.'),
+                from: z.unknown().describe('Value before.'),
+                to: z.unknown().describe('Value after.'),
+              }),
+            )
+            .describe('Values changed.'),
+        }),
+      )
+      .describe('Last saves, newest first.'),
+  }),
+);
+
 export const SelectionPlayer = model(
   'CwlSelectionPlayer',
   'A current member of a clan of the alliance in the ranking for the Clan War League line-up.',
@@ -48,23 +160,30 @@ export const SelectionPlayer = model(
       .nullable()
       .describe('Home village league; `null` when unknown or unranked.'),
     townHallLevel: z.number().int().nullable().describe('Town hall level; `null` when unknown.'),
-    eligible: z.boolean().describe('Town hall at most one level below the highest of the clans, and not excluded.'),
+    eligible: z.boolean().describe('Meets the eligibility of the rules (town hall picked and the other conditions), and not excluded.'),
     status: z
       .enum(['starter', 'reserve', 'bench', 'ineligible', 'excluded'])
       .describe(
-        '`starter` (best 15 or 30 eligible, as picked for the selection), `reserve` (next 3 or 5), `bench` (other eligible), `ineligible` (town hall too low) or `excluded` (by an administrator; keeps its place in the ranking, takes no slot).',
+        '`starter` (best 15 or 30 eligible, as picked for the selection), `reserve` (next 3 or 5), `bench` (other eligible), `ineligible` (see `ineligibleReason`) or `excluded` (by an administrator; keeps its place in the ranking, takes no slot).',
+      ),
+    ineligibleReason: z
+      .enum(['townHall', 'warAttacks', 'warPreference', 'cwlMissed'])
+      .nullable()
+      .describe(
+        'Why the player cannot take a slot: town hall not picked, too few attacks in the regular wars, war preference "out", too many league attacks missed in the last CWL; `null` when eligible (exclusions aside).',
       ),
     score: z.number().min(0).max(100).describe('Total score, 0–100: the parts of `breakdown` added up, never below 0.'),
     breakdown: z
       .strictObject({
-        cwlCommendations: points('Commendations of the last CWL (Certezza di Lega, Guerriero / Campione / Leggenda di Lega), 0–12.'),
-        cwlPerformance: points('Stars per attack and destruction in the league wars of the last CWL, 0–13.'),
-        war: points('Regular wars of the window, 0–40; 0–65 for who was not in the last CWL (see `war.maxPoints`).'),
-        heroes: points('Hero levels and equipped hero equipment, 0–20.'),
-        townHall: points('10 for the highest town hall of the clans, else 0.'),
-        league: points('Home village league, 0–5: Electro League 31 = 1, 32 = 2, 33 = 3, Legend III = 4, Legend II and I = 5, lower leagues 0.'),
-        missedAttacks: points('Penalty for the league attacks missed in the last CWL, -15–0.'),
-        activity: points('Penalty for a new arrival in the clans of the alliance with the `member` role (-5), else 0.'),
+        cwlCommendations: points('Commendations of the last CWL (Certezza di Lega, Guerriero / Campione / Leggenda di Lega).'),
+        cwlPerformance: points('Stars per attack and destruction in the league wars of the last CWL.'),
+        commendations: points('Other commendations earned in the window of the wars.'),
+        war: points('Regular wars of the window; with the points of the CWL too for who was not in the last CWL (see `war.maxPoints`).'),
+        heroes: points('Hero levels and equipped hero equipment.'),
+        townHall: points('Points of the highest of the town halls picked, else 0.'),
+        league: points('Home village league, as the rules give it (negative too).'),
+        missedAttacks: points('Penalty for the league attacks missed in the last CWL (≤ 0).'),
+        activity: points('Penalty for a new arrival in the clans of the alliance (≤ 0).'),
       })
       .describe('Parts of the score.'),
     war: z
@@ -74,7 +193,7 @@ export const SelectionPlayer = model(
         attacksAvailable: z.number().int().describe('Attacks available.'),
         averageStarsPerAttack: z.number().describe('Average stars per attack done.'),
         averageDestruction: z.number().describe('Average destruction per attack done (%).'),
-        maxPoints: z.number().int().describe('Most points of the regular wars: 40, or 65 for who was not in the last CWL.'),
+        maxPoints: z.number().int().describe('Most points of the regular wars: those of the rules, plus those of the last CWL for who was not in it.'),
       })
       .describe('Regular wars of the window.'),
     cwl: z
@@ -100,7 +219,7 @@ export const SelectionPlayer = model(
     activity: z
       .strictObject({
         joinedAt: nullableDateTime('When the player joined the clans of the alliance; `null` when unknown.'),
-        newcomer: z.boolean().describe('A `member` (not an elder or above) in the clans of the alliance for less than 14 days.'),
+        newcomer: z.boolean().describe('A new arrival as the rules say (roles and days in the clans of the alliance).'),
       })
       .describe('Activity.'),
     exclusion: CwlExclusion.nullable().describe('Exclusion by an administrator or the leader of the main clan; `null` when not excluded.'),
@@ -126,10 +245,10 @@ export const CwlSelection = model(
       .array(z.strictObject({ season: month('Season, `YYYY-MM`.'), state: z.enum(['open', 'closed']).describe('State of its selection.') }))
       .describe('Every selection, most recent first.'),
     generatedAt: dateTime('When the ranking was computed (closed: when it was closed).'),
-    starters: z.number().int().describe('Players in the line-up: 15 or 30, as picked for the selection.'),
-    reserves: z.number().int().describe('Reserves: 3 with 15 starters, 5 with 30, or as many as picked by hand at the closing.'),
-    maxTownHall: z.number().int().nullable().describe('Highest town hall of the clans of the alliance; `null` without members.'),
-    minEligibleTownHall: z.number().int().nullable().describe('Lowest eligible town hall; `null` without members.'),
+    starters: z.number().int().describe('Starters of the line-up: 15 or 30, from the rules (`lineup.starters`).'),
+    reserves: z.number().int().describe('Reserves: as many as the rules say (`lineup.reserves`), or as many as picked by hand at the closing.'),
+    rules: CwlSelectionRules.describe('The rules the ranking was computed with (closed: those of its closing).'),
+    rulesUpdatedAt: nullableDateTime('When those rules were last saved; `null`: the original rules.'),
     cwlSeason: month('Season, `YYYY-MM`.').nullable().describe('Last ended CWL season of the clans of the alliance; `null` if none was saved.'),
     warWindow: z
       .strictObject({
@@ -156,5 +275,20 @@ export const CwlSelectionView = model(
           .describe('Downloads and shares the line-up (PDF, pictures): administrators, leaders and co-leaders of the clans of the alliance.'),
       })
       .describe('What the caller may do besides reading.'),
+  }),
+);
+
+export const CwlRankingPreview = model(
+  'CwlRankingPreview',
+  'The ranking of the open selection computed with rules not saved yet (nothing is saved).',
+  CwlSelection.omit({
+    season: true,
+    state: true,
+    signupStart: true,
+    closedAt: true,
+    closedBy: true,
+    closedAutomatically: true,
+    canReopen: true,
+    seasons: true,
   }),
 );

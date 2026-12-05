@@ -851,6 +851,15 @@ async function lineupBodies(text: SvgText, t: AnnouncementTexts, data: LineupDat
         players.map((p, i) => cell(p, data.starters.length + first + i + 1, start + i * (width + LINEUP_GAP), y, width)).join(''),
     });
   }
+  // The reserves left out: how many, under the last row of reserves (same label, so no new title).
+  if (data.moreReserves) {
+    const note = l.moreReserves(data.moreReserves);
+    blocks.push({
+      label: l.reserves,
+      rows: 1,
+      draw: (y) => text.draw(note, { font: 'semibold', size: 26, x: W / 2, y: y + 32, fill: T.muted, anchor: 'middle' }),
+    });
+  }
 
   const pages: string[] = [''];
   const top = CONTENT_TOP + 44;

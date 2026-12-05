@@ -52,6 +52,8 @@ const playerSchema = new Schema(
     heroes: { type: [levelSchema], default: null },
     /** Hero equipment worn by the heroes, from the player's profile; `null` until read. */
     equipment: { type: [levelSchema], default: null },
+    /** War preference of the profile (`in` / `out`); `null` until read. */
+    warPreference: { type: String, enum: ['in', 'out', null], default: null },
     /** Last read of the player's profile. */
     profileSyncedAt: { type: Date, default: null },
     /** Last attempt to read the profile, successful or not: a failed one is retried after a while. */

@@ -326,6 +326,8 @@
   --cn-on-lineup: #06121f; // text on the two colours above
   // League points in the CWL selection score (bar segment and tooltip dot).
   --cn-score-league: #22d3ee;
+  // Points of the other commendations in the CWL selection score (bar segment, rules page).
+  --cn-score-commendations: #c084fc;
 
   // --- PDF exports (`shared/pdf`): every document in the look of the site's "iron" theme, dark
   // brushed iron inside a double gold frame. Plain hex only: the PDF library reads them as they are

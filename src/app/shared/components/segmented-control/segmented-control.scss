@@ -6,6 +6,8 @@
   // The short labels replace the full ones when the control is narrow (see the end of the file).
   container-type: inline-size;
   display: inline-flex;
+  // A width given by the page (`width: 100%`) includes padding and border: it never leaves its box.
+  box-sizing: border-box;
   max-width: 100%;
   padding: $space-xs;
   gap: $space-xs;

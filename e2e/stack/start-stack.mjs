@@ -179,6 +179,11 @@ async function main() {
 
   fakes.setReady();
   log(`ready: ${FRONTEND_URL} (logs in e2e/.artifacts/stack)`);
+  if (DEV) {
+    log(
+      `development: \`npm run start:stack\`, then http://localhost:4210 as ${SHARED_ADMIN.email} / ${SHARED_ADMIN.password}`,
+    );
+  }
 }
 
 /** Only what Node needs; no variable of the developer's shell reaches the servers. */
@@ -429,6 +434,13 @@ async function findDocuments(database, ObjectId, collection, filter, projection)
   return database.collection(collection).find(query, { projection }).limit(100).toArray();
 }
 
+/**
+ * `--dev` (`npm run dev:stack`): the stack behind `npm run start:stack`, the development server on
+ * :4210 with live reload and the stack's backend. Its own frontend still serves a build (the seeding
+ * goes through it), which may be older than the sources there: only the backend's build must be fresh.
+ */
+const DEV = process.argv.includes('--dev');
+
 /** Refuses to test an old build: a change not built yet would go untested without anyone noticing. */
 function checkBuilds() {
   if (process.env.E2E_ALLOW_STALE_BUILD === '1') return;
@@ -450,6 +462,7 @@ function checkBuilds() {
   ];
   for (const build of builds) {
     if (!existsSync(build.output)) fail(`no ${build.name} build: run \`npm run e2e:build\` first`);
+    if (DEV && build.name === 'frontend') continue;
     const builtAt = statSync(build.output).mtimeMs;
     if (build.sources.some((dir) => newest(dir) > builtAt)) {
       fail(

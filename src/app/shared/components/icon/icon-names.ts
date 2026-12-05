@@ -94,6 +94,7 @@ export const ICON_NAMES = [
   'tag',
   'task_alt',
   'trending_down',
+  'tune',
   'unarchive',
   'verified',
   'visibility',

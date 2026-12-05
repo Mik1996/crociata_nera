@@ -18,12 +18,12 @@ when you touch a rule. User-facing definitions are in README "Definizioni delle 
 | Commendations | `modules/commendations/commendation-rules.ts` (catalogue, thresholds, award functions) + `commendation-sync.service.ts` (periods, freezing) | `core/utils/commendations.ts` (same constants and logic, emblem ids `<type>-<tier>` or the type of a one-off medal, `styleOf`), medals in `public/commendations/` |
 | Clan records | `modules/records/clan-records.service.ts` | welcome page (`GET /clan/records`) |
 | CWL standings | saved group and wars (`modules/cwl/cwl.service.ts`, `cwl-sync.service.ts`) | computed in the browser: `core/utils/cwl.ts` (`buildCwlSeason`, `WIN_BONUS`) |
-| CWL line-up selection | `modules/cwl/cwl-selection.rules.ts` (pure) + `cwl-selection.service.ts` (lifecycle) | `features/cwl-selection/` (shows, never computes) |
+| CWL line-up selection | `modules/cwl/cwl-selection.rules.ts` (pure, takes the rules) + `cwl-selection.config.ts` (configurable rules, defaults, max points) + `cwl-selection-rules.service.ts` (saved rules, history) + `cwl-selection.service.ts` (lifecycle) | `core/utils/cwl-selection-rules.ts` (twin of the config: form, total of 100), `features/cwl-selection/` (shows, never computes; `rules/` is the rules form), mock `core/mock/mock-cwl-selection.service.ts` (scores like the backend) |
 | Raid Weekend | `modules/raids/raid-members.table.ts` | `core/utils/cwl.ts` (`mapRaidSeason`), `features/raids/` |
 | Donations | `modules/donations/donation.service.ts` (`recordDonations`, counter growth per Gold Pass season) | statistics/players pages |
 
 **Twins must change together** (same commit, both tested): commendation constants and award logic,
-ranking comparator, the stats window. Grep the constant name in both `backend/src` and `src/app`.
+ranking comparator, the stats window, the CWL selection rules (`cwl-selection.config.ts` ↔ `cwl-selection-rules.ts`, checked by `test/cwl-selection-twins.test.ts`). Grep the constant name in both `backend/src` and `src/app`.
 
 ## Changing a rule safely
 

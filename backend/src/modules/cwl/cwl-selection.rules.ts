@@ -1,84 +1,45 @@
 import { CommendationTier } from '@/modules/commendations/commendation-rules';
+import {
+  BonusCommendation,
+  cwlMaxPoints,
+  GradedBonus,
+  leagueBandOf,
+  SelectionRules,
+  SingleBonus,
+  topTownHall,
+  townHallCounts,
+} from './cwl-selection.config';
 
 /**
- * Ranking used to pick the Clan War League line-up: the best {@link STARTERS} eligible players and
- * {@link RESERVES} reserves. Pure functions: the service (`cwl-selection.service.ts`) reads the data.
+ * Ranking used to pick the Clan War League line-up: the best eligible players as starters and the
+ * next ones as reserves. Pure functions: the service (`cwl-selection.service.ts`) reads the data, the
+ * rules come from administrators and the leader of the main clan (`cwl-selection.config.ts`, the
+ * original ones in `DEFAULT_RULES`).
  *
- * Score out of 100 (see {@link POINTS}), minus the penalties, never below 0:
+ * Score out of 100 (the most points of the parts add up to 100), minus the penalties, never below 0:
  * - last CWL (in any clan of the alliance): its commendations, `cwlAllAttacks` (Certezza di Lega) and
  *   the tier of `cwlStriker` (Guerriero / Campione / Leggenda di Lega), and the stars per attack and
- *   destruction of its league attacks;
- * - regular wars of the last {@link WAR_WINDOW_DAYS} days (in any clan of the alliance): stars per
- *   attack, destruction and attacks used. Who was not in the last CWL gets the CWL points here
- *   instead ({@link warPointsFor}), so can still reach 100;
+ *   destruction of its league attacks. Who was not in the last CWL gets these points in the regular
+ *   wars instead ({@link warPointsFor}), so can still reach 100;
+ * - other commendations earned in the window of the wars (each medal up to a number of times);
+ * - regular wars of the window (in any clan of the alliance): quality of the attacks and attacks used;
  * - heroes: hero levels and equipped hero equipment against the highest levels of the game;
- * - town hall: a bonus for the highest town hall of the clans;
- * - league: the home village league, from Electro League 31 (1 point) to Legend II and I (5);
- * - penalties: league attacks missed in the last CWL, new arrivals (members only: elders, co-leaders
- *   and leaders who come back are not new).
+ * - town hall: a bonus for the highest of the town halls picked, when two or more are;
+ * - league: points of the home village league (negative ones too);
+ * - penalties: league attacks missed in the last CWL, new arrivals with the roles picked.
  *
  * On equal score: higher town hall first, then the higher league (`leagueTier`), then the higher role
  * (leader, co-leader, elder, member).
  *
  * Candidates: the current members of every clan of the alliance.
- * Eligible: town hall at most {@link TOWN_HALL_GAP} below the highest of the clans, and not
- * excluded by an administrator. Excluded players keep their place in the ranking but take no slot.
+ * Eligible: a town hall picked, the other conditions of the rules met, and not excluded by an
+ * administrator. Excluded players keep their place in the ranking but take no slot.
  */
-
-export const STARTERS = 15;
-export const RESERVES = 3;
-/**
- * Sizes of the line-up an administrator or the leader of the main clan picks for a selection: the
- * starters (a CWL war of 15 or 30 a side) and the reserves that come with them.
- */
-export const LINEUP_SIZES = { 15: 3, 30: 5 } as const;
-export type LineupSize = keyof typeof LINEUP_SIZES;
-export const DEFAULT_LINEUP_SIZE: LineupSize = STARTERS;
-/** Town hall levels below the highest of the clan that are still eligible. */
-export const TOWN_HALL_GAP = 1;
-
-/** Most points of each part of the score (they add up to 100). */
-export const POINTS = {
-  cwlCommendations: 12,
-  cwlPerformance: 13,
-  war: 40,
-  heroes: 20,
-  townHall: 10,
-  league: 5,
-} as const;
-
-/** League tier worth 0 points (`Dragon League 30`): each tier above adds 1, up to {@link POINTS}.league. */
-const LEAGUE_ZERO_ID = 105_000_030;
-
-/** Points of each CWL commendation (they add up to {@link POINTS}.cwlCommendations at best). */
-export const COMMENDATION_POINTS = {
-  cwlAllAttacks: 5,
-  cwlStriker: { bronze: 3, silver: 5, gold: 7 } as Readonly<Partial<Record<CommendationTier, number>>>,
-} as const;
-const COMMENDATIONS_MAX = COMMENDATION_POINTS.cwlAllAttacks + 7;
-
-/** League attacks needed for the CWL performance to count in full. */
-export const CWL_FULL_CONFIDENCE_ATTACKS = 3;
-
-export const WAR_WINDOW_DAYS = 90;
-/** Attacks needed for the war score to count in full. */
-export const WAR_FULL_CONFIDENCE_ATTACKS = 8;
-/** Shares of the war score: quality of the attacks and attacks used. */
-const WAR_QUALITY_SHARE = 0.75;
-/** Shares of the quality of an attack: stars and destruction. */
-const STARS_SHARE = 0.8;
-
-/** Shares of the heroes score: hero levels and equipped equipment. */
-const HERO_LEVELS_SHARE = 2 / 3;
-
-/** Points lost for each league attack missed in the last CWL, and the most lost this way. */
-export const MISSED_ATTACK_PENALTY = 3;
-export const MISSED_ATTACKS_MAX_PENALTY = 15;
-/** New arrival: a member (not an elder or above) in the clans of the alliance for fewer days than this. */
-export const NEWCOMER_DAYS = 14;
-export const NEWCOMER_PENALTY = 5;
 
 export type SelectionStatus = 'starter' | 'reserve' | 'bench' | 'ineligible' | 'excluded';
+
+/** Why a player cannot take a slot (exclusions aside). */
+export type IneligibleReason = 'townHall' | 'warAttacks' | 'warPreference' | 'cwlMissed';
 
 export interface WarTotals {
   wars: number;
@@ -86,6 +47,8 @@ export interface WarTotals {
   attacksAvailable: number;
   stars: number;
   totalDestruction: number;
+  /** Fewest attacks used in one of the wars (0 to 2; 0 without wars). */
+  fewestAttacks: number;
 }
 
 /** A player in the last CWL: where, league wars in the line-up, attacks, commendations. */
@@ -121,6 +84,13 @@ export interface League {
   iconUrl: string | null;
 }
 
+/** A commendation earned in the window of the wars (period key: one medal per period counts). */
+export interface EarnedCommendation {
+  type: string;
+  tier: CommendationTier | null;
+  periodKey: string;
+}
+
 export interface SelectionCandidate {
   tag: string;
   name: string;
@@ -130,10 +100,14 @@ export interface SelectionCandidate {
   /** `null` when unknown or unranked. */
   league: League | null;
   townHallLevel: number | null;
+  /** War preference of the profile; `null` while never read. */
+  warPreference: 'in' | 'out' | null;
   /** Regular wars of the window. */
   war: WarTotals;
   /** `null`: not in the line-up of the last CWL. */
   cwl: LastCwl | null;
+  /** Commendations earned in the window of the wars (those of the CWL left aside). */
+  commendations: EarnedCommendation[];
   /** Home village heroes and the equipment they wear; `null` while the profile was never read. */
   heroes: Level[] | null;
   equipment: Level[] | null;
@@ -152,10 +126,13 @@ export interface SelectionContext {
 export interface ScoreBreakdown {
   cwlCommendations: number;
   cwlPerformance: number;
-  /** Up to {@link POINTS}.war, or with the CWL points too for who was not in the last CWL. */
+  /** Other commendations earned in the window of the wars. */
+  commendations: number;
+  /** Up to the points of the wars, or with the CWL points too for who was not in the last CWL. */
   war: number;
   heroes: number;
   townHall: number;
+  /** Negative too, when the league takes points away. */
   league: number;
   /** Negative or 0. */
   missedAttacks: number;
@@ -173,6 +150,8 @@ export interface SelectionRow {
   townHallLevel: number | null;
   eligible: boolean;
   status: SelectionStatus;
+  /** Why the player cannot take a slot; `null` when eligible (or only excluded). */
+  ineligibleReason: IneligibleReason | null;
   score: number;
   breakdown: ScoreBreakdown;
   war: {
@@ -209,48 +188,59 @@ export interface SelectionRow {
 const DAY_MS = 86_400_000;
 const round = (value: number, decimals = 1) => Math.round(value * 10 ** decimals) / 10 ** decimals;
 
+/** Share of a part that counts with `done` of the `needed` attacks (all of it with `needed` 0). */
+function confidence(done: number, needed: number): number {
+  return needed > 0 ? Math.min(1, done / needed) : 1;
+}
+
 /** Quality of attacks, 0–1: stars per attack and destruction. */
-function attackQuality(stars: number, totalDestruction: number, attacks: number): number {
+export function attackQuality(stars: number, totalDestruction: number, attacks: number, rules: SelectionRules): number {
   if (!attacks) return 0;
-  return STARS_SHARE * (stars / attacks / 3) + (1 - STARS_SHARE) * (totalDestruction / attacks / 100);
+  const starsShare = rules.attackQuality.starsShare / 100;
+  return starsShare * (stars / attacks / 3) + (1 - starsShare) * (totalDestruction / attacks / 100);
 }
 
-/** Commendations of the last CWL, 0–{@link POINTS}.cwlCommendations. */
-export function cwlCommendationScore(cwl: LastCwl | null): number {
+/** Commendations of the last CWL: Certezza di Lega and the tier of `cwlStriker` earned. */
+export function cwlCommendationScore(cwl: LastCwl | null, rules: SelectionRules): number {
   if (!cwl) return 0;
-  const striker = cwl.striker ? (COMMENDATION_POINTS.cwlStriker[cwl.striker] ?? 0) : 0;
-  const points = (cwl.allAttacks ? COMMENDATION_POINTS.cwlAllAttacks : 0) + striker;
-  return (POINTS.cwlCommendations * points) / COMMENDATIONS_MAX;
+  const striker = cwl.striker ? (rules.cwl.striker[cwl.striker] ?? 0) : 0;
+  return (cwl.allAttacks ? rules.cwl.allAttacks : 0) + striker;
 }
 
-/**
- * League attacks of the last CWL, 0–{@link POINTS}.cwlPerformance, scaled down below
- * {@link CWL_FULL_CONFIDENCE_ATTACKS} attacks.
- */
-export function cwlPerformanceScore(cwl: LastCwl | null): number {
+/** League attacks of the last CWL, scaled down below the attacks needed for full confidence. */
+export function cwlPerformanceScore(cwl: LastCwl | null, rules: SelectionRules): number {
   if (!cwl?.attacks) return 0;
-  const quality = attackQuality(cwl.stars, cwl.totalDestruction, cwl.attacks);
-  return POINTS.cwlPerformance * quality * Math.min(1, cwl.attacks / CWL_FULL_CONFIDENCE_ATTACKS);
+  const quality = attackQuality(cwl.stars, cwl.totalDestruction, cwl.attacks, rules);
+  return rules.cwl.performance * quality * confidence(cwl.attacks, rules.cwl.fullConfidenceAttacks);
+}
+
+/** League attacks missed in the last CWL. */
+export function missedAttacks(cwl: LastCwl | null): number {
+  return cwl ? Math.max(0, cwl.wars - cwl.attacks) : 0;
 }
 
 /** Penalty (≤ 0) for the league attacks missed in the last CWL. */
-export function missedAttacksPenalty(cwl: LastCwl | null): number {
-  if (!cwl) return 0;
-  return -Math.min(MISSED_ATTACKS_MAX_PENALTY, Math.max(0, cwl.wars - cwl.attacks) * MISSED_ATTACK_PENALTY);
+export function missedAttacksPenalty(cwl: LastCwl | null, rules: SelectionRules): number {
+  const { missedAttack, missedAttacksMax } = rules.penalties;
+  return -Math.min(missedAttacksMax, missedAttacks(cwl) * missedAttack);
 }
 
 /** Most points of the regular wars: with the CWL points too for who was not in the last CWL. */
-export function warPointsFor(cwl: LastCwl | null): number {
-  return cwl ? POINTS.war : POINTS.war + POINTS.cwlCommendations + POINTS.cwlPerformance;
+export function warPointsFor(cwl: LastCwl | null, rules: SelectionRules): number {
+  return cwl ? rules.war.points : rules.war.points + cwlMaxPoints(rules);
 }
 
 /** Regular wars, 0–`maxPoints`. */
-export function warScore(war: WarTotals, maxPoints: number = POINTS.war): number {
+export function warScore(war: WarTotals, maxPoints: number, rules: SelectionRules): number {
   if (!war.attacksUsed || !war.attacksAvailable) return 0;
-  const quality = attackQuality(war.stars, war.totalDestruction, war.attacksUsed);
+  const quality = attackQuality(war.stars, war.totalDestruction, war.attacksUsed, rules);
   const participation = Math.min(1, war.attacksUsed / war.attacksAvailable);
-  const confidence = Math.min(1, war.attacksUsed / WAR_FULL_CONFIDENCE_ATTACKS);
-  return maxPoints * (WAR_QUALITY_SHARE * quality + (1 - WAR_QUALITY_SHARE) * participation) * confidence;
+  const qualityShare = rules.war.qualityShare / 100;
+  return (
+    maxPoints *
+    (qualityShare * quality + (1 - qualityShare) * participation) *
+    confidence(war.attacksUsed, rules.war.fullConfidenceAttacks)
+  );
 }
 
 /**
@@ -272,45 +262,76 @@ export function heroRatios(
   };
 }
 
-/** Heroes, 0–{@link POINTS}.heroes. */
-export function heroScore(ratios: { levels: number; equipment: number } | null): number {
+/** Heroes, 0–the points of the heroes. */
+export function heroScore(ratios: { levels: number; equipment: number } | null, rules: SelectionRules): number {
   if (!ratios) return 0;
-  return POINTS.heroes * (HERO_LEVELS_SHARE * ratios.levels + (1 - HERO_LEVELS_SHARE) * ratios.equipment);
+  const levelsShare = rules.heroes.levelsShare / 100;
+  return rules.heroes.points * (levelsShare * ratios.levels + (1 - levelsShare) * ratios.equipment);
+}
+
+/** Home village league: the points of its band (leagues below Dragon League 28 and no league: `lower`). */
+export function leagueScore(league: League | null, rules: SelectionRules): number {
+  return rules.league[leagueBandOf(league?.id)];
+}
+
+function bonusPoints(bonus: GradedBonus | SingleBonus, tier: CommendationTier | null): number {
+  if ('points' in bonus) return bonus.points;
+  return tier ? bonus[tier] : 0;
 }
 
 /**
- * Home village league, 0–{@link POINTS}.league: 1 point per tier above Dragon League 30
- * (Electro League 31 = 1, 32 = 2, 33 = 3, Legend III = 4, Legend II and I = 5).
+ * Other commendations earned in the window of the wars: each medal its points, one per period (the
+ * best tier), the best ones of a commendation counted up to its `maxCount`.
  */
-export function leagueScore(league: League | null): number {
-  if (!league) return 0;
-  return Math.max(0, Math.min(POINTS.league, league.id - LEAGUE_ZERO_ID));
+export function commendationScore(earned: EarnedCommendation[], rules: SelectionRules): number {
+  const byType = new Map<BonusCommendation, Map<string, number>>();
+  for (const award of earned) {
+    if (!(award.type in rules.commendations)) continue;
+    const type = award.type as BonusCommendation;
+    const points = bonusPoints(rules.commendations[type], award.tier);
+    const periods = byType.get(type) ?? new Map<string, number>();
+    periods.set(award.periodKey, Math.max(periods.get(award.periodKey) ?? 0, points));
+    byType.set(type, periods);
+  }
+  let total = 0;
+  for (const [type, periods] of byType) {
+    const best = [...periods.values()].sort((a, b) => b - a).slice(0, rules.commendations[type].maxCount);
+    total += best.reduce((sum, points) => sum + points, 0);
+  }
+  return total;
 }
 
-/**
- * A member (role `member`) in the clans of the alliance for fewer than {@link NEWCOMER_DAYS} days.
- * Elders, co-leaders and leaders are never new: they may leave for a while and come back.
- */
-export function isNewcomer(c: SelectionCandidate, now: Date): boolean {
-  if (c.role !== 'member') return false;
-  return !!c.joinedAt && now.getTime() - c.joinedAt.getTime() < NEWCOMER_DAYS * DAY_MS;
+/** A player with one of the roles picked, in the clans of the alliance for fewer days than the rules say. */
+export function isNewcomer(c: SelectionCandidate, now: Date, rules: SelectionRules): boolean {
+  const { newcomerRoles, newcomerDays } = rules.penalties;
+  if (!c.role || !(newcomerRoles as string[]).includes(c.role)) return false;
+  return !!c.joinedAt && now.getTime() - c.joinedAt.getTime() < newcomerDays * DAY_MS;
+}
+
+/** Why a candidate cannot take a slot; `null` when eligible (exclusions aside). */
+export function ineligibleReason(c: SelectionCandidate, rules: SelectionRules): IneligibleReason | null {
+  const { townHalls, minWarAttacks, warPreferenceIn, maxCwlMissedAttacks } = rules.eligibility;
+  if (c.townHallLevel === null || !townHalls.includes(c.townHallLevel)) return 'townHall';
+  // At least `minWarAttacks` in every regular war of the window played (and at least one war played).
+  if (minWarAttacks > 0 && (c.war.wars === 0 || c.war.fewestAttacks < minWarAttacks)) return 'warAttacks';
+  if (warPreferenceIn && c.warPreference === 'out') return 'warPreference';
+  if (maxCwlMissedAttacks !== null && missedAttacks(c.cwl) > maxCwlMissedAttacks) return 'cwlMissed';
+  return null;
 }
 
 /** The parts of the score of a candidate. */
-export function scoreBreakdown(
-  c: SelectionCandidate,
-  context: SelectionContext,
-  maxTownHall: number | null,
-): ScoreBreakdown {
+export function scoreBreakdown(c: SelectionCandidate, context: SelectionContext, rules: SelectionRules): ScoreBreakdown {
+  const top = topTownHall(rules);
   return {
-    cwlCommendations: cwlCommendationScore(c.cwl),
-    cwlPerformance: cwlPerformanceScore(c.cwl),
-    war: warScore(c.war, warPointsFor(c.cwl)),
-    heroes: heroScore(heroRatios(c.heroes, c.equipment, context.heroMaxLevels)),
-    townHall: maxTownHall !== null && c.townHallLevel === maxTownHall ? POINTS.townHall : 0,
-    league: leagueScore(c.league),
-    missedAttacks: missedAttacksPenalty(c.cwl),
-    activity: isNewcomer(c, context.now) ? -NEWCOMER_PENALTY : 0,
+    cwlCommendations: cwlCommendationScore(c.cwl, rules),
+    cwlPerformance: cwlPerformanceScore(c.cwl, rules),
+    commendations: commendationScore(c.commendations, rules),
+    war: warScore(c.war, warPointsFor(c.cwl, rules), rules),
+    heroes: heroScore(heroRatios(c.heroes, c.equipment, context.heroMaxLevels), rules),
+    townHall: townHallCounts(rules) && c.townHallLevel === top ? rules.townHall.points : 0,
+    league: leagueScore(c.league, rules),
+    missedAttacks: missedAttacksPenalty(c.cwl, rules),
+    activity: isNewcomer(c, context.now, rules) ? -rules.penalties.newcomer : 0,
   };
 }
 
@@ -323,32 +344,20 @@ function roleRank(role: string | null): number {
 }
 
 /**
- * Ranks the candidates: players with an eligible town hall first, by score, then town hall, then
- * league, then role (leader, co-leader, elder, member), then name; the first `size` not excluded
- * are starters ({@link STARTERS} by default, or 30), the next ones reserves ({@link LINEUP_SIZES}).
+ * Ranks the candidates: eligible players first, by score, then town hall, then league, then role
+ * (leader, co-leader, elder, member), then name; the first eligible ones are starters and the next
+ * reserves, as many as the line-up of the rules (`rules.lineup`).
  */
-export function rankCandidates(
-  candidates: SelectionCandidate[],
-  context: SelectionContext,
-  size: LineupSize = DEFAULT_LINEUP_SIZE,
-): { maxTownHall: number | null; rows: SelectionRow[] } {
-  const starters = size;
-  const reserves = LINEUP_SIZES[size];
-  const levels = candidates.map((c) => c.townHallLevel).filter((l): l is number => l !== null);
-  const maxTownHall = levels.length ? Math.max(...levels) : null;
+export function rankCandidates(candidates: SelectionCandidate[], context: SelectionContext, rules: SelectionRules): SelectionRow[] {
+  const { starters, reserves } = rules.lineup;
   const scored = candidates.map((c) => {
-    const breakdown = scoreBreakdown(c, context, maxTownHall);
+    const breakdown = scoreBreakdown(c, context, rules);
     const total = Object.values(breakdown).reduce((sum, part) => sum + part, 0);
-    return {
-      candidate: c,
-      townHallOk: maxTownHall !== null && c.townHallLevel !== null && c.townHallLevel >= maxTownHall - TOWN_HALL_GAP,
-      breakdown,
-      score: Math.max(0, Math.min(100, total)),
-    };
+    return { candidate: c, reason: ineligibleReason(c, rules), breakdown, score: Math.max(0, Math.min(100, total)) };
   });
   scored.sort(
     (a, b) =>
-      Number(b.townHallOk) - Number(a.townHallOk) ||
+      Number(!b.reason) - Number(!a.reason) ||
       b.score - a.score ||
       (b.candidate.townHallLevel ?? 0) - (a.candidate.townHallLevel ?? 0) ||
       (b.candidate.league?.id ?? 0) - (a.candidate.league?.id ?? 0) ||
@@ -356,10 +365,10 @@ export function rankCandidates(
       a.candidate.name.localeCompare(b.candidate.name),
   );
   let slotsTaken = 0;
-  const rows = scored.map(({ candidate: c, townHallOk, breakdown, score }, index): SelectionRow => {
+  return scored.map(({ candidate: c, reason, breakdown, score }, index): SelectionRow => {
     let status: SelectionStatus;
     if (c.exclusion) status = 'excluded';
-    else if (!townHallOk) status = 'ineligible';
+    else if (reason) status = 'ineligible';
     else {
       slotsTaken += 1;
       status = slotsTaken <= starters ? 'starter' : slotsTaken <= starters + reserves ? 'reserve' : 'bench';
@@ -373,12 +382,14 @@ export function rankCandidates(
       role: c.role,
       league: c.league,
       townHallLevel: c.townHallLevel,
-      eligible: townHallOk && !c.exclusion,
+      eligible: !reason && !c.exclusion,
       status,
+      ineligibleReason: reason,
       score: round(score),
       breakdown: {
         cwlCommendations: round(breakdown.cwlCommendations),
         cwlPerformance: round(breakdown.cwlPerformance),
+        commendations: round(breakdown.commendations),
         war: round(breakdown.war),
         heroes: round(breakdown.heroes),
         townHall: round(breakdown.townHall),
@@ -392,7 +403,7 @@ export function rankCandidates(
         attacksAvailable: c.war.attacksAvailable,
         averageStarsPerAttack: c.war.attacksUsed ? round(c.war.stars / c.war.attacksUsed, 2) : 0,
         averageDestruction: c.war.attacksUsed ? round(c.war.totalDestruction / c.war.attacksUsed) : 0,
-        maxPoints: warPointsFor(c.cwl),
+        maxPoints: warPointsFor(c.cwl, rules),
       },
       cwl: c.cwl
         ? {
@@ -401,18 +412,17 @@ export function rankCandidates(
             striker: c.cwl.striker,
             wars: c.cwl.wars,
             attacks: c.cwl.attacks,
-            missed: Math.max(0, c.cwl.wars - c.cwl.attacks),
+            missed: missedAttacks(c.cwl),
             averageStarsPerAttack: c.cwl.attacks ? round(c.cwl.stars / c.cwl.attacks, 2) : 0,
             averageDestruction: c.cwl.attacks ? round(c.cwl.totalDestruction / c.cwl.attacks) : 0,
           }
         : null,
       heroes: ratios ? { levels: round(ratios.levels * 100), equipment: round(ratios.equipment * 100) } : null,
-      activity: { joinedAt: c.joinedAt?.toISOString() ?? null, newcomer: isNewcomer(c, context.now) },
+      activity: { joinedAt: c.joinedAt?.toISOString() ?? null, newcomer: isNewcomer(c, context.now, rules) },
       exclusion: c.exclusion,
       automaticStatus: null,
     };
   });
-  return { maxTownHall, rows };
 }
 
 /** Starters and reserves picked by hand at the closing of a selection (player tags). */
@@ -428,13 +438,13 @@ const SLOT_STATUSES: readonly SelectionStatus[] = ['starter', 'reserve', 'bench'
  * The ranking with the line-up picked by hand: the given players become starters and reserves, the
  * other eligible players go to the bench; ranks and scores do not change, and every moved row keeps
  * the place the ranking gave it in `automaticStatus`. `null` when the line-up is not valid: starters
- * not as many as the size picked for the selection (`size`: 15 or 30, {@link LINEUP_SIZES}), a player
- * listed twice, or a player who is not in the ranking or not eligible (town hall too low, excluded).
- * Reserves are as many as wanted, none too.
+ * not as many as the starters of the rules (`starterCount`: 15 or 30), a player listed twice, or a
+ * player who is not in the ranking or not eligible (town hall too low, excluded). Reserves are as many
+ * as wanted, none too.
  */
-export function applyLineup(rows: SelectionRow[], lineup: ManualLineup, size: LineupSize = DEFAULT_LINEUP_SIZE): SelectionRow[] | null {
+export function applyLineup(rows: SelectionRow[], lineup: ManualLineup, starterCount: number): SelectionRow[] | null {
   const { starters, reserves } = lineup;
-  if (starters.length !== size) return null;
+  if (starters.length !== starterCount) return null;
   const picked = new Map<string, SelectionStatus>([
     ...starters.map((tag) => [tag, 'starter'] as const),
     ...reserves.map((tag) => [tag, 'reserve'] as const),

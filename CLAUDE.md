@@ -23,6 +23,10 @@ Request routing (same in dev via `proxy.conf.json` and in prod via `deploy/Caddy
 ```sh
 npm start                 # frontend on :4200 (needs the backend for real data)
 npm run start:mock        # frontend with mock data, no backend needed (no signed-in user)
+npm run dev:stack         # isolated backend of the e2e stack (in-memory MongoDB, fake game API, an
+                          # administrator admin@e2e.test / E2e-admin-pass-1; needs `npm run e2e:build`
+                          # once, the backend's build fresh) …
+npm run start:stack       # … and the frontend on :4210 against it, live reload: pages needing a session
 npm run start:prod        # builds, then serves dist/ like Caddy on :4400 to test the service worker (not
                           # `ng serve`: its files fail the worker's hash check). Own port: the worker stays
                           # registered. Needs http://localhost:4400 in FRONTEND_URL of backend/.env.local
@@ -220,7 +224,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `<crn-page-header compact>` and a `.cn-page-lead` line; actions of a row go in a "⋮" menu with written-out entries
   (`menu-danger` for destructive ones, `matMenuItemIcon` on the icons); a role change is confirmed.
 - Check visual changes in a real browser before declaring them done (mock server
-  `npm run start:mock` for public pages; pages needing a session cannot be seen in mock mode).
+  `npm run start:mock` for public pages; pages needing a session, administration included, on
+  `npm run dev:stack` + `npm run start:stack`, signed in as the stack's administrator; Playwright's
+  Chromium can drive it from a script).
 
 ## Backend notes
 
@@ -349,13 +355,19 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - CWL line-up selections (`backend/src/modules/cwl/cwl-selection.*`): one per season (`CwlSelections`), the open
   one live (first month from now whose CWL has not started), closed by an administrator or the leader of Crociata Nera (`chiefAccess`) or by the scheduler when
   the main clan's group of its season is saved: the ranking is frozen, a `lineup` announcement draft is prepared
-  and the next season opens; reopened while its CWL has not started. Its line-up is 15 starters + 3 reserves or 30 + 5 (`lineupSize`,
-  `PUT /cwl/selection/{season}/lineup-size`, open selection only, kept by the next seasons). Whoever closes it may move eligible players
-  between starters, reserves and bench (`applyLineup`: as many starters as `lineupSize`, any number of reserves; `automaticStatus`
+  and the next season opens; reopened while its CWL has not started. Its line-up size is part of the rules (`lineup`: 15 or 30 starters,
+  reserves up to 50 players in all; the `lineup` announcement lists 5 reserves at most; its caption drops town halls, then puts names on one line,
+  until it fits Telegram's 1024 characters, `LINEUP_LAYOUTS`). Whoever closes it may move eligible players
+  between starters, reserves and bench (`applyLineup`: as many starters as the rules say, any number of reserves; `automaticStatus`
   keeps the ranking's place); reopening drops those changes with the frozen ranking. Exclusions are for one season or
   `untilRevoked` (`season: null`). Every member reads the page; close, reopen and exclusions are for
   administrators and the leader of Crociata Nera (`chiefAccess`), the PDF for leaders and co-leaders:
   `GET /cwl/selection` returns `permissions: { manage, export }` for the page.
+  The settings (line-up size and scoring rules) are configurable by the same people (`manage`) on `/cwl-selection/settings` (Signal Forms; valid only
+  when the most points are exactly 100): `SelectionRules` in `cwl-selection.config.ts` (twin
+  `src/app/core/utils/cwl-selection-rules.ts`, `test/cwl-selection-twins.test.ts`), saved in `CwlSelectionRules` with
+  history `CwlSelectionRulesChanges`, `GET|PUT /cwl/selection/rules`, `POST /cwl/selection/rules/preview`. The open
+  selection always uses the saved rules; a closed one keeps its own. Members read them as text (`rulesExplanation`).
 - Data migrations run at startup from `backend/src/instrumentation.ts` and must be idempotent.
 - Legend League seasons (`backend/src/modules/legends/`): tournaments of four weeks, ending on Monday at
   05:00 UTC, sometimes followed by a week of break. The one in progress starts at `currentLeagueSeasonId`

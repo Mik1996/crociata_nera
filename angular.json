@@ -99,6 +99,11 @@
             },
             "mock": {
               "buildTarget": "crociata_nera:build:mock"
+            },
+            "stack": {
+              "buildTarget": "crociata_nera:build:development",
+              "proxyConfig": "proxy.stack.conf.json",
+              "port": 4210
             }
           },
           "defaultConfiguration": "development"

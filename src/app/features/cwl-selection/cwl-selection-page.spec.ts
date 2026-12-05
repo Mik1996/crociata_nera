@@ -10,6 +10,7 @@ import {
   CwlSelectionView,
 } from '../../core/backend/backend-api.types';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
+import { DEFAULT_CWL_RULES } from '../../core/utils/cwl-selection-rules';
 import { PdfCell, TablePdf } from '../../shared/pdf/table-pdf';
 import { TablePdfExporter } from '../../shared/pdf/table-pdf-exporter';
 import { provideCocApiTest } from '../../testing/fixtures';
@@ -31,10 +32,12 @@ function player(rank: number, status: CwlSelectionPlayer['status']): CwlSelectio
     townHallLevel: status === 'ineligible' ? 15 : 17,
     eligible: status !== 'ineligible' && status !== 'excluded',
     status,
+    ineligibleReason: status === 'ineligible' ? 'townHall' : null,
     score: 100 - rank,
     breakdown: {
       cwlCommendations: 25,
       cwlPerformance: 15,
+      commendations: 0,
       war: 20,
       heroes: 12,
       townHall: 10,
@@ -96,8 +99,11 @@ const SELECTION: CwlSelectionView = {
   generatedAt: '2026-11-14T10:00:00.000Z',
   starters: 15,
   reserves: 3,
-  maxTownHall: 17,
-  minEligibleTownHall: 16,
+  rules: {
+    ...DEFAULT_CWL_RULES,
+    eligibility: { ...DEFAULT_CWL_RULES.eligibility, townHalls: [16, 17] },
+  },
+  rulesUpdatedAt: null,
   cwlSeason: '2026-10',
   warWindow: { from: '2026-08-16T10:00:00.000Z', days: 90, wars: 20 },
   players: [
@@ -141,7 +147,6 @@ describe('CwlSelectionPage', () => {
       readmit: vi.fn(() => of(undefined)),
       close: vi.fn(() => of(CLOSED)),
       reopen: vi.fn(() => of(SELECTION)),
-      setLineupSize: vi.fn(() => of(SELECTION)),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -220,7 +225,7 @@ describe('CwlSelectionPage', () => {
   it('explains the eligible town halls and the data considered', async () => {
     const { el } = await render();
     const facts = el.querySelector('.facts')!.textContent!;
-    expect(facts).toContain('TH 16–17');
+    expect(facts).toContain('TH 17–16');
     expect(facts).toContain('Ultimi 90 giorni, tutti i clan (20 guerre)');
     expect(facts).toContain('Ottobre 2026');
     expect(el.querySelector('.legend')!.textContent).toContain('Esclusi: 1');
@@ -303,22 +308,18 @@ describe('CwlSelectionPage', () => {
     expect(link.getAttribute('href')).toBe('/players/%23P2');
   });
 
-  it('lets administrators switch the line-up between 15 + 3 and 30 + 5', async () => {
+  it('says the size of the line-up and sends administrators to the settings to change it', async () => {
     const { el, service, fixture } = await render();
-    expect(el.textContent).toContain('scegliere i 15 da schierare in Lega e le 3 riserve');
-    const sizes = [...el.querySelectorAll<HTMLButtonElement>('.size-switch .size')];
-    expect(sizes.map((b) => b.textContent!.trim())).toEqual(['15 + 3', '30 + 5']);
-    expect(sizes[0].getAttribute('aria-checked')).toBe('true');
-    // The size already chosen: nothing to do.
-    sizes[0].click();
-    expect(service.setLineupSize).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('scegliere la formazione della Lega: 15 titolari e 3 riserve');
+    expect(el.querySelector('a[href="/cwl-selection/settings"]')!.textContent).toContain(
+      'Impostazioni',
+    );
+    expect(el.querySelector('.size-switch')).toBeNull();
 
-    service.get.mockReturnValue(of({ ...SELECTION, starters: 30, reserves: 5 }));
-    sizes[1].click();
+    service.get.mockReturnValue(of({ ...SELECTION, starters: 30, reserves: 0 }));
+    fixture.componentInstance['reload']();
     await fixture.whenStable();
-    expect(service.setLineupSize).toHaveBeenCalledWith('2026-12', 30);
-    expect(el.querySelector('.size--on')!.textContent).toContain('30 + 5');
-    expect(el.textContent).toContain('scegliere i 30 da schierare in Lega e le 5 riserve');
+    expect(el.textContent).toContain('30 titolari, nessuna riserva');
     expect(el.querySelector('.legend')!.textContent).toContain('/30');
   });
 
@@ -421,7 +422,22 @@ describe('CwlSelectionPage', () => {
       pageBreakBefore: true,
       pageTitle: 'Formazione CWL - Classifica',
     });
-    expect(pdf.notes!.items).toHaveLength(10);
+    // The rules of the selection: the original ones have no other commendations.
+    // The rules of the selection, part by part: the original ones have no other commendations.
+    expect(pdf.notes!.sections!.map((s) => s.title)).toEqual([
+      'Chi è idoneo',
+      'Ultima CWL (fino a 25 punti)',
+      'Guerre normali (fino a 40 punti)',
+      'Qualità di un attacco',
+      'Eroi (fino a 20 punti)',
+      'Municipio',
+      'Lega (fino a 5 punti)',
+      'Penalità',
+      'Esclusioni',
+      'A parità di punteggio',
+      'Squadra',
+    ]);
+    expect(pdf.notes!.sections![0].items[0]).toBe('Municipio TH 17–16');
     // Position, league and town hall first; excluded, bench and ineligible players are left out.
     const [position, league, townHall, name, score, cwl] = pdf.columns;
     expect(townHall.cell(starters.rows[0])).toEqual({
@@ -437,7 +453,7 @@ describe('CwlSelectionPage', () => {
     expect(name.cell(starters.rows[4])).toEqual({
       text: 'Player 6',
       emphasis: 'strong',
-      note: "Crociata d'Oro · Membro",
+      note: "Crociata d'Oro · Recluta",
     });
     expect((score.cell(starters.rows[0]) as PdfCell).text).toBe('98,0');
     expect(cwl.cell(starters.rows[1])).toEqual({ text: 'Non schierato', emphasis: 'muted' });

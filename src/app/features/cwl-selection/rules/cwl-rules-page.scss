@@ -1,0 +1,731 @@
+@use 'variables' as *;
+@use 'color-palette' as palette;
+
+/* The preview goes under the cards when the content area is narrow. */
+:host {
+  container-type: inline-size;
+}
+
+.page__body {
+  container-type: inline-size;
+}
+
+// --- Bar of the most points (sticky) -------------------------------------------------------------
+
+// Above the top scroll hint of the page (z-index 3), a little below the edge so that the studs of
+// its frame stay in sight; the hint blurs the content passing in the gap.
+.budget {
+  position: sticky;
+  top: $space-s;
+  z-index: 4;
+  margin: 0 0 $space-xxl;
+  padding: $space-xl;
+  border: 1px solid var(--cn-red-mid);
+  transition: border-color 0.2s ease;
+
+  &--ok {
+    border-color: var(--cn-win);
+  }
+}
+
+.budget__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-l $space-xl;
+}
+
+.budget__title {
+  margin: 0;
+  font-family: var(--cn-font-heading);
+  line-height: 1;
+}
+
+.budget__total {
+  font-size: var(--cn-fs-xl);
+  color: var(--cn-red-text);
+
+  .budget--ok & {
+    color: var(--cn-win);
+  }
+}
+
+.budget__of {
+  font-size: var(--cn-fs-lg);
+  color: var(--cn-text-muted);
+}
+
+.budget__status {
+  display: flex;
+  align-items: center;
+  gap: $space-xs;
+  margin: 0;
+  flex: 1 1 12rem;
+  color: var(--cn-red-text);
+
+  .budget--ok & {
+    color: var(--cn-win);
+  }
+}
+
+.budget__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-m;
+  margin-left: auto;
+}
+
+// (Not `display: block`: the meter is a flex row of its segments, inline ones would have no width.)
+.budget__meter {
+  margin: $space-xl 0 $space-l;
+  --crn-meter-height: 0.6rem;
+}
+
+.budget__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-xl;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: $space-xs;
+  }
+
+  strong {
+    color: var(--cn-text);
+  }
+}
+
+.budget__part--off {
+  opacity: 0.55;
+}
+
+.budget__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+// --- Layout: cards and the preview beside them ---------------------------------------------------
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $space-xxl;
+  align-items: start;
+}
+
+.cards {
+  display: grid;
+  gap: $space-xxl;
+  min-width: 0;
+}
+
+// The cards (`crn-collapsible-card`) lay their content in a column, one step between the groups
+// (intro, fields, notes…): no group has margins of its own.
+
+.card__intro,
+.card__note {
+  margin: 0;
+  font-size: var(--cn-fs-sm);
+  line-height: 1.5;
+}
+
+.card__note {
+  display: flex;
+  gap: $space-s;
+  align-items: flex-start;
+}
+
+.card__intro--warn {
+  display: flex;
+  gap: $space-xs;
+  color: var(--cn-gold);
+}
+
+.fields {
+  // Its fields fill the rows: a choice takes a cell like a number (two when its labels are long).
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: $space-xl;
+  align-items: start;
+}
+
+// --- A number ------------------------------------------------------------------------------------
+
+.num,
+.choice {
+  display: grid;
+  gap: $space-s;
+  min-width: 0;
+}
+
+// A few choices side by side, in a cell of the fields.
+.choice {
+  // The control is a size container (`container-type: inline-size`): it has no width of its own
+  // from its labels, so it takes the cell's.
+  crn-segmented-control {
+    width: 100%;
+  }
+}
+
+// Long labels: two cells once the fields have two columns (narrower, the short labels show).
+@container (min-width: 30rem) {
+  .choice--wide {
+    grid-column: span 2;
+  }
+}
+
+.num__label {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.num__box {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-xs;
+
+  input {
+    width: 4.5rem;
+    padding: $space-xs $space-s;
+    border: 1px solid var(--cn-field-border);
+    border-radius: $radius-m;
+    background: var(--cn-field-bg);
+    color: var(--cn-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    &:hover {
+      border-color: var(--cn-field-border-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cn-field-border-focus);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.num__unit {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+.num__hint {
+  font-size: var(--cn-fs-xs);
+}
+
+.num--invalid {
+  .num__label,
+  .num__hint {
+    color: var(--cn-red-text);
+  }
+
+  input {
+    border-color: var(--cn-red-mid);
+  }
+}
+
+.num--disabled {
+  opacity: 0.5;
+}
+
+// --- Two shares on one slider --------------------------------------------------------------------
+
+// (The sliders are groups of their card: the card spaces them.)
+
+// --- Check boxes ---------------------------------------------------------------------------------
+
+.check {
+  display: flex;
+  gap: $space-s;
+  align-items: flex-start;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+    accent-color: var(--cn-gold);
+  }
+}
+
+.check__hint {
+  display: block;
+  font-size: var(--cn-fs-xs);
+}
+
+.check--with-field {
+  flex-wrap: wrap;
+  align-items: center;
+  cursor: default;
+}
+
+.check__toggle {
+  display: flex;
+  gap: $space-s;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--cn-gold);
+  }
+}
+
+.check--inline {
+  display: inline-flex;
+  margin-right: $space-l;
+}
+
+.error-text {
+  margin: $space-s 0 0;
+  color: var(--cn-red-text);
+  font-size: var(--cn-fs-sm);
+}
+
+// --- Town halls ----------------------------------------------------------------------------------
+
+.town-halls {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.town-halls__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-s;
+  width: 100%;
+  margin-bottom: $space-m;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.town-halls__picks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: $space-xs;
+}
+
+.pick {
+  padding: 0.1rem $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-pill;
+  background: transparent;
+  color: var(--cn-text-muted);
+  font: inherit;
+  font-size: var(--cn-fs-xs);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--cn-gold);
+    color: var(--cn-gold);
+  }
+}
+
+.town-halls__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: $space-s;
+}
+
+.town-hall {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: $space-xs;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+  cursor: pointer;
+  opacity: 0.5;
+  filter: grayscale(0.8);
+  transition:
+    opacity 0.15s ease,
+    filter 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--cn-field-border-focus);
+    outline-offset: 1px;
+  }
+}
+
+.town-hall--on {
+  opacity: 1;
+  filter: none;
+  border-color: var(--cn-gold);
+  background: palette.alpha(var(--cn-gold), 10%);
+}
+
+.town-hall__icon {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.town-hall__level {
+  font-size: var(--cn-fs-sm);
+  font-weight: 600;
+}
+
+.town-halls--invalid .town-halls__grid {
+  outline: 1px solid var(--cn-red-mid);
+  outline-offset: $space-xs;
+  border-radius: $radius-m;
+}
+
+// --- Medals of the CWL and other commendations ---------------------------------------------------
+
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: $space-l $space-xl;
+}
+
+.medal-field {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+}
+
+.medal-field__medal {
+  flex: none;
+  width: 2.75rem;
+}
+
+.bonuses {
+  display: grid;
+  gap: $space-m;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Medal, then its name with the most points it gives under it, then its fields.
+.bonus {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(9rem, 13rem) 1fr;
+  align-items: center;
+  gap: $space-s $space-l;
+  padding: $space-m $space-l;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+  opacity: 0.7;
+}
+
+.bonus--on {
+  opacity: 1;
+  border-color: var(--cn-score-commendations);
+}
+
+.bonus__medal {
+  grid-row: 1 / 3;
+  width: 2.75rem;
+}
+
+.bonus__name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-weight: 600;
+}
+
+.bonus__fields {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+
+  .num__box input {
+    width: 3.5rem;
+  }
+}
+
+.bonus__max {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-gold);
+  white-space: nowrap;
+}
+
+// --- Leagues -------------------------------------------------------------------------------------
+
+.leagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: $space-m;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league {
+  display: flex;
+  align-items: center;
+  gap: $space-m;
+  padding: $space-s $space-m;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+}
+
+.league--best {
+  border-color: var(--cn-score-league);
+}
+
+.league--minus {
+  border-color: var(--cn-red-mid);
+}
+
+.league__badge {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.league__badge--none {
+  border: 1px dashed var(--cn-border);
+  border-radius: 50%;
+}
+
+// --- Roles ---------------------------------------------------------------------------------------
+
+.roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.roles__legend {
+  margin-bottom: $space-s;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+// --- Preview -------------------------------------------------------------------------------------
+
+.preview {
+  p {
+    margin: 0;
+    font-size: var(--cn-fs-sm);
+  }
+}
+
+.preview__body {
+  transition: opacity 0.2s ease;
+}
+
+.preview__body--stale {
+  opacity: 0.5;
+}
+
+.preview__summary {
+  font-weight: 600;
+}
+
+.preview__group {
+  display: flex;
+  align-items: center;
+  gap: $space-xs;
+  margin: $space-m 0 $space-xs;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+.preview__group--in {
+  color: var(--cn-win);
+}
+
+.preview__group--out {
+  color: var(--cn-red-text);
+}
+
+.moves {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 $space-s;
+  font-size: var(--cn-fs-sm);
+}
+
+.move__name {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.move__detail {
+  margin-left: auto;
+}
+
+.move__delta {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.move__delta--up {
+  color: var(--cn-win);
+}
+
+.move__delta--down {
+  color: var(--cn-red-text);
+}
+
+// --- History -------------------------------------------------------------------------------------
+
+.history {
+  margin-top: $space-xxl;
+
+  p {
+    margin: 0;
+    font-size: var(--cn-fs-sm);
+  }
+}
+
+.history__list {
+  display: grid;
+  gap: $space-xs;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__entry summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  cursor: pointer;
+  font-size: var(--cn-fs-sm);
+}
+
+.history__restored {
+  color: var(--cn-gold);
+}
+
+.history__changes {
+  margin: $space-xs 0 $space-s;
+  padding-left: $space-xl;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+// The preview stays beside the cards on wide areas (base rules come first).
+@container (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  // Under the sticky bar of the points (its top offset + its height, measured by the page) with
+  // the same gap as between the cards.
+  .preview {
+    position: sticky;
+    top: calc(#{$space-s} + var(--budget-height, 0px) + #{$space-xl});
+  }
+}
+
+@container (max-width: 40rem) {
+  // Phones: the same rhythm, a little less on the outer frames only.
+  .cards,
+  .layout {
+    gap: $space-xl;
+  }
+
+  crn-collapsible-card {
+    --crn-collapsible-pad-x: #{$space-l};
+    --crn-collapsible-gap: #{$space-l};
+  }
+
+  .history {
+    margin-top: $space-xl;
+  }
+
+  .bonus {
+    grid-template-columns: 2.75rem 1fr;
+  }
+
+  .bonus__fields {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+
+  // Phones: the actions on one line, "Restore the original rules" as an icon (its name stays for
+  // screen readers and in the tooltip).
+  .budget {
+    margin-bottom: $space-xl;
+    padding: $space-l;
+  }
+
+  .budget__head {
+    gap: $space-l;
+  }
+
+  .budget__total {
+    font-size: var(--cn-fs-lg);
+  }
+
+  .budget__status {
+    flex-basis: 8rem;
+    font-size: var(--cn-fs-sm);
+  }
+
+  .budget__actions {
+    flex-wrap: nowrap;
+    margin-left: 0;
+    width: 100%;
+
+    button {
+      white-space: nowrap;
+    }
+
+    button:not(.budget__restore) {
+      flex: 1 1 auto;
+      padding-inline: $space-m;
+    }
+  }
+
+  .budget__restore {
+    min-width: 0;
+    padding-inline: $space-s;
+  }
+
+  .budget__restore-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .budget__meter {
+    margin: $space-l 0 $space-m;
+  }
+
+  .budget__parts {
+    gap: $space-xs $space-l;
+  }
+}

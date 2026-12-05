@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, model } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  model,
+  signal,
+} from '@angular/core';
+import { MatTooltip } from '@angular/material/tooltip';
 import { SiteClan } from '../../../core/clans/site-clan';
 import { ClanLook } from '../../directives/clan-look';
 import { Icon } from '../icon/icon';
@@ -21,11 +32,12 @@ export interface SegmentOption<T> {
 /**
  * A few mutually exclusive choices side by side, the chosen one filled (e.g. the clan of the
  * alliance a page shows). A radio group for assistive technologies: one tab stop, arrow keys move
- * the choice. Bind `[value]` and `(valueChange)`, or `[(value)]`; `label` names the group.
+ * the choice. Bind `[value]` and `(valueChange)`, or `[(value)]`; `label` names the group. A label
+ * cut short by the width (ellipsis) shows the full one in a tooltip.
  */
 @Component({
   selector: 'crn-segmented-control',
-  imports: [ClanLook, Icon],
+  imports: [ClanLook, Icon, MatTooltip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { role: 'radiogroup', '[attr.aria-label]': 'label()' },
   templateUrl: './segmented-control.html',
@@ -38,6 +50,40 @@ export class SegmentedControl<T> {
   readonly options = input.required<readonly SegmentOption<T>[]>();
   readonly disabled = input(false);
   readonly value = model<T>();
+
+  /** Width of the control, so that the cut labels are measured again when it changes. */
+  private readonly width = signal(0);
+  /** Indexes of the segments whose label is cut short (ellipsis): they get a tooltip. */
+  protected readonly clipped = signal<readonly number[]>([], {
+    equal: (a, b) => a.length === b.length && a.every((n, i) => n === b[i]),
+  });
+
+  constructor() {
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(([entry]) => this.width.set(entry!.contentRect.width));
+      observer.observe(this.host.nativeElement);
+      inject(DestroyRef).onDestroy(() => observer.disconnect());
+    }
+    afterRenderEffect({
+      read: () => {
+        this.options();
+        this.width();
+        this.clipped.set(this.measureClipped());
+      },
+    });
+  }
+
+  /** The segments whose visible label is wider than its box (the hidden full label is 1px wide). */
+  private measureClipped(): number[] {
+    const buttons = this.host.nativeElement.querySelectorAll<HTMLButtonElement>('button');
+    return [...buttons].flatMap((button, index) =>
+      [...button.querySelectorAll<HTMLElement>('.segment__label')].some(
+        (label) => label.clientWidth > 1 && label.scrollWidth > label.clientWidth,
+      )
+        ? [index]
+        : [],
+    );
+  }
 
   protected choose(option: SegmentOption<T>): void {
     if (!this.disabled()) this.value.set(option.value);

@@ -19,7 +19,13 @@ import {
   WarCallData,
   WarData,
 } from './announcement-data';
-import { AnnouncementLanguage, AnnouncementTexts, announcementTexts, commendationLabel, SITE_PLACEHOLDER } from './announcement-texts';
+import {
+  AnnouncementLanguage,
+  AnnouncementTexts,
+  announcementTexts,
+  commendationLabel,
+  SITE_PLACEHOLDER,
+} from './announcement-texts';
 
 /**
  * Captions of the announcements. They are plain text, where `**text**` is bold: what the
@@ -74,35 +80,97 @@ function captionBody(t: AnnouncementTexts, data: AnnouncementData): string {
 
 function warCallCaption(t: AnnouncementTexts, data: WarCallData): string {
   const c = t.caption.warCall;
-  const lines = [c.title(data.warType, data.clanName), '', c.when(t.weekday(data.startsAt), t.time(data.startsAt))];
+  const lines = [
+    c.title(data.warType, data.clanName),
+    '',
+    c.when(t.weekday(data.startsAt), t.time(data.startsAt)),
+  ];
   if (data.opponent) lines.push(c.opponent(data.opponent));
   if (data.message) lines.push('', data.message);
-  lines.push('', footer(c.footer));
+  lines.push('', withSite(c.footer));
   return lines.join('\n');
 }
 
 function clanLevelCaption(t: AnnouncementTexts, data: ClanLevelData): string {
   const c = t.caption.clanLevel;
-  return [c.title(data.clanName, data.level), '', c.rise(data.level), '', c.thanks(data.clanName), '', footer(c.footer)].join('\n');
+  return [
+    c.title(data.clanName, data.level),
+    '',
+    c.rise(data.level),
+    '',
+    c.thanks(data.clanName),
+    '',
+    withSite(c.footer),
+  ].join('\n');
 }
 
+/**
+ * How a line-up caption lists the players, from the fullest down: `full` one line each with town hall
+ * and clan, `compact` without the town hall, `inline` the names of each part on one line (players of another clan after its name), `short` the
+ * same without the intro, `minimal` without the line of the reserves left out either (the footer links
+ * the site). The first one that fits in Telegram's caption is used (30 starters do not fit
+ * in `full`); the picture always lists them all.
+ */
+const LINEUP_LAYOUTS = ['full', 'compact', 'inline', 'short', 'minimal'] as const;
+type LineupLayout = (typeof LINEUP_LAYOUTS)[number];
+
 function lineupCaption(t: AnnouncementTexts, data: LineupData): string {
+  // The hashtags follow the body: they count too.
+  const room = ANNOUNCEMENT_CAPTION_LIMIT - captionLength(hashtags(t, data)) - 2;
+  let caption = '';
+  for (const layout of LINEUP_LAYOUTS) {
+    caption = lineupLayout(t, data, layout);
+    if (captionLength(caption) <= room) break;
+  }
+  return caption;
+}
+
+function lineupLayout(t: AnnouncementTexts, data: LineupData, layout: LineupLayout): string {
   const c = t.caption.lineup;
   const clanOf = (tag: string) => (tag === data.clanTag ? null : clanName(tag));
-  const lines = [c.title(data.clanName, t.month(data.season)), '', c.intro];
+  const lines = [c.title(data.clanName, t.month(data.season))];
+  const bare = layout === 'short' || layout === 'minimal';
+  if (!bare) lines.push('', c.intro);
   const list = (label: string, icon: string, players: LineupData['starters'], first: number) => {
     if (!players.length) return;
     lines.push('', `${icon} **${label}**`);
-    players.forEach((p, i) => lines.push(c.player(first + i, p.name, p.townHallLevel, clanOf(p.clanTag))));
+    if (layout === 'full' || layout === 'compact') {
+      players.forEach((p, i) =>
+        lines.push(
+          c.player(
+            first + i,
+            p.name,
+            layout === 'full' ? p.townHallLevel : null,
+            clanOf(p.clanTag),
+          ),
+        ),
+      );
+    } else {
+      // The clan of the CWL first, then each other clan named once before its players.
+      const groups = new Map<string | null, string[]>();
+      for (const p of players)
+        groups.set(clanOf(p.clanTag), [...(groups.get(clanOf(p.clanTag)) ?? []), p.name]);
+      const main = groups.get(null) ?? [];
+      groups.delete(null);
+      lines.push(
+        [main.join(', '), ...[...groups].map(([clan, names]) => `${clan}: ${names.join(', ')}`)]
+          .filter(Boolean)
+          .join(' · '),
+      );
+    }
   };
   list(c.starters, '⚔️', data.starters, 1);
   list(c.reserves, '🪑', data.reserves, data.starters.length + 1);
+  if (data.moreReserves && layout !== 'minimal') {
+    lines.push(withSite(c.moreReserves(data.moreReserves)));
+  }
   lines.push('');
-  if ([...data.starters, ...data.reserves].some((p) => p.clanTag !== data.clanTag)) lines.push(c.move);
+  if ([...data.starters, ...data.reserves].some((p) => p.clanTag !== data.clanTag))
+    lines.push(c.move);
   // Who was not picked plays the CWL in the clan with that role, when there is one.
   const others = clanWithRole(ClanRole.CWL_OVERFLOW);
   if (others) lines.push(c.others(clanName(others)), '');
-  lines.push(footer(c.footer));
+  lines.push(withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -111,17 +179,24 @@ function warCaption(t: AnnouncementTexts, data: WarData): string {
   const lines = [
     c.title(data.result, data.opponent.name),
     '',
-    c.score(data.clan.stars, data.opponent.stars, percent(t, data.clan.destruction), percent(t, data.opponent.destruction)),
+    c.score(
+      data.clan.stars,
+      data.opponent.stars,
+      percent(t, data.clan.destruction),
+      percent(t, data.opponent.destruction),
+    ),
     c.attacks(data.clan.attacks, data.teamSize * data.attacksPerMember),
   ];
   if (data.bestAttackers.length) {
     lines.push('', `👑 ${c.best}`);
     const medals = ['🥇', '🥈', '🥉'];
     data.bestAttackers.forEach((a, i) =>
-      lines.push(`${medals[i]} ${c.attacker(a.name, a.stars, t.number(a.destruction, 0), attackTime(a.averageTime))}`),
+      lines.push(
+        `${medals[i]} ${c.attacker(a.name, a.stars, t.number(a.destruction, 0), attackTime(a.averageTime))}`,
+      ),
     );
   }
-  lines.push('', footer(c.footer));
+  lines.push('', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -148,9 +223,11 @@ function raidCaption(t: AnnouncementTexts, data: RaidData): string {
   if (data.topLooters.length) {
     lines.push('');
     const medals = ['🥇', '🥈', '🥉'];
-    data.topLooters.forEach((p, i) => lines.push(`${medals[i]} **${p.name}**: ${t.number(p.gold)}`));
+    data.topLooters.forEach((p, i) =>
+      lines.push(`${medals[i]} **${p.name}**: ${t.number(p.gold)}`),
+    );
   }
-  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
+  lines.push(...honourLines(t, data.honours), '', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -173,14 +250,22 @@ function hashtagOf(name: string): string {
 
 /** Flag emoji of a country (`IT` -> 🇮🇹). */
 export function flagEmoji(code: string): string {
-  return String.fromCodePoint(...[...code.toUpperCase()].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65));
+  return String.fromCodePoint(
+    ...[...code.toUpperCase()].map((char) => 0x1f1e6 + char.charCodeAt(0) - 65),
+  );
 }
 
 function legendSeasonCaption(t: AnnouncementTexts, data: LegendSeasonData): string {
   const c = t.caption.legendSeason;
-  const lines = [`👑 ${c.title(data.playerName, t.league('Legend League I'))}`, '', c.trophies(t.number(data.trophies))];
+  const lines = [
+    `👑 ${c.title(data.playerName, t.league('Legend League I'))}`,
+    '',
+    c.trophies(t.number(data.trophies)),
+  ];
   if (data.countryRank !== null && data.countryCode) {
-    lines.push(`${flagEmoji(data.countryCode)} ${c.country(t.place(data.countryRank), t.country(data.countryCode))}`);
+    lines.push(
+      `${flagEmoji(data.countryCode)} ${c.country(t.place(data.countryRank), t.country(data.countryCode))}`,
+    );
   }
   lines.push(c.world(t.place(data.worldRank)), '', c.closing);
   return lines.join('\n');
@@ -191,7 +276,13 @@ function promotionCaption(t: AnnouncementTexts, data: PromotionData): string {
   const top = data.league.id >= TOP_LEAGUE;
   const legend = data.league.id >= LEGEND_LEAGUES;
   const icon = top ? '👑' : legend ? '🔥' : '⚡';
-  return [`${icon} ${c.title(data.playerName, t.league(data.league.name))}`, '', top ? c.top : legend ? c.legend : c.electro, '', c.congratulations(data.clanName)].join('\n');
+  return [
+    `${icon} ${c.title(data.playerName, t.league(data.league.name))}`,
+    '',
+    top ? c.top : legend ? c.legend : c.electro,
+    '',
+    c.congratulations(data.clanName),
+  ].join('\n');
 }
 
 function monthCaption(t: AnnouncementTexts, data: MonthData): string {
@@ -199,11 +290,14 @@ function monthCaption(t: AnnouncementTexts, data: MonthData): string {
   const lines = [c.title(data.clanName, t.month(data.month)), ''];
   if (data.wars) {
     const w = data.wars;
-    lines.push(c.wars(w.total, w.victories, w.draws, w.defeats), c.stars(t.number(w.averageStars, 2), t.number(w.threeStarRate, 1)));
+    lines.push(
+      c.wars(w.total, w.victories, w.draws, w.defeats),
+      c.stars(t.number(w.averageStars, 2), t.number(w.threeStarRate, 1)),
+    );
   }
   if (data.raids) lines.push(c.raids(t.number(data.raids.capitalGold), data.raids.weekends));
   if (data.mvp) lines.push(c.best(data.mvp.name, t.number(data.mvp.averageStars, 2)));
-  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
+  lines.push(...honourLines(t, data.honours), '', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -214,9 +308,16 @@ function cwlCaption(t: AnnouncementTexts, data: CwlData): string {
   lines.push(c.results(data.wins, data.draws, data.losses));
   const best = data.bestAttackers;
   if (best?.names.length) {
-    lines.push(c.best(best.names.length, best.names.map((name) => `**${name}**`).join(', '), best.stars, best.attacks));
+    lines.push(
+      c.best(
+        best.names.length,
+        best.names.map((name) => `**${name}**`).join(', '),
+        best.stars,
+        best.attacks,
+      ),
+    );
   }
-  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
+  lines.push(...honourLines(t, data.honours), '', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -224,8 +325,10 @@ function donationsCaption(t: AnnouncementTexts, data: DonationsData): string {
   const c = t.caption.donations;
   const lines = [c.title(data.clanName, t.month(data.season)), '', c.total(t.number(data.total))];
   const medals = ['🥇', '🥈', '🥉'];
-  data.top.slice(0, 3).forEach((p, i) => lines.push(`${medals[i]} **${p.name}**: ${t.number(p.donations)}`));
-  lines.push(...honourLines(t, data.honours), '', footer(c.footer));
+  data.top
+    .slice(0, 3)
+    .forEach((p, i) => lines.push(`${medals[i]} **${p.name}**: ${t.number(p.donations)}`));
+  lines.push(...honourLines(t, data.honours), '', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -240,19 +343,30 @@ function recordCaption(t: AnnouncementTexts, data: RecordData): string {
       lines.push(c.warWinStreak(data.value, data.previous));
       break;
     case 'cwlLeague': {
-      const before = data.previousLeagueName && data.previousLeagueName !== data.leagueName ? t.league(data.previousLeagueName) : null;
+      const before =
+        data.previousLeagueName && data.previousLeagueName !== data.leagueName
+          ? t.league(data.previousLeagueName)
+          : null;
       lines.push(c.cwlLeague(t.league(data.leagueName ?? ''), before));
       break;
     }
     case 'localRank':
     case 'localCapitalRank':
-      lines.push(c.ranking(t.records[data.record], t.place(data.value), data.previous ? t.place(data.previous) : null));
+      lines.push(
+        c.ranking(
+          t.records[data.record],
+          t.place(data.value),
+          data.previous ? t.place(data.previous) : null,
+        ),
+      );
       break;
     case 'capitalPoints':
-      lines.push(c.capitalPoints(t.number(data.value), data.previous ? t.number(data.previous) : null));
+      lines.push(
+        c.capitalPoints(t.number(data.value), data.previous ? t.number(data.previous) : null),
+      );
       break;
   }
-  lines.push('', footer(c.footer));
+  lines.push('', withSite(c.footer));
   return lines.join('\n');
 }
 
@@ -294,8 +408,8 @@ export function fitCaption(caption: string): string {
   return `${chars.join('')}…`;
 }
 
-/** The last line of a caption, with the domain of the site (`APP_URL`) in it. */
-function footer(text: string): string {
+/** A line of a caption (the last one, the reserves left out) with the domain of the site (`APP_URL`) in it. */
+function withSite(text: string): string {
   return text.replaceAll(SITE_PLACEHOLDER, siteDomain());
 }
 
@@ -306,5 +420,10 @@ function footer(text: string): string {
 export function captionToHtml(caption: string, link?: string | null): string {
   const html = escapeHtml(caption).replace(/\*\*(.+?)\*\*/gs, '<b>$1</b>');
   const domain = escapeHtml(siteDomain());
-  return link ? html.replaceAll(domain, (name) => `<a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${name}</a>`) : html;
+  return link
+    ? html.replaceAll(
+        domain,
+        (name) => `<a href="${escapeHtml(link).replace(/"/g, '&quot;')}">${name}</a>`,
+      )
+    : html;
 }

@@ -1,5 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatTooltip } from '@angular/material/tooltip';
+import { By } from '@angular/platform-browser';
 import { SegmentedControl, SegmentOption } from './segmented-control';
 
 @Component({
@@ -57,5 +59,27 @@ describe('SegmentedControl', () => {
     buttons[2]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     await fixture.whenStable();
     expect(fixture.componentInstance.value()).toBe('black');
+  });
+
+  it('shows the full label in a tooltip only where it is cut short', async () => {
+    // jsdom lays nothing out: a label is "cut" when it is wider than its box.
+    const proto = HTMLElement.prototype;
+    const client = vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(40);
+    const scroll = vi
+      .spyOn(proto, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.textContent === 'Rossa' ? 60 : 40;
+      });
+    try {
+      const { fixture } = await create();
+      const tooltips = fixture.debugElement
+        .queryAll(By.directive(MatTooltip))
+        .map((d) => d.injector.get(MatTooltip));
+      expect(tooltips.map((t) => t.message)).toEqual(['Nera', 'Rossa', 'Oro']);
+      expect(tooltips.map((t) => t.disabled)).toEqual([true, false, true]);
+    } finally {
+      client.mockRestore();
+      scroll.mockRestore();
+    }
   });
 });

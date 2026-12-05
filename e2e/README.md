@@ -63,6 +63,21 @@ always uses a fresh one. If a reused stack gets into a bad state (a test was kil
 through its clean-up, a pool reports "no free account"), stop it and start it again: everything
 lives in memory, so a restart is a complete reset.
 
+### Developing against the stack
+
+The stack is also a sandbox for pages that need a session (administration, account), which mock
+mode cannot show:
+
+```sh
+npm run dev:stack      # terminal 1: the stack; only the backend's build must be fresh
+npm run start:stack    # terminal 2: `ng serve` on http://localhost:4210, /api/v1 → the stack's backend
+```
+
+Sign in as `admin@e2e.test` / `E2e-admin-pass-1`. Frontend changes reload live; a backend change
+needs `npm --prefix backend run build` and a restart of the stack (everything is in memory: a
+restart is a complete reset). The dev server's proxy (`proxy.stack.conf.json`) presents the
+requests as coming from the stack's frontend, so the backend's origin check accepts them.
+
 ## The stack
 
 `e2e/stack/start-stack.mjs` (started by Playwright's `webServer`, or by `npm run e2e:stack`):

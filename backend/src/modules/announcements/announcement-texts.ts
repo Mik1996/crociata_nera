@@ -140,6 +140,8 @@ export interface AnnouncementTexts {
       reserves: string;
       /** A player: place, name, town hall (when known) and clan (`null`: the clan of the CWL). */
       player(place: number, name: string, townHall: number | null, clan: string | null): string;
+      /** After the reserves listed, when there are more: how many, and that the site has them all. */
+      moreReserves(count: number): string;
       /** Under the list when some players are in another clan of the alliance. */
       move: string;
       /** Always: the players not selected who want to play the CWL go to this clan. */
@@ -253,6 +255,8 @@ export interface AnnouncementTexts {
       title: string;
       starters: string;
       reserves: string;
+      /** Under the reserves drawn, when there are more. */
+      moreReserves(count: number): string;
       empty: string;
     };
     warCall: {
@@ -551,6 +555,7 @@ const ITALIAN: AnnouncementTexts = {
       reserves: 'Riserve',
       player: (place, name, th, clan) =>
         `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      moreReserves: (n) => `…e ${n === 1 ? 'un’altra riserva' : `altre ${n} riserve`}: l’elenco completo è su ${SITE}.`,
       move: `🔁 Chi, tra i titolari e le riserve si trova in un altro clan ${ALLIANCE}, si sposti in tempo per la lega.`,
       others: (clan) => `Gli altri che vogliono partecipare alla CWL si spostino in ${clan}.`,
       footer: `In bocca al lupo, guerrieri! Seguite la CWL su ${SITE}`,
@@ -685,6 +690,7 @@ const ITALIAN: AnnouncementTexts = {
       title: 'Formazione CWL',
       starters: 'Titolari',
       reserves: 'Riserve',
+      moreReserves: (n) => (n === 1 ? '+ un’altra riserva sul sito' : `+ altre ${n} riserve sul sito`),
       empty: 'Nessun giocatore selezionato',
     },
     warCall: {
@@ -851,6 +857,7 @@ const ENGLISH: AnnouncementTexts = {
       reserves: 'Reserves',
       player: (place, name, th, clan) =>
         `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      moreReserves: (n) => `…and ${n === 1 ? 'one more reserve' : `${n} more reserves`}: the full list is on ${SITE}.`,
       move: `🔁 Starters and reserves who are in another clan ${ALLIANCE}: move in time for the league.`,
       others: (clan) => `Everyone else who wants to play the CWL: move to ${clan}.`,
       footer: `Good luck, warriors! Follow the CWL on ${SITE}`,
@@ -983,6 +990,7 @@ const ENGLISH: AnnouncementTexts = {
       title: 'CWL line-up',
       starters: 'Starters',
       reserves: 'Reserves',
+      moreReserves: (n) => (n === 1 ? '+ one more reserve on the site' : `+ ${n} more reserves on the site`),
       empty: 'No players selected',
     },
     warCall: {
@@ -1156,6 +1164,7 @@ const SPANISH: AnnouncementTexts = {
       reserves: 'Reservas',
       player: (place, name, th, clan) =>
         `${place}. **${name}**${th ? ` (TH${th}${clan ? ` · ${clan}` : ''})` : clan ? ` (${clan})` : ''}`,
+      moreReserves: (n) => `…y ${n === 1 ? 'una reserva más' : `${n} reservas más`}: la lista completa está en ${SITE}.`,
       move: `🔁 Quien, entre titulares y reservas, esté en otro clan ${ALLIANCE}, que se mueva a tiempo para la liga.`,
       others: (clan) => `Los demás que quieran participar en la CWL, que se muevan a ${clan}.`,
       footer: `¡Suerte, guerreros! Seguid la CWL en ${SITE}`,
@@ -1290,6 +1299,7 @@ const SPANISH: AnnouncementTexts = {
       title: 'Alineación CWL',
       starters: 'Titulares',
       reserves: 'Reservas',
+      moreReserves: (n) => (n === 1 ? '+ una reserva más en el sitio' : `+ ${n} reservas más en el sitio`),
       empty: 'Ningún jugador seleccionado',
     },
     warCall: {
