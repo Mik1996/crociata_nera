@@ -6,8 +6,14 @@ import { listDonationSeasonsQuerySchema } from '@/modules/donations/donations.sc
 import { listRaidSeasonsQuerySchema } from '@/modules/raids/raids.schemas';
 import { ClanRecords, CurrentCommendations, PlayerRecord } from '../models/players';
 import { CwlSeasonDetail, CwlSeasonSummary, DonationSeason, LatestLegendSeason, RaidSeason } from '../models/seasons';
-import { closeSelectionSchema, excludePlayerSchema, lineupSizeSchema, selectionQuerySchema } from '@/modules/cwl/cwl-selection.schemas';
-import { CwlExclusionResult, CwlSelection, CwlSelectionView } from '../models/selection';
+import {
+  closeSelectionSchema,
+  excludePlayerSchema,
+  lineupSizeSchema,
+  saveRulesSchema,
+  selectionQuerySchema,
+} from '@/modules/cwl/cwl-selection.schemas';
+import { CwlExclusionResult, CwlRankingPreview, CwlSelection, CwlSelectionRules, CwlSelectionRulesState, CwlSelectionView } from '../models/selection';
 import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 const seasonPath = requestPart(z.object({ season: z.string() }), {
@@ -26,7 +32,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get the selection of the Clan War League line-up',
     description:
-      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of the main clan exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance (the clans of the alliance) ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): 15 starters and 3 reserves among the eligible players (town hall at most one level below the highest of the clans, not excluded). Score out of 100: last CWL, fought in any clan of the alliance (commendations up to 12, stars and destruction up to 13); regular wars of the last 90 days in any clan of the alliance (up to 40, or 65 for who was not in the last CWL); hero levels and equipment (up to 20); highest town hall (10); home village league (up to 5: Electro League 31 = 1 … Legend II and I = 5). Penalties for league attacks missed in the last CWL (up to -15) and new arrivals with the `member` role (-5). Excluded players keep their place and take no slot.',
+      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of the main clan exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): 15 or 30 starters and 3 or 5 reserves among the eligible players (not excluded, meeting the eligibility of the rules). The score (0–100) follows the rules set by administrators and the leader of the main clan (`rules`, see `GET /cwl/selection/rules`): last CWL, other commendations, regular wars, heroes, town hall, league, minus the penalties. Excluded players keep their place and take no slot.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: requestPart(selectionQuerySchema, { season: { description: 'Season of the selection, `YYYY-MM` (default: the open one).', example: '2026-12' } }),
@@ -53,6 +59,48 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     }),
     responses: { 200: { description: 'The closed selection.', result: CwlSelection, messages: [K.CWL_SELECTION_CLOSED] } },
     errors: { 400: [K.PERIOD_IS_NOT_VALID, K.PLAYER_TAG_IS_NOT_VALID, K.CWL_LINEUP_NOT_VALID], 404: [K.CWL_SELECTION_NOT_FOUND], 409: [K.CWL_SELECTION_NOT_OPEN] },
+  },
+  {
+    method: 'GET',
+    path: '/cwl/selection/rules',
+    operationId: 'getCwlSelectionRules',
+    tag: 'CWL',
+    summary: 'Get the rules of the CWL line-up ranking',
+    description:
+      'The rules the open selection is ranked with, the original ones ("Restore the originals") and the history of the changes (last 30 saves, newest first). The rules are not tied to a season: a closed selection keeps those of its closing.',
+    access: 'chief',
+    rateLimit: ApiName.ADMIN,
+    responses: { 200: { description: 'The rules.', result: CwlSelectionRulesState } },
+  },
+  {
+    method: 'PUT',
+    path: '/cwl/selection/rules',
+    operationId: 'saveCwlSelectionRules',
+    tag: 'CWL',
+    summary: 'Save the rules of the CWL line-up ranking',
+    description:
+      'Saves the rules: the open selection follows them at once, closed ones keep theirs. Valid only with at least one town hall picked, a cap of the missed-attack penalty not below the penalty of one attack, and when the most points a player can get add up to exactly 100 (CWL commendations with the best tier of Guerriero/Campione/Leggenda, CWL performance, other commendations, regular wars, heroes, town hall when two or more are picked, best league). A save that changes nothing leaves no trace in the history.',
+    access: 'chief',
+    rateLimit: ApiName.ADMIN,
+    body: requestPart(z.object({ rules: CwlSelectionRules, restoredDefaults: saveRulesSchema.shape.restoredDefaults }), {
+      rules: { description: 'The rules (see the `CwlSelectionRules` model).' },
+      restoredDefaults: { description: '`true` when the rules are the originals put back ("Restore the originals"): marked so in the history.', example: false },
+    }),
+    responses: { 200: { description: 'The rules saved, with their history.', result: CwlSelectionRulesState, messages: [K.CWL_RULES_SAVED] } },
+    errors: { 400: [K.CWL_RULES_TOTAL_NOT_100, K.CWL_RULES_TOWN_HALL_REQUIRED, K.CWL_RULES_PENALTY_CAP_TOO_LOW] },
+  },
+  {
+    method: 'POST',
+    path: '/cwl/selection/rules/preview',
+    operationId: 'previewCwlSelectionRules',
+    tag: 'CWL',
+    summary: 'Try rules on the CWL line-up ranking',
+    description: 'The ranking of the open selection computed with the given rules, to compare before saving them; nothing is saved. Same validation as the save.',
+    access: 'chief',
+    rateLimit: ApiName.ADMIN,
+    body: requestPart(z.object({ rules: CwlSelectionRules }), { rules: { description: 'The rules to try (see the `CwlSelectionRules` model).' } }),
+    responses: { 200: { description: 'The ranking with those rules.', result: CwlRankingPreview } },
+    errors: { 400: [K.CWL_RULES_TOTAL_NOT_100, K.CWL_RULES_TOWN_HALL_REQUIRED, K.CWL_RULES_PENALTY_CAP_TOO_LOW] },
   },
   {
     method: 'PUT',

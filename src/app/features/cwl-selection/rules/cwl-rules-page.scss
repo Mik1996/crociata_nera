@@ -1,0 +1,678 @@
+@use 'variables' as *;
+@use 'color-palette' as palette;
+
+/* The preview goes under the cards when the content area is narrow. */
+:host {
+  container-type: inline-size;
+}
+
+.page__body {
+  container-type: inline-size;
+}
+
+// --- Bar of the most points (sticky) -------------------------------------------------------------
+
+.budget {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 0 $space-m;
+  padding: $space-m $space-l;
+  border: 1px solid var(--cn-red-mid);
+  transition: border-color 0.2s ease;
+
+  &--ok {
+    border-color: var(--cn-win);
+  }
+}
+
+.budget__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-s $space-l;
+}
+
+.budget__title {
+  margin: 0;
+  font-family: var(--cn-font-heading);
+  line-height: 1;
+}
+
+.budget__total {
+  font-size: var(--cn-fs-xl);
+  color: var(--cn-red-text);
+
+  .budget--ok & {
+    color: var(--cn-win);
+  }
+}
+
+.budget__of {
+  font-size: var(--cn-fs-lg);
+  color: var(--cn-text-muted);
+}
+
+.budget__status {
+  display: flex;
+  align-items: center;
+  gap: $space-xs;
+  margin: 0;
+  flex: 1 1 12rem;
+  color: var(--cn-red-text);
+
+  .budget--ok & {
+    color: var(--cn-win);
+  }
+}
+
+.budget__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s;
+  margin-left: auto;
+}
+
+.budget__meter {
+  display: block;
+  margin: $space-s 0;
+  --crn-meter-height: 0.6rem;
+}
+
+.budget__parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-l;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: $space-xs;
+  }
+
+  strong {
+    color: var(--cn-text);
+  }
+}
+
+.budget__part--off {
+  opacity: 0.55;
+}
+
+.budget__dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+
+// --- Layout: cards and the preview beside them ---------------------------------------------------
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: $space-m;
+  align-items: start;
+}
+
+.cards {
+  display: grid;
+  gap: $space-m;
+  min-width: 0;
+}
+
+.card {
+  padding: $space-m $space-l $space-l;
+  min-width: 0;
+}
+
+.card__title {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+  margin: 0 0 $space-xs;
+  font-family: var(--cn-font-heading);
+  font-size: var(--cn-fs-lg);
+}
+
+.card__points {
+  margin-left: auto;
+  font-family: var(--cn-font-body);
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-gold);
+  white-space: nowrap;
+}
+
+.card__intro,
+.card__note {
+  margin: 0 0 $space-m;
+  font-size: var(--cn-fs-sm);
+}
+
+.card__note {
+  display: flex;
+  gap: $space-xs;
+  align-items: flex-start;
+  margin: $space-m 0 0;
+}
+
+.card__intro--warn {
+  display: flex;
+  gap: $space-xs;
+  color: var(--cn-gold);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: $space-m;
+  align-items: start;
+}
+
+// --- A number ------------------------------------------------------------------------------------
+
+.num,
+.choice {
+  display: grid;
+  gap: $space-xs;
+  min-width: 0;
+}
+
+.num__label {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.num__box {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-xs;
+
+  input {
+    width: 4.5rem;
+    padding: $space-xs $space-s;
+    border: 1px solid var(--cn-field-border);
+    border-radius: $radius-m;
+    background: var(--cn-field-bg);
+    color: var(--cn-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+
+    &:hover {
+      border-color: var(--cn-field-border-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--cn-field-border-focus);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.num__unit {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+.num__hint {
+  font-size: var(--cn-fs-xs);
+}
+
+.num--invalid {
+  .num__label,
+  .num__hint {
+    color: var(--cn-red-text);
+  }
+
+  input {
+    border-color: var(--cn-red-mid);
+  }
+}
+
+.num--disabled {
+  opacity: 0.5;
+}
+
+// --- Two shares on one slider --------------------------------------------------------------------
+
+.split {
+  display: grid;
+  gap: $space-xs;
+  margin-top: $space-m;
+}
+
+.split__label {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.split__range {
+  width: 100%;
+  accent-color: var(--cn-gold);
+}
+
+.split__values {
+  display: flex;
+  justify-content: space-between;
+  gap: $space-m;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+
+  strong {
+    color: var(--cn-text);
+  }
+}
+
+.split__value--right {
+  text-align: right;
+}
+
+// --- Check boxes ---------------------------------------------------------------------------------
+
+.check {
+  display: flex;
+  gap: $space-s;
+  align-items: flex-start;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+    accent-color: var(--cn-gold);
+  }
+}
+
+.check__hint {
+  display: block;
+  font-size: var(--cn-fs-xs);
+}
+
+.check--with-field {
+  flex-wrap: wrap;
+  align-items: center;
+  cursor: default;
+}
+
+.check__toggle {
+  display: flex;
+  gap: $space-s;
+  align-items: center;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--cn-gold);
+  }
+}
+
+.check--inline {
+  display: inline-flex;
+  margin-right: $space-l;
+}
+
+.error-text {
+  margin: $space-s 0 0;
+  color: var(--cn-red-text);
+  font-size: var(--cn-fs-sm);
+}
+
+// --- Town halls ----------------------------------------------------------------------------------
+
+.town-halls {
+  margin: 0 0 $space-l;
+  padding: 0;
+  border: 0;
+}
+
+.town-halls__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-s;
+  width: 100%;
+  margin-bottom: $space-s;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+.town-halls__picks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: $space-xs;
+}
+
+.pick {
+  padding: 0.1rem $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-pill;
+  background: transparent;
+  color: var(--cn-text-muted);
+  font: inherit;
+  font-size: var(--cn-fs-xs);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--cn-gold);
+    color: var(--cn-gold);
+  }
+}
+
+.town-halls__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: $space-xs;
+}
+
+.town-hall {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: $space-xs;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+  cursor: pointer;
+  opacity: 0.5;
+  filter: grayscale(0.8);
+  transition:
+    opacity 0.15s ease,
+    filter 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--cn-field-border-focus);
+    outline-offset: 1px;
+  }
+}
+
+.town-hall--on {
+  opacity: 1;
+  filter: none;
+  border-color: var(--cn-gold);
+  background: palette.alpha(var(--cn-gold), 10%);
+}
+
+.town-hall__icon {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+.town-hall__level {
+  font-size: var(--cn-fs-sm);
+  font-weight: 600;
+}
+
+.town-halls--invalid .town-halls__grid {
+  outline: 1px solid var(--cn-red-mid);
+  outline-offset: $space-xs;
+  border-radius: $radius-m;
+}
+
+// --- Medals of the CWL and other commendations ---------------------------------------------------
+
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: $space-m;
+}
+
+.medal-field {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+}
+
+.medal-field__medal {
+  flex: none;
+  width: 2.75rem;
+}
+
+.bonuses {
+  display: grid;
+  gap: $space-s;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bonus {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(8rem, 12rem) 1fr auto;
+  align-items: center;
+  gap: $space-s $space-m;
+  padding: $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+  opacity: 0.7;
+}
+
+.bonus--on {
+  opacity: 1;
+  border-color: var(--cn-score-commendations);
+}
+
+.bonus__medal {
+  width: 2.75rem;
+}
+
+.bonus__name {
+  font-weight: 600;
+}
+
+.bonus__fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+
+  .num__box input {
+    width: 3.5rem;
+  }
+}
+
+.bonus__max {
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-gold);
+  white-space: nowrap;
+}
+
+// --- Leagues -------------------------------------------------------------------------------------
+
+.leagues {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: $space-s;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.league {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+  padding: $space-xs $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+}
+
+.league--best {
+  border-color: var(--cn-score-league);
+}
+
+.league--minus {
+  border-color: var(--cn-red-mid);
+}
+
+.league__badge {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+}
+
+.league__badge--none {
+  border: 1px dashed var(--cn-border);
+  border-radius: 50%;
+}
+
+// --- Roles ---------------------------------------------------------------------------------------
+
+.roles {
+  margin: $space-m 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.roles__legend {
+  margin-bottom: $space-xs;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-field-label);
+}
+
+// --- Preview -------------------------------------------------------------------------------------
+
+.preview {
+  padding: $space-m $space-l $space-l;
+
+  p {
+    margin: 0;
+    font-size: var(--cn-fs-sm);
+  }
+}
+
+.preview__body {
+  transition: opacity 0.2s ease;
+}
+
+.preview__body--stale {
+  opacity: 0.5;
+}
+
+.preview__summary {
+  font-weight: 600;
+}
+
+.preview__group {
+  display: flex;
+  align-items: center;
+  gap: $space-xs;
+  margin: $space-m 0 $space-xs;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+.preview__group--in {
+  color: var(--cn-win);
+}
+
+.preview__group--out {
+  color: var(--cn-red-text);
+}
+
+.moves {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 $space-s;
+  font-size: var(--cn-fs-sm);
+}
+
+.move__name {
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.move__detail {
+  margin-left: auto;
+}
+
+.move__delta {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.move__delta--up {
+  color: var(--cn-win);
+}
+
+.move__delta--down {
+  color: var(--cn-red-text);
+}
+
+// --- History -------------------------------------------------------------------------------------
+
+.history {
+  margin-top: $space-m;
+}
+
+.history__list {
+  display: grid;
+  gap: $space-xs;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history__entry summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  cursor: pointer;
+  font-size: var(--cn-fs-sm);
+}
+
+.history__restored {
+  color: var(--cn-gold);
+}
+
+.history__changes {
+  margin: $space-xs 0 $space-s;
+  padding-left: $space-xl;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-text-muted);
+}
+
+// The preview stays beside the cards on wide areas (base rules come first).
+@container (min-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .preview {
+    position: sticky;
+    top: 9rem;
+  }
+}
+
+@container (max-width: 40rem) {
+  .bonus {
+    grid-template-columns: 2.75rem 1fr;
+  }
+
+  .bonus__fields,
+  .bonus__max {
+    grid-column: 1 / -1;
+  }
+
+  .budget__actions {
+    margin-left: 0;
+    width: 100%;
+  }
+}

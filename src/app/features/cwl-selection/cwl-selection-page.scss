@@ -191,15 +191,39 @@
     }
   }
 
+}
+
+// One block per part of the score, side by side where there is room.
+.rules__sections {
+  margin-top: $space-m;
+  columns: 2 22rem;
+  column-gap: $space-xl;
+}
+
+.rules__section {
+  break-inside: avoid;
+  margin-bottom: $space-m;
+  color: var(--cn-text-muted);
+
   ul {
-    margin: $space-s 0 0;
-    padding-left: $space-xl;
-    color: var(--cn-text-muted);
+    margin: $space-xs 0 0;
+    padding-left: $space-l;
 
     li + li {
       margin-top: $space-xs;
     }
   }
+}
+
+.rules__heading {
+  margin: 0;
+  font-size: var(--cn-fs-md);
+  font-weight: 600;
+  color: var(--cn-gold-light);
+}
+
+.rules__text {
+  margin: $space-xs 0 0;
 }
 
 .updated {

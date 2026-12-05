@@ -147,6 +147,16 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     access: 'chief',
     probe: { path: '/cwl/selection/2000-01/reopen', status: 404 },
   },
+  'GET /cwl/selection/rules': { access: 'chief', probe: ok },
+  // Invalid body: refused before the rules change.
+  'PUT /cwl/selection/rules': {
+    access: 'chief',
+    probe: { path: '/cwl/selection/rules', body: INVALID_BODY, status: 400 },
+  },
+  'POST /cwl/selection/rules/preview': {
+    access: 'chief',
+    probe: { path: '/cwl/selection/rules/preview', body: INVALID_BODY, status: 400 },
+  },
   // Invalid body: refused before the size of the line-up changes.
   'PUT /cwl/selection/{season}/lineup-size': {
     access: 'chief',

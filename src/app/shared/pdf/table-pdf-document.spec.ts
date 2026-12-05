@@ -239,6 +239,28 @@ describe('buildTablePdf', () => {
     expect(JSON.stringify(notes)).toContain('Regole');
   });
 
+  it('prints notes in titled parts, each with its sentence and list, kept on one page', () => {
+    const doc = buildTablePdf(
+      pdf({
+        notes: {
+          title: 'Regole',
+          sections: [
+            { title: 'Lega (fino a 5 punti)', items: ['Leggende I: 5 punti', 'Drago 28: −3 punti'] },
+            { title: 'Squadra', text: 'I primi 15 sono i titolari.', items: [] },
+          ],
+        },
+      }),
+      FRAME,
+    );
+    const notes = JSON.stringify(content(doc).at(-1));
+    expect(notes).toContain('"text":"Lega (fino a 5 punti)","bold":true');
+    expect(notes).toContain('"ul":["Leggende I: 5 punti","Drago 28: −3 punti"]');
+    expect(notes).toContain('"text":"I primi 15 sono i titolari."');
+    expect(notes).toContain('"unbreakable":true');
+    // A part without a list has no empty one.
+    expect(notes.match(/"ul"/g)).toHaveLength(1);
+  });
+
   it('gives every page the title of its group or notes, the title of the PDF otherwise', () => {
     const groups = (pageTitles: (string | undefined)[]) =>
       pageTitles.map((pageTitle, i) => ({

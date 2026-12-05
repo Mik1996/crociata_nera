@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as me } from '@/app/api/v1/auth/me/route';
 import { POST as closeRoute } from '@/app/api/v1/cwl/selection/[season]/close/route';
 import { PUT as lineupSizeRoute } from '@/app/api/v1/cwl/selection/[season]/lineup-size/route';
@@ -6,6 +6,8 @@ import { POST as reopenRoute } from '@/app/api/v1/cwl/selection/[season]/reopen/
 import { DELETE as readmit, PUT as exclude } from '@/app/api/v1/cwl/selection/exclusions/[tag]/route';
 import { GET as selectionPlayers } from '@/app/api/v1/cwl/selection/players/route';
 import { GET as getSelection } from '@/app/api/v1/cwl/selection/route';
+import { POST as previewRules } from '@/app/api/v1/cwl/selection/rules/preview/route';
+import { GET as getRules, PUT as putRules } from '@/app/api/v1/cwl/selection/rules/route';
 import { AnnouncementModel } from '@/modules/announcements/announcement.model';
 import { updateAnnouncementSettings } from '@/modules/announcements/announcement-settings.service';
 import { CwlExclusionModel } from '@/modules/cwl/cwl-exclusion.model';
@@ -16,6 +18,7 @@ import {
   excludePlayer,
   getCwlSelection,
   nextSeason,
+  previewRanking,
   seasonOf,
   syncCwlSelections,
 } from '@/modules/cwl/cwl-selection.service';
@@ -31,21 +34,23 @@ import { PlayerModel } from '@/modules/commendations/player.model';
 import { PROFILE_RETRY_MS, PROFILE_TTL_MS, PROFILES_PER_RUN, syncPlayerProfiles } from '@/modules/commendations/player-profile-sync.service';
 import {
   applyLineup,
+  commendationScore,
   cwlCommendationScore,
   cwlPerformanceScore,
   heroRatios,
   heroScore,
+  ineligibleReason,
   leagueScore,
   LastCwl,
   missedAttacksPenalty,
-  MISSED_ATTACKS_MAX_PENALTY,
-  POINTS,
   rankCandidates,
   SelectionCandidate,
   SelectionContext,
   warPointsFor,
   warScore,
 } from '@/modules/cwl/cwl-selection.rules';
+import { DEFAULT_RULES, maxScore, SelectionRules } from '@/modules/cwl/cwl-selection.config';
+import { CwlSelectionRulesModel } from '@/modules/cwl/cwl-selection-rules.model';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { syncWars } from '@/modules/wars/war-sync.service';
 import { mockCocApi } from './coc-mock';
@@ -60,9 +65,23 @@ const DAY = 86_400_000;
 const NOW = new Date('2026-11-14T12:00:00Z');
 const NERA = '#2J8JVVCLC';
 const ROSSA = '#2JU8RPR2G';
-const NO_WAR = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0 };
-const FLAWLESS_WAR = { wars: 4, attacksUsed: 8, attacksAvailable: 8, stars: 24, totalDestruction: 800 };
+const NO_WAR = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0, fewestAttacks: 0 };
+const FLAWLESS_WAR = { wars: 4, attacksUsed: 8, attacksAvailable: 8, stars: 24, totalDestruction: 800, fewestAttacks: 2 };
 const CONTEXT: SelectionContext = { now: NOW, heroMaxLevels: new Map() };
+
+/** The original rules with other values (`eligibility.townHalls` of the players of these tests: 16 and 17). */
+function rulesWith(overrides: { [K in keyof SelectionRules]?: Partial<SelectionRules[K]> } = {}): SelectionRules {
+  const rules = structuredClone(DEFAULT_RULES);
+  rules.eligibility.townHalls = [16, 17];
+  for (const [key, value] of Object.entries(overrides)) Object.assign(rules[key as keyof SelectionRules], value);
+  return rules;
+}
+const RULES = rulesWith();
+
+// The players of these tests have town halls 16 and 17: those are the eligible ones.
+beforeEach(async () => {
+  await CwlSelectionRulesModel.create({ rules: RULES, updatedBy: 'test' });
+});
 
 function lastCwl(overrides: Partial<LastCwl> = {}): LastCwl {
   return { clanTag: NERA, wars: 7, attacks: 7, stars: 21, totalDestruction: 700, allAttacks: true, striker: 'gold', ...overrides };
@@ -76,8 +95,10 @@ function candidate(tag: string, townHallLevel: number | null, overrides: Partial
     role: 'member',
     league: null,
     townHallLevel,
+    warPreference: null,
     war: NO_WAR,
     cwl: null,
+    commendations: [],
     heroes: null,
     equipment: null,
     joinedAt: null,
@@ -104,76 +125,121 @@ const admin = () => register('boss', [], [UserRole.USER, UserRole.ADMIN]);
 const MAXED_HEROES = { heroes: [{ name: 'Barbarian King', level: 100, maxLevel: 100 }], equipment: [{ name: 'Rage Vial', level: 18, maxLevel: 18 }] };
 
 describe('CWL line-up scores', () => {
-  it('splits the 25 points of the last CWL between its commendations and its attacks', () => {
-    expect(POINTS.cwlCommendations + POINTS.cwlPerformance).toBe(25);
-    expect(POINTS.cwlCommendations + POINTS.cwlPerformance + POINTS.war + POINTS.heroes + POINTS.townHall + POINTS.league).toBe(100);
-    expect(cwlCommendationScore(lastCwl())).toBeCloseTo(POINTS.cwlCommendations);
-    expect(cwlCommendationScore(null)).toBe(0);
-    const tier = (striker: LastCwl['striker']) => cwlCommendationScore(lastCwl({ allAttacks: false, striker }));
-    expect(tier('gold')).toBeGreaterThan(tier('silver'));
-    expect(tier('silver')).toBeGreaterThan(tier('bronze'));
-    expect(tier(null)).toBe(0);
-    expect(cwlCommendationScore(lastCwl({ striker: null }))).toBeCloseTo(5);
-
-    expect(cwlPerformanceScore(lastCwl())).toBeCloseTo(POINTS.cwlPerformance);
-    expect(cwlPerformanceScore(lastCwl({ stars: 7, totalDestruction: 350 }))).toBeLessThan(POINTS.cwlPerformance / 2);
-    // Too few attacks to judge: scaled down.
-    expect(cwlPerformanceScore(lastCwl({ attacks: 1, stars: 3, totalDestruction: 100 }))).toBeCloseTo(POINTS.cwlPerformance / 3);
-    expect(cwlPerformanceScore(null)).toBe(0);
+  it('starts from the original rules, whose most points add up to 100', () => {
+    expect(maxScore(DEFAULT_RULES)).toBe(100);
+    expect(DEFAULT_RULES.eligibility.townHalls).toEqual([18, 19]);
+    // With one town hall only, its points leave the total: the rules must give them elsewhere.
+    expect(maxScore({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [19] } })).toBe(90);
+    // The best band of the league counts; all negative: none.
+    expect(maxScore(rulesWith({ league: { legend1: 8 } }))).toBe(103);
+    const negative = Object.fromEntries(Object.keys(DEFAULT_RULES.league).map((band) => [band, -2]));
+    expect(maxScore(rulesWith({ league: negative }))).toBe(95);
+    // A commendation counts its best medal as many times as allowed.
+    expect(
+      maxScore(rulesWith({ commendations: { ...DEFAULT_RULES.commendations, perfectWar: { points: 2, maxCount: 3 }, donor: { bronze: 1, silver: 2, gold: 4, maxCount: 2 } } })),
+    ).toBe(114);
   });
 
-  it('penalises the league attacks missed in the last CWL', () => {
-    expect(missedAttacksPenalty(lastCwl())).toBeCloseTo(0);
-    expect(missedAttacksPenalty(lastCwl({ attacks: 5 }))).toBe(-6);
-    expect(missedAttacksPenalty(lastCwl({ attacks: 0 }))).toBe(-MISSED_ATTACKS_MAX_PENALTY);
-    expect(missedAttacksPenalty(null)).toBeCloseTo(0);
+  it('gives the points of the CWL commendations as the rules say: Certezza and the tier earned', () => {
+    expect(cwlCommendationScore(lastCwl(), RULES)).toBe(12);
+    expect(cwlCommendationScore(null, RULES)).toBe(0);
+    const tier = (striker: LastCwl['striker']) => cwlCommendationScore(lastCwl({ allAttacks: false, striker }), RULES);
+    expect([tier('gold'), tier('silver'), tier('bronze'), tier(null)]).toEqual([7, 5, 3, 0]);
+    expect(cwlCommendationScore(lastCwl({ striker: null }), RULES)).toBe(5);
+    const custom = rulesWith({ cwl: { allAttacks: 2, striker: { bronze: 1, silver: 4, gold: 10 } } });
+    expect(cwlCommendationScore(lastCwl(), custom)).toBe(12);
+    expect(cwlCommendationScore(lastCwl({ allAttacks: false, striker: 'silver' }), custom)).toBe(4);
+  });
+
+  it('scales the CWL performance down below the attacks needed, unless that is 0', () => {
+    expect(cwlPerformanceScore(lastCwl(), RULES)).toBeCloseTo(13);
+    expect(cwlPerformanceScore(lastCwl({ stars: 7, totalDestruction: 350 }), RULES)).toBeLessThan(13 / 2);
+    expect(cwlPerformanceScore(lastCwl({ attacks: 1, stars: 3, totalDestruction: 100 }), RULES)).toBeCloseTo(13 / 3);
+    expect(cwlPerformanceScore(lastCwl({ attacks: 1, stars: 3, totalDestruction: 100 }), rulesWith({ cwl: { fullConfidenceAttacks: 0 } }))).toBeCloseTo(13);
+    expect(cwlPerformanceScore(null, RULES)).toBe(0);
+  });
+
+  it('weighs stars and destruction of an attack as the rules say', () => {
+    // 2 stars and 100%: 80% stars → 0.8 × 2/3 + 0.2 × 1.
+    const twoStars = lastCwl({ attacks: 7, stars: 14, totalDestruction: 700 });
+    expect(cwlPerformanceScore(twoStars, RULES)).toBeCloseTo(13 * (0.8 * (2 / 3) + 0.2));
+    expect(cwlPerformanceScore(twoStars, rulesWith({ attackQuality: { starsShare: 100 } }))).toBeCloseTo(13 * (2 / 3));
+    expect(cwlPerformanceScore(twoStars, rulesWith({ attackQuality: { starsShare: 0 } }))).toBeCloseTo(13);
+  });
+
+  it('penalises the league attacks missed in the last CWL, up to the cap', () => {
+    expect(missedAttacksPenalty(lastCwl(), RULES)).toBeCloseTo(0);
+    expect(missedAttacksPenalty(lastCwl({ attacks: 5 }), RULES)).toBe(-6);
+    expect(missedAttacksPenalty(lastCwl({ attacks: 0 }), RULES)).toBe(-15);
+    expect(missedAttacksPenalty(lastCwl({ attacks: 5 }), rulesWith({ penalties: { missedAttack: 4, missedAttacksMax: 6 } }))).toBe(-6);
+    expect(missedAttacksPenalty(lastCwl({ attacks: 6 }), rulesWith({ penalties: { missedAttack: 4, missedAttacksMax: 6 } }))).toBe(-4);
+    expect(missedAttacksPenalty(null, RULES)).toBeCloseTo(0);
   });
 
   it('gives the CWL points to the regular wars of who was not in the last CWL', () => {
-    expect(warPointsFor(lastCwl())).toBe(40);
-    expect(warPointsFor(null)).toBe(65);
-    expect(warScore(NO_WAR)).toBe(0);
-    expect(warScore(FLAWLESS_WAR)).toBeCloseTo(40);
-    expect(warScore(FLAWLESS_WAR, 65)).toBeCloseTo(65);
-    expect(warScore({ ...FLAWLESS_WAR, attacksAvailable: 16 })).toBeLessThan(warScore(FLAWLESS_WAR));
-    expect(warScore({ ...FLAWLESS_WAR, stars: 16 })).toBeLessThan(warScore(FLAWLESS_WAR));
-    expect(warScore({ wars: 1, attacksUsed: 2, attacksAvailable: 2, stars: 6, totalDestruction: 200 })).toBeCloseTo(10);
+    expect(warPointsFor(lastCwl(), RULES)).toBe(40);
+    expect(warPointsFor(null, RULES)).toBe(65);
+    expect(warPointsFor(null, rulesWith({ cwl: { performance: 3 }, war: { points: 50 } }))).toBe(65);
+    expect(warScore(NO_WAR, 40, RULES)).toBe(0);
+    expect(warScore(FLAWLESS_WAR, 40, RULES)).toBeCloseTo(40);
+    expect(warScore(FLAWLESS_WAR, 65, RULES)).toBeCloseTo(65);
+    expect(warScore({ ...FLAWLESS_WAR, attacksAvailable: 16 }, 40, RULES)).toBeLessThan(warScore(FLAWLESS_WAR, 40, RULES));
+    expect(warScore({ ...FLAWLESS_WAR, stars: 16 }, 40, RULES)).toBeLessThan(warScore(FLAWLESS_WAR, 40, RULES));
+    expect(warScore({ wars: 1, attacksUsed: 2, attacksAvailable: 2, stars: 6, totalDestruction: 200, fewestAttacks: 2 }, 40, RULES)).toBeCloseTo(10);
+  });
+
+  it('splits the wars between quality and attacks used, and scales them down as the rules say', () => {
+    const half = { wars: 4, attacksUsed: 4, attacksAvailable: 8, stars: 12, totalDestruction: 400, fewestAttacks: 1 };
+    // 75% quality (perfect) + 25% attacks used (half), with 4 of 8 attacks needed.
+    expect(warScore(half, 40, RULES)).toBeCloseTo(40 * (0.75 + 0.25 * 0.5) * 0.5);
+    expect(warScore(half, 40, rulesWith({ war: { qualityShare: 100 } }))).toBeCloseTo(40 * 0.5);
+    expect(warScore(half, 40, rulesWith({ war: { fullConfidenceAttacks: 0 } }))).toBeCloseTo(40 * (0.75 + 0.125));
+    expect(warScore(half, 40, rulesWith({ war: { fullConfidenceAttacks: 4 } }))).toBeCloseTo(40 * (0.75 + 0.125));
   });
 
   it('lets a perfect player reach 100, with or without the last CWL', () => {
     const maxLevels = new Map([['Barbarian King', 100]]);
     const league = { id: 105_000_036, name: 'Legend I', iconUrl: null };
-    const { rows } = rankCandidates(
+    const rows = rankCandidates(
       [
         candidate('#CWL', 17, { cwl: lastCwl(), war: FLAWLESS_WAR, league, ...MAXED_HEROES }),
         candidate('#NOCWL', 17, { war: FLAWLESS_WAR, league, ...MAXED_HEROES }),
       ],
       { ...CONTEXT, heroMaxLevels: maxLevels },
+      RULES,
     );
     expect(rows.map((r) => r.score)).toEqual([100, 100]);
     expect(rows.find((r) => r.tag === '#NOCWL')).toMatchObject({ cwl: null, war: { maxPoints: 65 }, breakdown: { war: 65, cwlCommendations: 0 } });
   });
 
-  it('gives 1 point per league tier from Electro League 31, up to 5 for Legend II and I', () => {
-    const league = (id: number) => leagueScore({ id, name: `${id}`, iconUrl: null });
-    expect(leagueScore(null)).toBe(0);
+  it('gives each league the points of the rules, negative ones too', () => {
+    const league = (id: number, rules = RULES) => leagueScore({ id, name: `${id}`, iconUrl: null }, rules);
+    expect(leagueScore(null, RULES)).toBe(0);
     expect(league(105_000_000)).toBe(0); // Unranked
     expect(league(105_000_030)).toBe(0); // Dragon League 30
     expect(league(105_000_031)).toBe(1); // Electro League 31
     expect(league(105_000_032)).toBe(2);
     expect(league(105_000_033)).toBe(3);
     expect(league(105_000_034)).toBe(4); // Legend III
-    expect(league(105_000_035)).toBe(POINTS.league); // Legend II
-    expect(league(105_000_036)).toBe(POINTS.league); // Legend I
+    expect(league(105_000_035)).toBe(5); // Legend II
+    expect(league(105_000_036)).toBe(5); // Legend I
+    const custom = rulesWith({ league: { lower: -5, dragon28: -2, dragon29: 1, legend1: 6 } });
+    expect(league(105_000_020, custom)).toBe(-5);
+    expect(leagueScore(null, custom)).toBe(-5);
+    expect(league(105_000_028, custom)).toBe(-2);
+    expect(league(105_000_029, custom)).toBe(1);
+    expect(league(105_000_036, custom)).toBe(6);
+    // A league above Legend I (added by the game) counts as Legend I.
+    expect(league(105_000_037, custom)).toBe(6);
   });
 
-  it('compares heroes and equipment with the highest levels of the game', () => {
+  it('compares heroes and equipment with the highest levels of the game, split as the rules say', () => {
     const maxLevels = new Map([
       ['Barbarian King', 100],
       ['Archer Queen', 100],
     ]);
     expect(heroRatios(null, null, maxLevels)).toBeNull();
-    expect(heroScore(null)).toBe(0);
+    expect(heroScore(null, RULES)).toBe(0);
     const maxed = heroRatios(
       [
         { name: 'Barbarian King', level: 100, maxLevel: 100 },
@@ -183,29 +249,59 @@ describe('CWL line-up scores', () => {
       maxLevels,
     );
     expect(maxed).toEqual({ levels: 1, equipment: 1 });
-    expect(heroScore(maxed)).toBeCloseTo(POINTS.heroes);
+    expect(heroScore(maxed, RULES)).toBeCloseTo(20);
     // A hero not unlocked counts 0; half-levelled equipment counts half.
-    expect(
-      heroRatios([{ name: 'Barbarian King', level: 50, maxLevel: 100 }], [{ name: 'Rage Vial', level: 9, maxLevel: 18 }], maxLevels),
-    ).toEqual({ levels: 0.25, equipment: 0.5 });
+    const partial = heroRatios([{ name: 'Barbarian King', level: 50, maxLevel: 100 }], [{ name: 'Rage Vial', level: 9, maxLevel: 18 }], maxLevels);
+    expect(partial).toEqual({ levels: 0.25, equipment: 0.5 });
+    expect(heroScore(partial, rulesWith({ heroes: { points: 30, levelsShare: 50 } }))).toBeCloseTo(30 * (0.5 * 0.25 + 0.5 * 0.5));
   });
 
-  it('gives a bonus to the highest town hall and penalises new arrivals', () => {
-    const { rows } = rankCandidates(
-      [
-        candidate('#TOP', 17),
-        candidate('#LOW', 16),
-        candidate('#NEW', 17, { joinedAt: new Date(NOW.getTime() - 3 * DAY) }),
-        candidate('#OLD', 17, { joinedAt: new Date(NOW.getTime() - 100 * DAY) }),
-        // Elders and above who come back are not new.
-        candidate('#CO', 17, { role: 'coLeader', joinedAt: new Date(NOW.getTime() - 3 * DAY) }),
-        candidate('#ELD', 17, { role: 'admin', joinedAt: new Date(NOW.getTime() - 3 * DAY) }),
-      ],
-      CONTEXT,
-    );
+  it('counts the other commendations: one medal per period, the best ones up to the most allowed', () => {
+    const rules = rulesWith({
+      commendations: {
+        ...DEFAULT_RULES.commendations,
+        perfectWar: { points: 2, maxCount: 2 },
+        donor: { bronze: 1, silver: 2, gold: 3, maxCount: 1 },
+      },
+    });
+    const earned = [
+      { type: 'perfectWar', tier: null, periodKey: 'war:1' },
+      { type: 'perfectWar', tier: null, periodKey: 'war:2' },
+      { type: 'perfectWar', tier: null, periodKey: 'war:3' },
+      // Donor tiers go up during a season: only the best of the period counts.
+      { type: 'donor', tier: 'bronze' as const, periodKey: 'donations:2026-10' },
+      { type: 'donor', tier: 'silver' as const, periodKey: 'donations:2026-10' },
+      // Commendations without points, or of the CWL, add nothing here.
+      { type: 'fortress', tier: null, periodKey: 'war:1' },
+      { type: 'cwlStriker', tier: 'gold' as const, periodKey: 'cwl:2026-10' },
+    ];
+    expect(commendationScore(earned, rules)).toBe(2 * 2 + 2);
+    expect(commendationScore(earned, RULES)).toBe(0);
+  });
+
+  it('gives the town hall points to the highest town hall picked, only with two or more picked', () => {
+    const rows = rankCandidates([candidate('#TOP', 17), candidate('#LOW', 16)], CONTEXT, RULES);
     const byTag = new Map(rows.map((r) => [r.tag, r]));
-    expect(byTag.get('#TOP')!.breakdown.townHall).toBe(POINTS.townHall);
+    expect(byTag.get('#TOP')!.breakdown.townHall).toBe(10);
     expect(byTag.get('#LOW')!.breakdown.townHall).toBe(0);
+    const single = rankCandidates([candidate('#TOP', 17)], CONTEXT, rulesWith({ eligibility: { townHalls: [17] } }));
+    expect(single[0]!.breakdown.townHall).toBe(0);
+    // The highest picked, not the highest of the clans.
+    const picked = rankCandidates([candidate('#MAX', 18), candidate('#TOP', 17)], CONTEXT, RULES);
+    expect(picked.find((r) => r.tag === '#MAX')).toMatchObject({ status: 'ineligible', ineligibleReason: 'townHall', breakdown: { townHall: 0 } });
+    expect(picked.find((r) => r.tag === '#TOP')!.breakdown.townHall).toBe(10);
+  });
+
+  it('penalises new arrivals with the roles and days of the rules', () => {
+    const recently = new Date(NOW.getTime() - 3 * DAY);
+    const candidates = [
+      candidate('#NEW', 17, { joinedAt: recently }),
+      candidate('#OLD', 17, { joinedAt: new Date(NOW.getTime() - 100 * DAY) }),
+      // Elders and above who come back are not new.
+      candidate('#CO', 17, { role: 'coLeader', joinedAt: recently }),
+      candidate('#ELD', 17, { role: 'admin', joinedAt: recently }),
+    ];
+    const byTag = new Map(rankCandidates(candidates, CONTEXT, RULES).map((r) => [r.tag, r]));
     expect(byTag.get('#NEW')!.activity).toMatchObject({ newcomer: true });
     expect(byTag.get('#NEW')!.breakdown.activity).toBe(-5);
     expect(byTag.get('#OLD')!.breakdown.activity).toBe(0);
@@ -213,11 +309,45 @@ describe('CWL line-up scores', () => {
       expect(byTag.get(tag)!.activity).toMatchObject({ newcomer: false });
       expect(byTag.get(tag)!.breakdown.activity).toBe(0);
     }
+    const custom = rulesWith({ penalties: { newcomer: 8, newcomerDays: 2, newcomerRoles: ['member', 'admin'] } });
+    const customByTag = new Map(
+      rankCandidates([...candidates, candidate('#ELD1', 17, { role: 'admin', joinedAt: new Date(NOW.getTime() - DAY) })], CONTEXT, custom).map((r) => [
+        r.tag,
+        r,
+      ]),
+    );
+    // 3 days ago is no longer new with 2 days; an elder of yesterday is.
+    expect(customByTag.get('#NEW')!.breakdown.activity).toBe(0);
+    expect(customByTag.get('#ELD1')!.breakdown.activity).toBe(-8);
+  });
+
+  it('makes eligible only the players who meet every condition of the rules', () => {
+    const rules = rulesWith({ eligibility: { townHalls: [16, 17], minWarAttacks: 2, warPreferenceIn: true, maxCwlMissedAttacks: 1 } });
+    const fine = { war: FLAWLESS_WAR, warPreference: 'in' as const, cwl: lastCwl({ attacks: 6 }) };
+    expect(ineligibleReason(candidate('#OK', 17, fine), rules)).toBeNull();
+    expect(ineligibleReason(candidate('#TH', 15, fine), rules)).toBe('townHall');
+    expect(ineligibleReason(candidate('#NOTH', null, fine), rules)).toBe('townHall');
+    // Both attacks in every war played: one war with a single attack is enough to miss it.
+    expect(ineligibleReason(candidate('#FEW', 17, { ...fine, war: { ...FLAWLESS_WAR, attacksUsed: 7, fewestAttacks: 1 } }), rules)).toBe('warAttacks');
+    // No war played in the window: nothing to show.
+    expect(ineligibleReason(candidate('#NOWAR', 17, { ...fine, war: NO_WAR }), rules)).toBe('warAttacks');
+    // At least one attack per war: a war with one attack passes, a war without any does not.
+    const one = rulesWith({ eligibility: { ...rules.eligibility, minWarAttacks: 1 } });
+    expect(ineligibleReason(candidate('#ONE', 17, { ...fine, war: { ...FLAWLESS_WAR, attacksUsed: 5, fewestAttacks: 1 } }), one)).toBeNull();
+    expect(ineligibleReason(candidate('#ZERO', 17, { ...fine, war: { ...FLAWLESS_WAR, attacksUsed: 6, fewestAttacks: 0 } }), one)).toBe('warAttacks');
+    expect(ineligibleReason(candidate('#OUT', 17, { ...fine, warPreference: 'out' }), rules)).toBe('warPreference');
+    // A preference never read does not exclude.
+    expect(ineligibleReason(candidate('#UNREAD', 17, { ...fine, warPreference: null }), rules)).toBeNull();
+    expect(ineligibleReason(candidate('#MISS', 17, { ...fine, cwl: lastCwl({ attacks: 5 }) }), rules)).toBe('cwlMissed');
+    // Not in the last CWL: nothing missed.
+    expect(ineligibleReason(candidate('#NOCWL', 17, { ...fine, cwl: null }), rules)).toBeNull();
+    // The original rules ask for none of these.
+    expect(ineligibleReason(candidate('#OUT', 17, { warPreference: 'out', cwl: lastCwl({ attacks: 0 }) }), RULES)).toBeNull();
   });
 
   it('breaks an exact tie with the league, then the role', () => {
     const league = (id: number) => ({ id, name: `League ${id}`, iconUrl: null });
-    const { rows } = rankCandidates(
+    const rows = rankCandidates(
       [
         candidate('#AAA', 17, { name: 'Aaron', role: 'leader', league: league(105000010) }),
         candidate('#BBB', 17, { name: 'Bea', role: 'member', league: league(105000020) }),
@@ -227,6 +357,7 @@ describe('CWL line-up scores', () => {
         candidate('#FFF', 17, { name: 'Finn', role: 'member', league: null, war: FLAWLESS_WAR }),
       ],
       CONTEXT,
+      RULES,
     );
     // Leagues first (higher id first, unknown last), then the role among equal leagues.
     expect(rows.map((r) => r.tag)).toEqual(['#FFF', '#BBB', '#AAA', '#DDD', '#CCC']);
@@ -234,7 +365,7 @@ describe('CWL line-up scores', () => {
   });
 
   it('breaks an exact tie with the role: leader, co-leader, elder, member', () => {
-    const { rows } = rankCandidates(
+    const rows = rankCandidates(
       [
         candidate('#AAA', 17, { name: 'Aaron', role: 'member' }),
         candidate('#BBB', 17, { name: 'Bea', role: 'admin' }),
@@ -245,6 +376,7 @@ describe('CWL line-up scores', () => {
         candidate('#FFF', 17, { name: 'Finn', role: 'member', war: FLAWLESS_WAR }),
       ],
       CONTEXT,
+      RULES,
     );
     expect(rows.map((r) => r.tag)).toEqual(['#FFF', '#CCC', '#DDD', '#BBB', '#AAA', '#EEE']);
   });
@@ -256,13 +388,12 @@ describe('CWL line-up scores', () => {
       candidate('#BEST', 17, { cwl: lastCwl(), war: FLAWLESS_WAR, exclusion }),
       ...Array.from({ length: 20 }, (_, i) =>
         candidate(`#P${String(i).padStart(2, '0')}`, i % 2 ? 17 : 16, {
-          war: { wars: 2, attacksUsed: 4, attacksAvailable: 4, stars: Math.min(12, i), totalDestruction: 300 },
+          war: { wars: 2, attacksUsed: 4, attacksAvailable: 4, stars: Math.min(12, i), totalDestruction: 300, fewestAttacks: 2 },
         }),
       ),
       candidate('#NOTH', null),
     ];
-    const { maxTownHall, rows } = rankCandidates(candidates, CONTEXT);
-    expect(maxTownHall).toBe(17);
+    const rows = rankCandidates(candidates, CONTEXT, RULES);
     expect(rows.map((r) => r.rank)).toEqual(rows.map((_, i) => i + 1));
     // The excluded player keeps its place (first) but takes no slot.
     expect(rows[0]).toMatchObject({ tag: '#BEST', status: 'excluded', eligible: false, exclusion });
@@ -281,7 +412,7 @@ describe('CWL line-up scores', () => {
 describe('size of the line-up', () => {
   it('takes 30 starters and 5 reserves when asked', () => {
     const candidates = Array.from({ length: 40 }, (_, i) => candidate(`#S${String(i).padStart(2, '0')}`, 17));
-    const statuses = (size?: 15 | 30) => rankCandidates(candidates, CONTEXT, size).rows.map((r) => r.status);
+    const statuses = (size?: 15 | 30) => rankCandidates(candidates, CONTEXT, RULES, size).map((r) => r.status);
     const counts = (list: string[]) => [list.filter((s) => s === 'starter').length, list.filter((s) => s === 'reserve').length];
     expect(counts(statuses())).toEqual([15, 3]);
     expect(counts(statuses(30))).toEqual([30, 5]);
@@ -289,13 +420,14 @@ describe('size of the line-up', () => {
 });
 
 describe('line-up picked by hand', () => {
-  const { rows } = rankCandidates(
+  const rows = rankCandidates(
     [
       ...Array.from({ length: 19 }, (_, i) => candidate(`#P${String(i).padStart(2, '0')}`, 17, { war: { ...FLAWLESS_WAR, stars: 24 - i } })),
       candidate('#LOW', 15),
       candidate('#OUT', 17, { exclusion: { reason: null, untilRevoked: false, excludedBy: 'x', excludedAt: NOW.toISOString() } }),
     ],
     CONTEXT,
+    RULES,
   );
   const tags = (status: string) => rows.filter((r) => r.status === status).map((r) => r.tag);
 
@@ -320,7 +452,8 @@ describe('line-up picked by hand', () => {
     const many = rankCandidates(
       Array.from({ length: 40 }, (_, i) => candidate(`#M${String(i).padStart(2, '0')}`, 17, { war: { ...FLAWLESS_WAR, stars: 40 - i } })),
       CONTEXT,
-    ).rows;
+      RULES,
+    );
     const thirtyTags = { starters: many.slice(0, 30).map((r) => r.tag), reserves: [] };
     // 30 starters only for a line-up of 30, 15 only for one of 15.
     expect(applyLineup(many, thirtyTags)).toBeNull();
@@ -516,8 +649,7 @@ describe('GET /cwl/selection', () => {
     expect(result).toMatchObject({
       starters: 15,
       reserves: 3,
-      maxTownHall: 17,
-      minEligibleTownHall: 16,
+      rules: { eligibility: { townHalls: [16, 17] } },
       cwlSeason: '2026-10',
       warWindow: { days: 90, wars: 1 },
     });
@@ -551,6 +683,16 @@ describe('GET /cwl/selection', () => {
     expect(alice.breakdown.war).toBeGreaterThan(0);
     // Bob: town hall 15, too low; his gold is from an older season; not in the last CWL; profile never read.
     expect(bob).toMatchObject({ eligible: false, status: 'ineligible', heroes: null, cwl: null, war: { maxPoints: 65 } });
+
+    // Attacks needed in every regular war: Alice used 1 of 2 in hers; Carol played none in the window.
+    const boss = await admin();
+    const reasons = async (minWarAttacks: number) => {
+      const preview = await call(previewRules, { token: boss, body: { rules: rulesWith({ eligibility: { ...RULES.eligibility, minWarAttacks } }) } });
+      expect(preview.status).toBe(200);
+      return Object.fromEntries(preview.body.result.players.map((p: { tag: string; ineligibleReason: string | null }) => [p.tag, p.ineligibleReason]));
+    };
+    expect(await reasons(1)).toMatchObject({ '#AAA111': null, '#CCC333': 'warAttacks' });
+    expect(await reasons(2)).toMatchObject({ '#AAA111': 'warAttacks', '#CCC333': 'warAttacks' });
   });
 });
 
@@ -925,6 +1067,7 @@ describe('data for the line-up', () => {
             },
             { name: 'Battle Machine', level: 30, maxLevel: 35, village: 'builderBase' },
           ],
+          warPreference: 'out',
         },
       },
       '/players/%23ERR333': { status: 503, body: { reason: 'inMaintenance' } },
@@ -934,6 +1077,7 @@ describe('data for the line-up', () => {
     expect(await PlayerModel.findOne({ tag: '#AAA111' }).lean()).toMatchObject({
       heroes: [{ name: 'Barbarian King', level: 90, maxLevel: 100 }],
       equipment: [{ name: 'Rage Vial', level: 10, maxLevel: 18 }],
+      warPreference: 'out',
       profileSyncedAt: NOW,
     });
     expect(coc).toHaveBeenCalledTimes(2);
@@ -980,5 +1124,190 @@ describe('data for the line-up', () => {
     expect((await PlayerModel.findOne({ tag: '#AAA111' }).lean())!.joinedAt).toEqual(back);
     await syncMembers(new Date('2026-11-12T00:00:00Z'));
     expect((await PlayerModel.findOne({ tag: '#AAA111' }).lean())!.joinedAt).toEqual(back);
+  });
+});
+
+describe('rules of the ranking', () => {
+  async function seedRanked() {
+    await PlayerModel.create([
+      { tag: '#TH17A', name: 'Ada', role: 'member', clanTag: NERA, townHallLevel: 17, inClan: true, warPreference: 'out' },
+      { tag: '#TH16B', name: 'Bea', role: 'member', clanTag: NERA, townHallLevel: 16, inClan: true },
+      { tag: '#TH15C', name: 'Cid', role: 'member', clanTag: ROSSA, townHallLevel: 15, inClan: true },
+    ]);
+  }
+
+  it('are read and saved by administrators and the leader of Crociata Nera only', async () => {
+    await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
+    const member = await register('member', ['#MEMBER']);
+    const leader = await register('leader', ['#LEADER']);
+    const chief = await register('chief', ['#CHIEF']);
+    const boss = await admin();
+    for (const token of [member, leader]) {
+      expect((await call(getRules, { token })).status).toBe(403);
+      expect((await call(putRules, { token, body: { rules: RULES } })).status).toBe(403);
+      expect((await call(previewRules, { token, body: { rules: RULES } })).status).toBe(403);
+    }
+    expect((await call(getRules)).status).toBe(401);
+    for (const token of [chief, boss]) expect((await call(getRules, { token })).status).toBe(200);
+  });
+
+  it('start from the original rules and keep a history of who changed what', async () => {
+    await CwlSelectionRulesModel.deleteMany({});
+    const boss = await admin();
+    const first = await call(getRules, { token: boss });
+    expect(first.body.result).toMatchObject({ rules: DEFAULT_RULES, defaults: DEFAULT_RULES, updatedAt: null, updatedBy: null, history: [] });
+
+    const changed = structuredClone(DEFAULT_RULES);
+    changed.war.points = 35;
+    changed.league.legend1 = 10;
+    changed.eligibility.townHalls = [19, 17, 18, 19];
+    const saved = await call(putRules, { token: boss, body: { rules: changed } });
+    expect(saved.status).toBe(200);
+    expect(saved.body.messages).toEqual([{ key: 'SUCCESS.CWL_RULES_SAVED' }]);
+    expect(saved.body.result).toMatchObject({
+      rules: { war: { points: 35 }, league: { legend1: 10 }, eligibility: { townHalls: [17, 18, 19] } },
+      updatedBy: 'boss',
+      history: [
+        {
+          changedBy: 'boss',
+          restoredDefaults: false,
+          changes: [
+            { path: 'eligibility.townHalls', from: [18, 19], to: [17, 18, 19] },
+            { path: 'war.points', from: 40, to: 35 },
+            { path: 'league.legend1', from: 5, to: 10 },
+          ],
+        },
+      ],
+    });
+
+    // The same rules again: nothing to record.
+    await call(putRules, { token: boss, body: { rules: changed } });
+    // Back to the originals.
+    const restored = await call(putRules, { token: boss, body: { rules: DEFAULT_RULES, restoredDefaults: true } });
+    expect(restored.body.result.rules).toEqual(DEFAULT_RULES);
+    expect(restored.body.result.history.map((h: { restoredDefaults: boolean }) => h.restoredDefaults)).toEqual([true, false]);
+  });
+
+  it('refuse rules whose most points are not 100, without town halls or with a cap below one penalty', async () => {
+    const boss = await admin();
+    const put = (rules: unknown) => call(putRules, { token: boss, body: { rules } });
+    const notHundred = (await put({ ...DEFAULT_RULES, war: { ...DEFAULT_RULES.war, points: 41 } })).body;
+    expect(notHundred.messages).toEqual([{ key: 'ERROR.CWL_RULES_TOTAL_NOT_100', field: 'rules' }]);
+    // One town hall only: its 10 points must go elsewhere.
+    expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [19] } })).body.messages).toEqual([
+      { key: 'ERROR.CWL_RULES_TOTAL_NOT_100', field: 'rules' },
+    ]);
+    expect(
+      (await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [19] }, war: { ...DEFAULT_RULES.war, points: 50 } })).status,
+    ).toBe(200);
+    expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [] } })).body.messages).toContainEqual({
+      key: 'ERROR.CWL_RULES_TOWN_HALL_REQUIRED',
+      field: 'rules.eligibility.townHalls',
+    });
+    expect((await put({ ...DEFAULT_RULES, penalties: { ...DEFAULT_RULES.penalties, missedAttack: 5, missedAttacksMax: 4 } })).body.messages).toContainEqual({
+      key: 'ERROR.CWL_RULES_PENALTY_CAP_TOO_LOW',
+      field: 'rules.penalties.missedAttacksMax',
+    });
+    expect((await put({ ...DEFAULT_RULES, war: { ...DEFAULT_RULES.war, windowDays: 2 } })).status).toBe(400);
+    expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [20] } })).status).toBe(400);
+    // A regular war has two attacks per player.
+    expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, minWarAttacks: 3 } })).status).toBe(400);
+    expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, minWarAttacks: 2 } })).status).toBe(200);
+    expect((await put({ ...DEFAULT_RULES, league: { ...DEFAULT_RULES.league, extra: 1 } })).status).toBe(400);
+  });
+
+  it('rank the open selection at once, and show it to every member', async () => {
+    await seedAllianceRosters(['#MEMBER'], [], ['#CHIEF']);
+    const member = await register('member', ['#MEMBER']);
+    const chief = await register('chief', ['#CHIEF']);
+    await seedRanked();
+    const before = (await call(getSelection, { token: member })).body.result;
+    expect(before.rules.eligibility.townHalls).toEqual([16, 17]);
+    expect(before.players.map((p: { tag: string; status: string }) => [p.tag, p.status])).toEqual([
+      ['#TH17A', 'starter'],
+      ['#TH16B', 'starter'],
+      ['#TH15C', 'ineligible'],
+    ]);
+
+    const rules = rulesWith({ eligibility: { townHalls: [15, 16, 17], warPreferenceIn: true } });
+    await call(putRules, { token: chief, body: { rules } });
+    const after = (await call(getSelection, { token: member })).body.result;
+    expect(after.rules.eligibility).toMatchObject({ townHalls: [15, 16, 17], warPreferenceIn: true });
+    expect(after.rulesUpdatedAt).not.toBeNull();
+    const byTag = new Map(after.players.map((p: { tag: string }) => [p.tag, p]));
+    expect(byTag.get('#TH17A')).toMatchObject({ status: 'ineligible', ineligibleReason: 'warPreference', eligible: false });
+    expect(byTag.get('#TH15C')).toMatchObject({ status: 'starter', ineligibleReason: null });
+  });
+
+  it('try rules on the open selection without saving them', async () => {
+    const chief = await admin();
+    await seedRanked();
+    const rules = rulesWith({ eligibility: { townHalls: [15, 16, 17] }, war: { windowDays: 30 } });
+    const res = await call(previewRules, { token: chief, body: { rules } });
+    expect(res.status).toBe(200);
+    expect(res.body.result).toMatchObject({ rules: { eligibility: { townHalls: [15, 16, 17] } }, rulesUpdatedAt: null, warWindow: { days: 30 } });
+    expect(res.body.result.players.every((p: { status: string }) => p.status === 'starter')).toBe(true);
+    // Nothing saved.
+    expect((await CwlSelectionRulesModel.findOne().lean())!.rules).toEqual(RULES);
+    expect((await call(previewRules, { token: chief, body: { rules: { ...rules, heroes: { points: 25, levelsShare: 50 } } } })).body.messages).toEqual([
+      { key: 'ERROR.CWL_RULES_TOTAL_NOT_100', field: 'rules' },
+    ]);
+  });
+
+  it('count the other commendations earned in the window of the wars', async () => {
+    await seedRanked();
+    const now = new Date();
+    const award = (periodKey: string, awardedAt: Date) => ({
+      periodKey,
+      playerTag: '#TH16B',
+      playerName: 'Bea',
+      commendationId: '95000031',
+      type: 'perfectWar',
+      tier: null,
+      awardedAt,
+    });
+    await CommendationAwardModel.create([
+      award('war:a', new Date(now.getTime() - DAY)),
+      award('war:b', new Date(now.getTime() - 2 * DAY)),
+      // Before the window: does not count.
+      award('war:c', new Date(now.getTime() - 100 * DAY)),
+    ]);
+    const rules = rulesWith({
+      commendations: { ...DEFAULT_RULES.commendations, perfectWar: { points: 3, maxCount: 5 } },
+      war: { points: 25 },
+    });
+    const ranking = await previewRanking(rules, now);
+    expect(ranking.players.find((p) => p.tag === '#TH16B')!.breakdown.commendations).toBe(6);
+  });
+
+  it('stay with a closed selection, and give the original ones to a ranking frozen before them', async () => {
+    const boss = await admin();
+    await seedRanked();
+    const now = new Date();
+    const season = await ensureOpenSelection(now);
+    await closeSelection(season, null, now);
+    await call(putRules, { token: boss, body: { rules: rulesWith({ eligibility: { townHalls: [15, 16, 17] } }) } });
+    expect((await getCwlSelection(season, now)).rules.eligibility.townHalls).toEqual([16, 17]);
+
+    // Frozen before the rules: the town halls eligible then, the original rules otherwise.
+    await CwlSelectionModel.collection.updateOne(
+      { season },
+      {
+        $unset: { 'ranking.rules': '', 'ranking.rulesUpdatedAt': '', 'ranking.players.$[].ineligibleReason': '', 'ranking.players.$[].breakdown.commendations': '' },
+        $set: { 'ranking.maxTownHall': 17, 'ranking.minEligibleTownHall': 16 },
+      },
+    );
+    const legacy = await getCwlSelection(season, now);
+    expect(legacy.rules).toEqual({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, townHalls: [16, 17] } });
+    expect(legacy).not.toHaveProperty('maxTownHall');
+    expect(legacy.players.find((p) => p.tag === '#TH15C')).toMatchObject({ status: 'ineligible', ineligibleReason: 'townHall' });
+    expect(legacy.players.every((p) => p.breakdown.commendations === 0)).toBe(true);
+  });
+
+  it('fall back to the original rules when the saved ones no longer fit', async () => {
+    await CwlSelectionRulesModel.updateOne({}, { $set: { 'rules.war.points': 70 } });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const boss = await admin();
+    expect((await call(getRules, { token: boss })).body.result).toMatchObject({ rules: DEFAULT_RULES, updatedAt: null });
   });
 });

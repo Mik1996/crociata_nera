@@ -17,6 +17,7 @@ const profileSchema = z
     heroes: z
       .array(levelSchema.extend({ village: z.string().optional(), equipment: z.array(levelSchema).optional() }))
       .default([]),
+    warPreference: z.enum(['in', 'out']).optional(),
   })
   .passthrough();
 
@@ -28,7 +29,7 @@ export interface ProfileSyncResult {
 /**
  * Reads the profile (`GET /players/{tag}`) of the current members of the main clan never read or read more than
  * {@link PROFILE_TTL_MS} ago, at most {@link PROFILES_PER_RUN}, oldest first, and saves their home
- * village heroes and the equipment the heroes wear (CWL line-up). A failure skips that player only,
+ * village heroes, the equipment the heroes wear and the war preference (CWL line-up). A failure skips that player only,
  * for {@link PROFILE_RETRY_MS}: players that keep failing never hold back the others.
  */
 export async function syncPlayerProfiles(now = new Date()): Promise<ProfileSyncResult> {
@@ -48,7 +49,7 @@ export async function syncPlayerProfiles(now = new Date()): Promise<ProfileSyncR
   const result: ProfileSyncResult = { refreshed: 0, failed: 0 };
   for (const { tag } of due) {
     try {
-      const { heroes } = profileSchema.parse(await fetchPlayer(tag));
+      const { heroes, warPreference } = profileSchema.parse(await fetchPlayer(tag));
       const home = heroes.filter((h) => !h.village || h.village === 'home');
       const level = (l: z.infer<typeof levelSchema>) => ({ name: l.name, level: l.level, maxLevel: l.maxLevel });
       await PlayerModel.updateOne(
@@ -57,6 +58,7 @@ export async function syncPlayerProfiles(now = new Date()): Promise<ProfileSyncR
           $set: {
             heroes: home.map(level),
             equipment: home.flatMap((h) => (h.equipment ?? []).map(level)),
+            warPreference: warPreference ?? null,
             profileSyncedAt: now,
             profileAttemptedAt: now,
           },

@@ -98,6 +98,7 @@ const NAMES = [
   'sports_esports',
   'tag',
   'trending_down',
+  'tune',
   'unarchive',
   'verified',
   'visibility',

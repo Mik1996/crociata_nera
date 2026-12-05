@@ -189,7 +189,7 @@
     "leader": "Capo",
     "coLeader": "Co-capo",
     "elder": "Anziano",
-    "member": "Membro"
+    "member": "Recluta"
   },
   "stars": {
     "label": "{{value}} stelle su {{max}}"
@@ -516,7 +516,8 @@
     "ANNOUNCEMENT_SCHEDULED": "Pubblicazione programmata.",
     "ANNOUNCEMENT_UNSCHEDULED": "Programmazione annullata: lo pubblicherai tu.",
     "RSVP_BUTTONS_ADDED": "Pulsanti di adesione aggiunti.",
-    "RSVP_BUTTONS_REMOVED": "Pulsanti di adesione tolti."
+    "RSVP_BUTTONS_REMOVED": "Pulsanti di adesione tolti.",
+    "CWL_RULES_SAVED": "Regole salvate: la classifica della selezione aperta le segue già."
   },
   "ERROR": {
     "UNAUTHORIZED": "Devi accedere per continuare.",
@@ -620,7 +621,10 @@
     "CWL_LINEUP_NOT_VALID": "La formazione non è valida: controlla titolari e riserve (al massimo 15 e 3, solo giocatori idonei) e riprova.",
     "CWL_LINEUP_SIZE_NOT_VALID": "La formazione può avere solo 15 o 30 titolari.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "Questo annuncio non è un annuncio di guerra.",
-    "SCHEDULE_IN_THE_PAST": "L'ora di pubblicazione deve essere nel futuro."
+    "SCHEDULE_IN_THE_PAST": "L'ora di pubblicazione deve essere nel futuro.",
+    "CWL_RULES_TOTAL_NOT_100": "I punti massimi delle regole devono sommare esattamente 100.",
+    "CWL_RULES_TOWN_HALL_REQUIRED": "Scegli almeno un municipio idoneo.",
+    "CWL_RULES_PENALTY_CAP_TOO_LOW": "Il massimo della penalità non può essere inferiore ai punti tolti per un attacco."
   },
   "welcome": {
     "clanLevel": "Livello {{n}}",
@@ -1477,7 +1481,6 @@
     },
     "facts": {
       "townHall": "Municipi idonei",
-      "townHallRange": "TH {{min}}–{{max}}",
       "noSeasons": "Nessuna stagione chiusa",
       "wars": "Guerre considerate",
       "warsValue": "Ultimi {{days}} giorni, tutti i clan ({{n}} guerre)",
@@ -1485,16 +1488,81 @@
     },
     "rules": {
       "title": "Come si calcola la classifica",
-      "eligibility": "Idonei: i giocatori di {{clans}} con il municipio più alto tra i clan e quelli di un livello sotto, non esclusi. Gli altri restano in fondo alla classifica.",
-      "cwl": "Ultima CWL, giocata in {{clansOr}} (fino a 25 punti): encomi fino a 12 (Certezza di Lega 5, Guerriero di Lega 3, Campione di Lega 5, Leggenda della Lega 7) e stelle per attacco e distruzione fino a 13; con meno di 3 attacchi il rendimento si riduce in proporzione.",
-      "war": "Guerre normali degli ultimi 90 giorni, in tutti i clan {{allianceOf}} (fino a 40 punti): stelle per attacco e distruzione (75%) e attacchi usati (25%); con meno di 8 attacchi il punteggio si riduce in proporzione.",
-      "order": "A parità di punteggio passa avanti il municipio più alto, poi chi appartiene a una lega più alta, poi il ruolo più alto (capo, co-capo, anziano, membro). I primi {{starters}} idonei sono i titolari (blu), i {{reserves}} successivi sono le riserve (verde).",
-      "heroes": "Eroi (fino a 20 punti): livelli degli eroi (due terzi) e dell'equipaggiamento indossato (un terzo) rispetto ai livelli massimi del gioco; un eroe non ancora sbloccato conta zero. Il profilo di ogni giocatore viene riletto ogni 6 ore circa.",
-      "townHall": "Municipio: 10 punti a chi ha il municipio più alto tra i clan.",
-      "league": "Lega (fino a 5 punti): 1 punto in Lega Elettro 31, 2 in Elettro 32, 3 in Elettro 33, 4 in Leggende III, 5 in Leggende II e I; nessun punto nelle leghe più basse.",
-      "penalties": "Penalità: 3 punti per ogni attacco saltato nell'ultima CWL (al massimo 15); 5 punti alle reclute entrate nei clan {{allianceOf}} da meno di 14 giorni: anziani, co-capi e capi che rientrano non sono penalizzati.",
-      "exclusions": "Gli amministratori e il capo di {{mainClan}} possono escludere un giocatore (ad esempio per un'assenza annunciata): resta al suo posto in classifica, segnato come escluso, e il suo posto in squadra passa al successivo. L'esclusione vale solo per la stagione in corso, a meno che non sia «fino a revoca».",
-      "noCwl": "Chi non era nello schieramento dell'ultima CWL non perde i suoi 25 punti: passano alle guerre normali, che valgono fino a 65. Così anche senza CWL si può arrivare a 100."
+      "upTo": "{{title}} (fino a {{n}} punti)",
+      "point": "{{n}} punto",
+      "points": "{{n}} punti",
+      "item": "{{label}}: {{value}}",
+      "eligibility": {
+        "title": "Chi è idoneo",
+        "text": "I giocatori di {{clans}} che rispettano tutte queste condizioni; gli altri restano in fondo alla classifica.",
+        "townHall": "Municipio {{townHalls}}",
+        "attacksOne": "Almeno un attacco in ogni guerra normale giocata negli ultimi {{days}} giorni",
+        "attacksBoth": "Entrambi gli attacchi in ogni guerra normale giocata negli ultimi {{days}} giorni",
+        "preference": "Preferenza guerra «dentro»",
+        "missed": "Attacchi saltati nell'ultima CWL: al massimo {{n}}",
+        "notExcluded": "Non esclusi"
+      },
+      "cwl": {
+        "title": "Ultima CWL",
+        "text": "Giocata in {{clansOr}}; degli encomi di lega conta solo il grado ottenuto.",
+        "performance": "Stelle per attacco e distruzione: fino a {{value}}",
+        "scaled": "Con meno di {{n}} attacchi il rendimento si riduce in proporzione"
+      },
+      "commendations": {
+        "title": "Altri encomi",
+        "text": "Medaglie vinte negli ultimi {{days}} giorni, una per periodo.",
+        "times": "al massimo {{n}} volte"
+      },
+      "war": {
+        "title": "Guerre normali",
+        "text": "Ultimi {{days}} giorni, in tutti i clan {{allianceOf}}.",
+        "quality": "Stelle per attacco e distruzione",
+        "used": "Attacchi usati",
+        "scaled": "Con meno di {{n}} attacchi il punteggio si riduce in proporzione",
+        "noCwl": "Chi non era nello schieramento dell'ultima CWL non perde i suoi {{cwl}} punti: passano qui, fino a {{total}}"
+      },
+      "attackQuality": {
+        "title": "Qualità di un attacco",
+        "text": "Vale per la CWL e per le guerre normali.",
+        "stars": "Stelle",
+        "destruction": "Distruzione"
+      },
+      "heroes": {
+        "title": "Eroi",
+        "text": "Rispetto ai livelli massimi del gioco; un eroe non ancora sbloccato conta zero. Il profilo di ogni giocatore viene riletto ogni 6 ore circa.",
+        "levels": "Livelli degli eroi",
+        "equipment": "Livelli dell'equipaggiamento indossato"
+      },
+      "townHall": {
+        "title": "Municipio",
+        "text": "{{points}} a chi ha il municipio {{level}}."
+      },
+      "league": {
+        "title": "Lega",
+        "none": "Nessun punto: {{list}}"
+      },
+      "penalties": {
+        "title": "Penalità",
+        "missed": "{{points}} per ogni attacco saltato nell'ultima CWL, al massimo {{max}}",
+        "newcomer": "{{points}} a chi è entrato nei clan {{allianceOf}} da meno di {{days}} giorni ({{roles}})"
+      },
+      "exclusions": {
+        "title": "Esclusioni",
+        "text": "Gli amministratori e il capo di {{mainClan}} possono escludere un giocatore (ad esempio per un'assenza annunciata): resta al suo posto in classifica, segnato come escluso, e il suo posto in squadra passa al successivo. L'esclusione vale solo per la stagione in corso, a meno che non sia «fino a revoca»."
+      },
+      "order": {
+        "title": "A parità di punteggio",
+        "text": "Passa avanti, nell'ordine:",
+        "townHall": "il municipio più alto",
+        "league": "chi è in una lega più alta",
+        "role": "il ruolo più alto (capo, co-capo, anziano, recluta)"
+      },
+      "lineup": {
+        "title": "Squadra",
+        "text": "I primi {{starters}} idonei sono i titolari (blu), i {{reserves}} successivi sono le riserve (verde)."
+      },
+      "updatedAt": "Regole aggiornate il {{date}}.",
+      "original": "Regole originali del sito."
     },
     "generatedAt": "Calcolata il {{date}}",
     "ranking": "Classifica ({{n}})",
@@ -1524,7 +1592,8 @@
       "townHall": "Municipio",
       "league": "Lega",
       "missedAttacks": "Attacchi saltati ultima CWL",
-      "activity": "Attività"
+      "activity": "Attività",
+      "commendations": "Altri encomi"
     },
     "penalty": "Penalità {{n}}",
     "cwlWars": "{{stars}} ★ · {{attacks}}/{{wars}} attacchi",
@@ -1613,6 +1682,13 @@
       "label": "Formazione",
       "option": "{{starters}} + {{reserves}}",
       "tooltip": "{{starters}} titolari e {{reserves}} riserve"
+    },
+    "editRules": "Regole",
+    "ineligible": {
+      "townHall": "Municipio non ammesso",
+      "warAttacks": "Attacchi mancati in guerra",
+      "warPreference": "Preferenza guerra «fuori»",
+      "cwlMissed": "Troppi attacchi saltati nell'ultima CWL"
     }
   },
   "publishing": {
@@ -1962,5 +2038,192 @@
       }
     },
     "waiting": "In attesa di una decisione"
+  },
+  "cwlRules": {
+    "title": "Regole della selezione CWL",
+    "back": "Selezione",
+    "lead": "Decidi chi può essere schierato e quanto vale ogni criterio. Il totale dei punti ottenibili deve fare 100; l'anteprima mostra come cambia la classifica prima di salvare. Le regole salvate valgono per la selezione aperta e per le prossime; le selezioni chiuse tengono le loro.",
+    "upTo": "fino a {{n}} punti",
+    "fullConfidenceHint": "Con meno attacchi il punteggio si riduce in proporzione; 0: mai ridotto.",
+    "units": {
+      "points": "punti",
+      "attacks": "attacchi",
+      "days": "giorni"
+    },
+    "budget": {
+      "ok": "Totale perfetto: si può salvare.",
+      "missing": "Mancano {{n}} punti per arrivare a 100.",
+      "excess": "{{n}} punti di troppo: togline da qualche parte.",
+      "label": "Punti ottenibili: {{n}} su 100"
+    },
+    "parts": {
+      "cwl": "Ultima CWL",
+      "commendations": "Altri encomi",
+      "war": "Guerre",
+      "heroes": "Eroi",
+      "townHall": "Municipio",
+      "league": "Lega"
+    },
+    "actions": {
+      "restore": "Ripristina originali",
+      "restoreHint": "Rimette nel modulo le regole originali del sito; diventano effettive con «Salva».",
+      "discard": "Annulla modifiche",
+      "save": "Salva"
+    },
+    "sections": {
+      "eligibility": "Chi può essere schierato",
+      "attackQuality": "Qualità di un attacco",
+      "cwl": "Ultima CWL",
+      "commendations": "Altri encomi",
+      "war": "Guerre normali",
+      "heroes": "Eroi",
+      "townHall": "Municipio",
+      "league": "Lega",
+      "penalties": "Penalità"
+    },
+    "eligibility": {
+      "intro": "Solo chi rispetta tutte le condizioni prende un posto in squadra; gli altri restano in classifica, in fondo.",
+      "townHalls": "Municipi idonei",
+      "pickTop": "I {{n}} più alti",
+      "townHallRequired": "Scegli almeno un municipio.",
+      "minWarAttacks": "Attacchi in ogni guerra normale",
+      "minWarAttacksHint": "Ogni guerra della finestra a cui il giocatore ha partecipato (almeno una).",
+      "attacksPerWar": {
+        "0": "Nessun minimo",
+        "1": "Almeno 1",
+        "2": "Tutti e 2"
+      },
+      "warPreferenceIn": "Solo con la preferenza guerra «dentro»",
+      "warPreferenceHint": "Chi ha il profilo non ancora letto non viene escluso.",
+      "maxCwlMissed": "Massimo di attacchi saltati nell'ultima CWL"
+    },
+    "cwl": {
+      "intro": "Punti degli encomi di Lega e del rendimento nell'ultima CWL, giocata in uno qualsiasi dei clan.",
+      "strikerNote": "Guerriero, Campione e Leggenda della Lega sono tre gradi dello stesso encomio: conta solo quello ottenuto (nel totale entra il più alto).",
+      "performance": "Stelle per attacco e distruzione",
+      "fullConfidence": "Attacchi per il rendimento pieno",
+      "noCwl": "Chi non era nello schieramento non perde questi {{n}} punti: passano alle guerre normali."
+    },
+    "commendations": {
+      "intro": "Encomi vinti negli ultimi {{days}} giorni (la finestra delle guerre): punti per ogni medaglia, una per periodo, contando al massimo il numero di volte scelto.",
+      "champion": "Podio del mese",
+      "perfect": "Precisione in attacco",
+      "giantSlayer": "3 stelle su municipi più alti",
+      "wall": "Solidità in difesa",
+      "tireless": "Nessun attacco saltato",
+      "present": "Presenza in guerra",
+      "capitalRaider": "Raid Weekend",
+      "donor": "Donazioni"
+    },
+    "war": {
+      "intro": "Guerre normali di tutti i clan nella finestra scelta.",
+      "quality": "qualità degli attacchi",
+      "used": "attacchi usati",
+      "stars": "stelle",
+      "destruction": "distruzione",
+      "qualityNote": "La qualità di un attacco (stelle e distruzione) vale anche per il rendimento in CWL."
+    },
+    "heroes": {
+      "levels": "livelli degli eroi",
+      "equipment": "equipaggiamento"
+    },
+    "townHall": {
+      "intro": "Punti a chi ha il municipio {{level}}, il più alto tra quelli scelti.",
+      "single": "Con un solo municipio idoneo questi punti non vengono dati: distribuiscili negli altri criteri."
+    },
+    "league": {
+      "intro": "Punti per ogni lega, anche negativi per toglierne. Nel totale entra il valore più alto."
+    },
+    "leagues": {
+      "lower": "Leghe inferiori o nessuna",
+      "dragon28": "Drago 28",
+      "dragon29": "Drago 29",
+      "dragon30": "Drago 30",
+      "electro31": "Elettro 31",
+      "electro32": "Elettro 32",
+      "electro33": "Elettro 33",
+      "legend3": "Leggende III",
+      "legend2": "Leggende II",
+      "legend1": "Leggende I"
+    },
+    "penalties": {
+      "intro": "Punti tolti dal punteggio; non contano nel totale di 100.",
+      "capTooLow": "Non può essere inferiore ai punti per un attacco."
+    },
+    "roles": {
+      "member": "Recluta",
+      "admin": "Anziano",
+      "coLeader": "Co-capo",
+      "leader": "Capo"
+    },
+    "preview": {
+      "title": "Anteprima",
+      "idle": "Cambia una regola per vedere come si muove la classifica della selezione aperta.",
+      "invalid": "Completa le regole (totale 100) per vedere l'anteprima.",
+      "failed": "Anteprima non disponibile: riprova tra poco.",
+      "same": "Nessun cambiamento nella classifica.",
+      "summary": "Entrano {{in}} · escono {{out}}",
+      "entering": "Entrano in squadra",
+      "leaving": "Escono dalla squadra",
+      "shifts": "Spostamenti in classifica",
+      "loading": "Calcolo in corso…"
+    },
+    "history": {
+      "title": "Storico delle modifiche",
+      "empty": "Le regole originali non sono mai state cambiate.",
+      "restored": "Originali ripristinate",
+      "changes": "{{n}} valori cambiati",
+      "none": "nessuno",
+      "yes": "sì",
+      "no": "no"
+    },
+    "fields": {
+      "eligibility": {
+        "townHalls": "Municipi",
+        "minWarAttacks": "Attacchi in ogni guerra",
+        "warPreferenceIn": "Solo preferenza «dentro»",
+        "maxCwlMissedAttacks": "Massimo attacchi saltati"
+      },
+      "attackQuality": {
+        "starsShare": "Stelle / distruzione"
+      },
+      "cwl": {
+        "allAttacks": "Certezza di Lega",
+        "striker": {
+          "bronze": "Guerriero di Lega",
+          "silver": "Campione di Lega",
+          "gold": "Leggenda della Lega"
+        },
+        "performance": "Rendimento",
+        "fullConfidenceAttacks": "Attacchi per il rendimento pieno"
+      },
+      "war": {
+        "points": "Punti massimi",
+        "windowDays": "Finestra",
+        "qualityShare": "Qualità / attacchi usati",
+        "fullConfidenceAttacks": "Attacchi per il punteggio pieno"
+      },
+      "heroes": {
+        "points": "Punti massimi",
+        "levelsShare": "Livelli / equipaggiamento"
+      },
+      "townHall": {
+        "points": "Punti al municipio più alto"
+      },
+      "penalties": {
+        "missedAttack": "Per attacco saltato",
+        "missedAttacksMax": "Massimo per attacchi saltati",
+        "newcomer": "Nuovi arrivati",
+        "newcomerDays": "Nuovo per meno di",
+        "newcomerRoles": "Ruoli penalizzati come nuovi"
+      },
+      "bonus": {
+        "points": "Punti",
+        "maxCount": "Volte al massimo",
+        "bronze": "bronzo",
+        "silver": "argento",
+        "gold": "oro"
+      }
+    }
   }
 }

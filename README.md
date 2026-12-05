@@ -461,6 +461,34 @@ minimo di guerre e nascondere gli ex membri.
 Il sito e il backend girano sulla VPS dietro Caddy, che serve l'app e inoltra `/api/v1` al backend: vedi
 [Pubblicazione](#pubblicazione-vps). La chiave API deve autorizzare l'IP pubblico della VPS.
 
+## Selezione CWL
+
+La pagina `/cwl-selection` (solo Crociata Nera) mette in classifica i giocatori della Crociata per la formazione
+della prossima Lega: titolari e riserve sono i primi idonei della classifica. Sotto "Come si calcola la classifica"
+tutti i membri leggono le regole in uso, scritte a partire dai valori salvati (le parti che valgono zero non compaiono).
+
+Le **regole** si cambiano da `/cwl-selection/rules` (pulsante "Regole"), solo per gli amministratori e il capo di
+Crociata Nera:
+
+- **idoneità**: i municipi ammessi (caselle 1–19, non più "il più alto meno uno"), gli attacchi da fare in ogni guerra
+  normale della finestra (nessun minimo, almeno 1 o tutti e 2; serve almeno una guerra giocata), la preferenza di guerra "dentro", un massimo di attacchi mancati nell'ultima CWL;
+- **ultima CWL**: punti degli encomi di lega (tutti gli attacchi, Guerriero/Campione/Leggenda) e del rendimento, con
+  gli attacchi che danno piena fiducia;
+- **altri encomi** (es. Guerra perfetta): punti per medaglia, contati fino a N volte, se assegnati nella finestra delle
+  guerre;
+- **guerre normali**: punti, finestra in giorni, peso qualità/attacchi usati, attacchi per la piena fiducia; la quota
+  stelle/distruzione della qualità di un attacco vale anche per la CWL. Chi non era nell'ultima CWL ne prende i punti
+  sulle guerre;
+- **eroi** (punti e peso livelli/equipaggiamento), **municipio più alto** (non conta se se ne ammette uno solo: quei
+  punti vanno messi altrove), **lega** (punti per lega da Drago 28 a Leggenda I, anche negativi);
+- **penalità**: attacchi CWL mancati (per attacco e massimo) e nuovi arrivati (punti, giorni, ruoli a cui si applica).
+
+Il modulo si salva solo se il **massimo ottenibile è esattamente 100** (nessuna normalizzazione); mentre si modifica,
+un'anteprima mostra chi entra, chi esce e chi si sposta in classifica. "Ripristina originali" rimette i valori di
+partenza (da salvare). Ogni salvataggio finisce nello storico delle modifiche (chi, quando, cosa). Le regole valgono
+per la selezione aperta, indipendentemente dalla stagione; una selezione chiusa conserva le regole con cui è stata
+congelata. Esclusioni e ordine a parità di punteggio non cambiano.
+
 ## Clan dell'alleanza
 
 Il **clan principale** è `CLAN_TAG` (impostazione del backend): è sempre seguito, sempre primo e non si archivia. Gli

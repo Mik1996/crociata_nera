@@ -5,6 +5,7 @@ import type {
   ContentTable,
   ContentText,
   CustomTableLayout,
+  Margins,
   TableCell,
   TDocumentDefinitions,
 } from 'pdfmake/interfaces';
@@ -413,12 +414,24 @@ function notes(list: PdfNotes, theme: PdfTheme): Content {
         canvas: [{ type: 'rect', x: 0, y: 0, w: 60, h: 1.5, color: theme.ember }],
         margin: [0, 0, 0, 12],
       },
-      {
-        ul: [...list.items],
-        fontSize: 9.5,
-        lineHeight: 1.3,
-        markerColor: theme.gold,
-      },
+      ...(list.items?.length
+        ? [{ ul: [...list.items], fontSize: 9.5, lineHeight: 1.3, markerColor: theme.gold }]
+        : []),
+      ...(list.sections ?? []).map(
+        (section): Content => ({
+          stack: [
+            { text: section.title, bold: true, fontSize: 10.5, color: theme.goldText },
+            ...(section.text ? [{ text: section.text, margin: [0, 2, 0, 0] as Margins }] : []),
+            ...(section.items.length
+              ? [{ ul: [...section.items], markerColor: theme.gold, margin: [0, 2, 0, 0] as Margins }]
+              : []),
+          ],
+          fontSize: 9.5,
+          lineHeight: 1.3,
+          unbreakable: true,
+          margin: [0, 0, 0, 8],
+        }),
+      ),
     ],
     margin: [0, list.pageBreakBefore ? 0 : 18, 0, 0],
   };

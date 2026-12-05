@@ -4,14 +4,17 @@ import { map, Observable } from 'rxjs';
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { TablePage, tableQueryParams } from '../../shared/components/table/table-page';
 import { APP_CONFIG } from '../config/app-config';
-import { noCache } from '../http/http-cache';
+import { keepCache, noCache } from '../http/http-cache';
 import {
   BaseResult,
   CwlExclusion,
   CwlLineup,
   CwlLineupSize,
+  CwlRanking,
+  CwlRulesState,
   CwlSelection,
   CwlSelectionPlayer,
+  CwlSelectionRules,
   CwlSelectionView,
 } from './backend-api.types';
 
@@ -54,6 +57,15 @@ export abstract class CwlSelectionService {
    * (`permissions.manage`); the next seasons start with the same size.
    */
   abstract setLineupSize(season: string, starters: CwlLineupSize): Observable<CwlSelection>;
+  /** The rules of the ranking, the original ones and their history (`permissions.manage`). */
+  abstract getRules(): Observable<CwlRulesState>;
+  /**
+   * Saves the rules (`permissions.manage`): the open selection follows them at once.
+   * `restoredDefaults`: they are the originals put back (marked so in the history).
+   */
+  abstract saveRules(rules: CwlSelectionRules, restoredDefaults: boolean): Observable<CwlRulesState>;
+  /** The open selection ranked with rules not saved yet (`permissions.manage`). */
+  abstract previewRules(rules: CwlSelectionRules): Observable<CwlRanking>;
 }
 
 /** Most characters of the reason of an exclusion (same limit as the backend). */
@@ -107,6 +119,25 @@ export class HttpCwlSelectionService extends CwlSelectionService {
       .put<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/lineup-size`, {
         starters,
       })
+      .pipe(map((response) => response.result!));
+  }
+
+  getRules(): Observable<CwlRulesState> {
+    return this.http
+      .get<BaseResult<CwlRulesState>>(`${this.url}/rules`, { context: noCache() })
+      .pipe(map((response) => response.result!));
+  }
+
+  saveRules(rules: CwlSelectionRules, restoredDefaults: boolean): Observable<CwlRulesState> {
+    return this.http
+      .put<BaseResult<CwlRulesState>>(`${this.url}/rules`, { rules, restoredDefaults })
+      .pipe(map((response) => response.result!));
+  }
+
+  previewRules(rules: CwlSelectionRules): Observable<CwlRanking> {
+    return this.http
+      // Nothing changes: the cache stays.
+      .post<BaseResult<CwlRanking>>(`${this.url}/rules/preview`, { rules }, { context: keepCache() })
       .pipe(map((response) => response.result!));
   }
 

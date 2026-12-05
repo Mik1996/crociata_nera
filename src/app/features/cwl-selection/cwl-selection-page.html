@@ -17,6 +17,12 @@
         (valueChange)="changeSeason($event!)"
       />
     }
+    @if (canManage()) {
+      <a mat-stroked-button routerLink="/cwl-selection/rules">
+        <crn-icon name="tune" matButtonIcon />
+        {{ 'cwlSelection.editRules' | translate }}
+      </a>
+    }
     @if (canExport()) {
       <crn-pdf-button [pdf]="lineupPdf()" />
     }
@@ -164,14 +170,7 @@
             <div>
               <dt>{{ 'cwlSelection.facts.townHall' | translate }}</dt>
               <dd>
-                @if (s.maxTownHall !== null) {
-                  {{
-                    'cwlSelection.facts.townHallRange'
-                      | translate: { min: s.minEligibleTownHall, max: s.maxTownHall }
-                  }}
-                } @else {
-                  —
-                }
+                {{ townHalls() }}
               </dd>
             </div>
             <div>
@@ -200,18 +199,33 @@
               <crn-icon name="info" />
               {{ 'cwlSelection.rules.title' | translate }}
             </summary>
-            <ul>
-              <li>{{ 'cwlSelection.rules.eligibility' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.cwl' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.war' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.noCwl' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.heroes' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.townHall' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.league' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.penalties' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.exclusions' | translate }}</li>
-              <li>{{ 'cwlSelection.rules.order' | translate: lineupSize() }}</li>
-            </ul>
+            <div class="rules__sections">
+              @for (section of ruleSections(); track $index) {
+                <section class="rules__section">
+                  <h3 class="rules__heading">{{ section.title }}</h3>
+                  @if (section.text) {
+                    <p class="rules__text">{{ section.text }}</p>
+                  }
+                  @if (section.items.length) {
+                    <ul>
+                      @for (item of section.items; track $index) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  }
+                </section>
+              }
+            </div>
+            <p class="cn-muted rules__updated">
+              @if (s.rulesUpdatedAt) {
+                {{
+                  'cwlSelection.rules.updatedAt'
+                    | translate: { date: (s.rulesUpdatedAt | localDate: 'dateTime') }
+                }}
+              } @else {
+                {{ 'cwlSelection.rules.original' | translate }}
+              }
+            </p>
           </details>
           <p class="cn-muted updated">
             {{
@@ -298,8 +312,19 @@
                   <crn-tag
                     [tone]="statusTone(p.status)"
                     [appearance]="p.status === 'ineligible' ? 'outline' : 'solid'"
+                    [matTooltip]="
+                      p.ineligibleReason
+                        ? ('cwlSelection.ineligible.' + p.ineligibleReason | translate)
+                        : ''
+                    "
+                    [attr.tabindex]="p.ineligibleReason ? 0 : null"
                     >{{ 'cwlSelection.statuses.' + p.status | translate }}</crn-tag
                   >
+                  @if (p.ineligibleReason) {
+                    <div class="cn-muted meta reason">
+                      {{ 'cwlSelection.ineligible.' + p.ineligibleReason | translate }}
+                    </div>
+                  }
                   @if (p.automaticStatus) {
                     <div class="meta moved" [matTooltip]="movedText(p)" tabindex="0">
                       <crn-icon name="edit" />

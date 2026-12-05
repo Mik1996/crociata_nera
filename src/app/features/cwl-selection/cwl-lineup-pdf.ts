@@ -1,4 +1,5 @@
 import { CwlSelection, CwlSelectionPlayer } from '../../core/backend/backend-api.types';
+import { rulesExplanation, townHallList } from './rules/rules-text';
 import { leagueTierImage, townHallImage } from '../../core/game/units';
 import { formatLocalNumber } from '../../core/i18n/locale-pipes';
 import { fileNamePart } from '../../shared/pdf/file-name';
@@ -16,20 +17,6 @@ export interface CwlLineupPdfContext {
   /** Last CWL season as a month (`Ottobre 2026`), `null` when none. */
   cwlSeason: string | null;
 }
-
-/** The rules of the ranking, in the order of the page (`cwlSelection.rules.*`). */
-const RULES = [
-  'eligibility',
-  'cwl',
-  'war',
-  'noCwl',
-  'heroes',
-  'townHall',
-  'league',
-  'penalties',
-  'exclusions',
-  'order',
-] as const;
 
 /** Side of the town hall and league pictures in the table, in points. */
 const PICTURE_SIZE = 20;
@@ -66,13 +53,7 @@ export function cwlLineupPdf(
   const facts: PdfFact[] = [
     {
       label: ctx.t('cwlSelection.facts.townHall'),
-      value:
-        selection.maxTownHall === null
-          ? '—'
-          : ctx.t('cwlSelection.facts.townHallRange', {
-              min: selection.minEligibleTownHall,
-              max: selection.maxTownHall,
-            }),
+      value: townHallList(selection.rules.eligibility.townHalls),
     },
     {
       label: ctx.t('cwlSelection.facts.lastCwl'),
@@ -210,14 +191,15 @@ export function cwlLineupPdf(
     emptyText: ctx.t('cwlSelection.empty'),
     notes: {
       title: ctx.t('cwlSelection.rules.title'),
-      items: RULES.map((rule) =>
-        ctx.t(`cwlSelection.rules.${rule}`, {
-          starters: selection.starters,
-          reserves: selection.reserves,
-        }),
+      // The rules of the selection (as the page explains them), then exclusions and ties.
+      sections: rulesExplanation(
+        selection.rules,
+        { starters: selection.starters, reserves: selection.reserves },
+        ctx.t,
       ),
       pageBreakBefore: true,
       pageTitle: ctx.t('cwlSelection.pdf.rankingTitle'),
     },
   };
 }
+

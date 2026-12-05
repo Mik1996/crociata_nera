@@ -12,6 +12,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
 import {
@@ -21,8 +22,10 @@ import {
   CwlScoreBreakdown,
   CwlSelection,
   CwlSelectionPlayer,
+  CwlSelectionRules,
   CwlSelectionStatus,
 } from '../../core/backend/backend-api.types';
+import { maxPointsByPart } from '../../core/utils/cwl-selection-rules';
 import { backendErrors } from '../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
 import { AllianceClans } from '../../core/clans/alliance-clans';
@@ -56,6 +59,7 @@ import {
   SelectionDecisionDialog,
 } from './components/selection-decision-dialog';
 import { cwlLineupPdf } from './cwl-lineup-pdf';
+import { rulesExplanation, townHallList } from './rules/rules-text';
 
 /** Roles as returned by the Clash of Clans API (`admin` is the elder). */
 const ROLES: Record<string, ClanRole> = {
@@ -65,10 +69,11 @@ const ROLES: Record<string, ClanRole> = {
   member: 'member',
 };
 
-/** Parts of the score, in the order of the explanation; the first six fill the score bar. */
+/** Parts of the score, in the order of the explanation; the first seven fill the score bar. */
 const BREAKDOWN_PARTS: readonly (keyof CwlScoreBreakdown)[] = [
   'cwlCommendations',
   'cwlPerformance',
+  'commendations',
   'war',
   'heroes',
   'townHall',
@@ -76,11 +81,12 @@ const BREAKDOWN_PARTS: readonly (keyof CwlScoreBreakdown)[] = [
   'missedAttacks',
   'activity',
 ];
-const BAR_PARTS = BREAKDOWN_PARTS.slice(0, 6);
+const BAR_PARTS = BREAKDOWN_PARTS.slice(0, 7);
 /** Colour of each part in the score bar (the tooltip uses the same ones). */
 const BAR_COLORS: Partial<Record<keyof CwlScoreBreakdown, string>> = {
   cwlCommendations: 'var(--cn-gold)',
   cwlPerformance: 'var(--cn-gold-dark)',
+  commendations: 'var(--cn-score-commendations)',
   war: 'var(--cn-red-mid)',
   heroes: 'var(--cn-chart-series-2)',
   townHall: 'var(--cn-text-muted)',
@@ -88,14 +94,19 @@ const BAR_COLORS: Partial<Record<keyof CwlScoreBreakdown, string>> = {
 };
 /** Parts that come from the last CWL, left out for who was not in its line-up. */
 const CWL_PARTS: readonly (keyof CwlScoreBreakdown)[] = ['cwlCommendations', 'cwlPerformance'];
-/** Highest points of each part of the bar (the wars depend on the player: `war.maxPoints`). */
-const PART_MAX_POINTS: Partial<Record<keyof CwlScoreBreakdown, number>> = {
-  cwlCommendations: 12,
-  cwlPerformance: 13,
-  heroes: 20,
-  townHall: 10,
-  league: 5,
-};
+/** Highest points of each part of the bar with the rules (the wars depend on the player: `war.maxPoints`). */
+function partMaxPoints(rules: CwlSelectionRules): Partial<Record<keyof CwlScoreBreakdown, number>> {
+  const max = maxPointsByPart(rules);
+  const { striker } = rules.cwl;
+  return {
+    cwlCommendations: rules.cwl.allAttacks + Math.max(striker.bronze, striker.silver, striker.gold),
+    cwlPerformance: rules.cwl.performance,
+    commendations: max.commendations,
+    heroes: max.heroes,
+    townHall: max.townHall,
+    league: max.league,
+  };
+}
 
 /**
  * Ranking of the members of the clans of the alliance for the CWL
@@ -140,6 +151,7 @@ const STATUS_TONES: Record<CwlSelectionStatus, TagTone> = {
     PlayerCell,
     PdfButton,
     Select,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'page--fill' },
@@ -255,6 +267,18 @@ export class CwlSelectionPage {
     load: (query, params) => this.service.getPlayersTable(query, params.season ?? undefined),
   });
 
+  /** "How the ranking is computed", from the rules of the selection shown. */
+  protected readonly ruleSections = computed(() => {
+    const rules = this.selection()?.rules;
+    return rules
+      ? rulesExplanation(rules, this.lineupSize(), (key, params) => this.language.t(key, params))
+      : [];
+  });
+  /** The eligible town halls (`TH 19–18`). */
+  protected readonly townHalls = computed(() =>
+    townHallList(this.selection()?.rules.eligibility.townHalls ?? []),
+  );
+
   /** The last CWL season, as month name (`ott 2026`); `null` if none. */
   protected readonly cwlSeasonLabel = computed(() => {
     const season = this.selection()?.cwlSeason;
@@ -300,16 +324,17 @@ export class CwlSelectionPage {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     });
+    const rules = this.selection()?.rules;
     const maxPoints: Partial<Record<keyof CwlScoreBreakdown, number>> = {
-      ...PART_MAX_POINTS,
+      ...(rules ? partMaxPoints(rules) : {}),
       war: row.war.maxPoints,
     };
     return (
       BREAKDOWN_PARTS
         // Not in the last CWL: its parts are 0 (and its points moved to the wars).
         .filter((part) => row.cwl || !CWL_PARTS.includes(part))
-        // Penalties only when there are any.
-        .filter((part) => maxPoints[part] !== undefined || row.breakdown[part] !== 0)
+        // Parts worth nothing with the rules, and penalties, only when there are any.
+        .filter((part) => !!maxPoints[part] || row.breakdown[part] !== 0)
         .map((part) => {
           const label = this.language.t(`cwlSelection.parts.${part}`);
           const max = maxPoints[part];

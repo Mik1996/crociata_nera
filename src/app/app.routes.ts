@@ -122,6 +122,15 @@ export const routes: Routes = [
               import('./features/cwl-selection/cwl-selection-page').then((m) => m.CwlSelectionPage),
           },
           {
+            // Administrators and the leader of the main clan (the backend refuses the others; the
+            // page sends them back to the selection).
+            path: 'cwl-selection/rules',
+            title: 'cwlRules.title',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () =>
+              import('./features/cwl-selection/rules/cwl-rules-page').then((m) => m.CwlRulesPage),
+          },
+          {
             path: 'raids',
             title: 'nav.raids',
             loadComponent: () => import('./features/raids/raids-page').then((m) => m.RaidsPage),

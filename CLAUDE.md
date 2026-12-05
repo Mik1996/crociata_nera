@@ -356,6 +356,11 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `untilRevoked` (`season: null`). Every member reads the page; close, reopen and exclusions are for
   administrators and the leader of Crociata Nera (`chiefAccess`), the PDF for leaders and co-leaders:
   `GET /cwl/selection` returns `permissions: { manage, export }` for the page.
+  The scoring rules are configurable by the same people (`manage`) on `/cwl-selection/rules` (Signal Forms; valid only
+  when the most points are exactly 100): `SelectionRules` in `cwl-selection.config.ts` (twin
+  `src/app/core/utils/cwl-selection-rules.ts`, `test/cwl-selection-twins.test.ts`), saved in `CwlSelectionRules` with
+  history `CwlSelectionRulesChanges`, `GET|PUT /cwl/selection/rules`, `POST /cwl/selection/rules/preview`. The open
+  selection always uses the saved rules; a closed one keeps its own. Members read them as text (`rulesExplanation`).
 - Data migrations run at startup from `backend/src/instrumentation.ts` and must be idempotent.
 - Legend League seasons (`backend/src/modules/legends/`): tournaments of four weeks, ending on Monday at
   05:00 UTC, sometimes followed by a week of break. The one in progress starts at `currentLeagueSeasonId`

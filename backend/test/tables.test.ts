@@ -541,7 +541,7 @@ describe('GET /cwl/selection/players', () => {
     });
     const admin = (await signAccessToken({ sub: user._id.toString(), roles: [UserRole.USER, UserRole.ADMIN] })).token;
     await PlayerModel.create([
-      { tag: '#P1', name: 'Primo', clanTag: NERA, inClan: true, townHallLevel: 17, role: 'member' },
+      { tag: '#P1', name: 'Primo', clanTag: NERA, inClan: true, townHallLevel: 19, role: 'member' },
       { tag: '#P2', name: 'Secondo', clanTag: '#2JU8RPR2G', inClan: true, townHallLevel: 12, role: 'member' },
     ]);
 

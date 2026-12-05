@@ -10,9 +10,12 @@ import { WarModel } from '@/modules/wars/war.model';
 import { createLineupDraft, dropLineupDrafts } from '@/modules/announcements/announcement-drafts.service';
 import { CwlExclusionModel } from './cwl-exclusion.model';
 import { CwlSelectionModel, SelectionState } from './cwl-selection.model';
+import { bonusMaxPoints, BonusCommendation, legacyRules, SelectionRules } from './cwl-selection.config';
+import { currentRules } from './cwl-selection-rules.service';
 import {
   applyLineup,
   DEFAULT_LINEUP_SIZE,
+  EarnedCommendation,
   Exclusion,
   LastCwl,
   LINEUP_SIZES,
@@ -21,8 +24,6 @@ import {
   rankCandidates,
   SelectionCandidate,
   SelectionRow,
-  TOWN_HALL_GAP,
-  WAR_WINDOW_DAYS,
   WarTotals,
 } from './cwl-selection.rules';
 import { CwlSeasonModel } from './cwl.model';
@@ -32,10 +33,10 @@ export interface CwlRanking {
   generatedAt: string;
   starters: number;
   reserves: number;
-  /** Highest town hall of the clans of the alliance; `null` without members. */
-  maxTownHall: number | null;
-  /** Lowest eligible town hall; `null` without members. */
-  minEligibleTownHall: number | null;
+  /** The rules the ranking was computed with (closed: those of the closing). */
+  rules: SelectionRules;
+  /** When those rules were last saved; `null`: the original rules, never changed. */
+  rulesUpdatedAt: string | null;
   /** Last ended CWL season of the clans of the alliance (`YYYY-MM`); `null` if none was saved. */
   cwlSeason: string | null;
   /** Regular wars counted (of every clan of the alliance): those ended since `from`. */
@@ -61,7 +62,7 @@ export interface CwlSelection extends CwlRanking {
 }
 
 const DAY_MS = 86_400_000;
-const NO_WAR: WarTotals = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0 };
+const NO_WAR: WarTotals = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0, fewestAttacks: 0 };
 
 /** Current members of the clans of the alliance; those saved before the clan was tracked (`clanTag: null`) are the legacy clan's (`untaggedClanTag`). */
 function allianceMemberFilter() {
@@ -70,15 +71,18 @@ function allianceMemberFilter() {
 
 /**
  * Live ranking of the current members of every clan of the alliance for the line-up of a season's
- * Clan War League (exclusions of that season and those until revoked).
+ * Clan War League (exclusions of that season and those until revoked), with the rules saved or, for a
+ * preview, the `draft` ones.
  */
-export async function computeRanking(season: string, now = new Date()): Promise<CwlRanking> {
-  const from = new Date(now.getTime() - WAR_WINDOW_DAYS * DAY_MS);
+export async function computeRanking(season: string, now = new Date(), draft: SelectionRules | null = null): Promise<CwlRanking> {
+  const saved = draft ? null : await currentRules();
+  const rules = draft ?? saved!.rules;
+  const from = new Date(now.getTime() - rules.war.windowDays * DAY_MS);
   // The main clan comes first.
   const primary = allianceClanTags()[0]!;
   const [members, lastCwl, wars, exclusions, size] = await Promise.all([
     PlayerModel.find(allianceMemberFilter())
-      .select('tag name clanTag role league townHallLevel joinedAt heroes equipment')
+      .select('tag name clanTag role league townHallLevel warPreference joinedAt heroes equipment')
       .lean(),
     lastCwlSeason(),
     regularWarStats(from),
@@ -86,6 +90,7 @@ export async function computeRanking(season: string, now = new Date()): Promise<
     lineupSizeOf(season),
   ]);
   const excluded = new Map(exclusions.map((e) => [e.playerTag, e]));
+  const earned = await earnedCommendations(members.map((m) => m.tag), from, rules);
 
   // Highest level of each hero, from the game (`maxLevel`), as seen on any member's profile.
   const heroMaxLevels = new Map<string, number>();
@@ -102,25 +107,55 @@ export async function computeRanking(season: string, now = new Date()): Promise<
       role: m.role ?? null,
       league: m.league?.id && m.league.name ? { id: m.league.id, name: m.league.name, iconUrl: m.league.iconUrl ?? null } : null,
       townHallLevel: m.townHallLevel ?? null,
+      warPreference: m.warPreference === 'in' || m.warPreference === 'out' ? m.warPreference : null,
       war: wars.byTag.get(m.tag) ?? NO_WAR,
       cwl: lastCwl.players.get(m.tag) ?? null,
+      commendations: earned.get(m.tag) ?? [],
       heroes: m.heroes ?? null,
       equipment: m.equipment ?? null,
       joinedAt: m.joinedAt ?? null,
       exclusion: exclusion ? toExclusion(exclusion) : null,
     };
   });
-  const { maxTownHall, rows } = rankCandidates(candidates, { now, heroMaxLevels }, size);
+  const rows = rankCandidates(candidates, { now, heroMaxLevels }, rules, size);
   return {
     generatedAt: now.toISOString(),
     starters: size,
     reserves: LINEUP_SIZES[size],
-    maxTownHall,
-    minEligibleTownHall: maxTownHall === null ? null : maxTownHall - TOWN_HALL_GAP,
+    rules,
+    rulesUpdatedAt: saved?.updatedAt?.toISOString() ?? null,
     cwlSeason: lastCwl.season,
-    warWindow: { from: from.toISOString(), days: WAR_WINDOW_DAYS, wars: wars.wars },
+    warWindow: { from: from.toISOString(), days: rules.war.windowDays, wars: wars.wars },
     players: rows,
   };
+}
+
+/**
+ * Commendations of the players earned since `from` that the rules give points to (those of the CWL
+ * are counted apart), by player.
+ */
+async function earnedCommendations(tags: string[], from: Date, rules: SelectionRules): Promise<Map<string, EarnedCommendation[]>> {
+  const byTag = new Map<string, EarnedCommendation[]>();
+  const types = (Object.keys(rules.commendations) as BonusCommendation[]).filter((type) => bonusMaxPoints(rules.commendations[type]) > 0);
+  if (!types.length || !tags.length) return byTag;
+  const awards = await CommendationAwardModel.find({ playerTag: { $in: tags }, type: { $in: types }, awardedAt: { $gte: from } })
+    .select('playerTag type tier periodKey')
+    .lean();
+  for (const a of awards) {
+    const list = byTag.get(a.playerTag) ?? [];
+    list.push({ type: a.type, tier: (a.tier as CommendationTier | null) ?? null, periodKey: a.periodKey });
+    byTag.set(a.playerTag, list);
+  }
+  return byTag;
+}
+
+/**
+ * The open selection ranked with rules not saved yet (administrators and the leader of the main
+ * clan try them before saving).
+ */
+export async function previewRanking(rules: SelectionRules, now = new Date()): Promise<CwlRanking> {
+  const season = await ensureOpenSelection(now);
+  return computeRanking(season, now, rules);
 }
 
 /**
@@ -330,7 +365,7 @@ export async function getCwlSelection(season?: string, now = new Date()): Promis
   const doc = await CwlSelectionModel.findOne({ season: wanted }).lean();
   if (!doc) throwException(404, MessageKey.CWL_SELECTION_NOT_FOUND);
   const closed = doc.state === SelectionState.CLOSED && doc.ranking;
-  const ranking = closed ? frozenRanking(doc.ranking as CwlRanking) : await computeRanking(wanted, now);
+  const ranking = closed ? frozenRanking(doc.ranking as LegacyRanking) : await computeRanking(wanted, now);
   const seasons = await CwlSelectionModel.find().select('season state').sort({ season: -1 }).lean();
   const [year = 0, month = 1] = wanted.split('-').map(Number);
   return {
@@ -346,9 +381,28 @@ export async function getCwlSelection(season?: string, now = new Date()): Promis
   };
 }
 
-/** A ranking frozen before manual line-ups existed has no `automaticStatus`: nothing was moved. */
-function frozenRanking(ranking: CwlRanking): CwlRanking {
-  return { ...ranking, players: ranking.players.map((p) => ({ ...p, automaticStatus: p.automaticStatus ?? null })) };
+/** A ranking frozen before the rules could be changed: its town halls and the original rules. */
+type LegacyRanking = Omit<CwlRanking, 'rules' | 'rulesUpdatedAt'> &
+  Partial<Pick<CwlRanking, 'rules' | 'rulesUpdatedAt'>> & { maxTownHall?: number | null; minEligibleTownHall?: number | null };
+
+/**
+ * A ranking as frozen at its closing, with what older ones lack: manual line-ups (`automaticStatus`:
+ * nothing moved), the rules (the original ones with the town halls eligible then), the reason of
+ * ineligibility (only the town hall existed) and the points of the other commendations (none).
+ */
+function frozenRanking(stored: LegacyRanking): CwlRanking {
+  const { maxTownHall, minEligibleTownHall, ...ranking } = stored;
+  return {
+    ...ranking,
+    rules: ranking.rules ?? legacyRules(minEligibleTownHall ?? null, maxTownHall ?? null),
+    rulesUpdatedAt: ranking.rulesUpdatedAt ?? null,
+    players: ranking.players.map((p) => ({
+      ...p,
+      automaticStatus: p.automaticStatus ?? null,
+      ineligibleReason: p.ineligibleReason ?? (p.status === 'ineligible' ? 'townHall' : null),
+      breakdown: { ...p.breakdown, commendations: p.breakdown.commendations ?? 0 },
+    })),
+  };
 }
 
 interface LeagueWarMember {
@@ -428,6 +482,7 @@ async function regularWarStats(from: Date): Promise<{ wars: number; byTag: Map<s
       t.wars += 1;
       t.attacksAvailable += p.attacksAvailable;
       t.attacksUsed += p.attacks.length;
+      t.fewestAttacks = t.wars === 1 ? p.attacks.length : Math.min(t.fewestAttacks, p.attacks.length);
       for (const a of p.attacks) {
         t.stars += a.stars;
         t.totalDestruction += a.destruction;
