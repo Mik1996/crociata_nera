@@ -19,6 +19,7 @@
       type="submit"
       [crnButton]="danger() ? 'danger' : 'primary'"
       [disabled]="busy() || disabled()"
+      [crnBusy]="busy()"
     >
       {{ confirmLabel() }}
     </button>

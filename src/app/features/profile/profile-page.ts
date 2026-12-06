@@ -1,3 +1,4 @@
+import { Busy } from '../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
@@ -9,10 +10,9 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { catchError, of } from 'rxjs';
+import { catchError, of, finalize } from 'rxjs';
 import { CocApiService } from '../../core/api/coc-api';
 import { AuthService } from '../../core/backend/auth.service';
 import { BackendMessage } from '../../core/backend/backend-api.types';
@@ -41,14 +41,13 @@ type Feedback = { kind: 'success' | 'error'; messages: BackendMessage[] } | null
 /** "My profile": account details, email verification, linked player tag, password change. */
 @Component({
   selector: 'crn-profile-page',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     Icon,
     MatInputModule,
-    MatProgressSpinnerModule,
     TranslatePipe,
     LocalDatePipe,
     PageHeader,
@@ -133,6 +132,8 @@ export class ProfilePage {
     token: ['', Validators.required],
   });
   protected readonly savingTag = signal(false);
+  /** The linked account being unlinked (its button turns). */
+  protected readonly unlinkingTag = signal<string | null>(null);
   protected readonly tagFeedback = signal<Feedback>(null);
   protected readonly errorKey = errorKey;
   protected readonly tagErrors = {
@@ -178,18 +179,22 @@ export class ProfilePage {
     if (this.savingTag()) return;
     this.tagFeedback.set(null);
     this.savingTag.set(true);
-    this.auth.unlinkPlayer(tag).subscribe({
-      next: () =>
-        this.finish(this.savingTag, this.tagFeedback, {
-          kind: 'success',
-          messages: [{ key: 'SUCCESS.PLAYER_UNLINKED', params: { tag } }],
-        }),
-      error: (error: unknown) =>
-        this.finish(this.savingTag, this.tagFeedback, {
-          kind: 'error',
-          messages: this.allMessages(error),
-        }),
-    });
+    this.unlinkingTag.set(tag);
+    this.auth
+      .unlinkPlayer(tag)
+      .pipe(finalize(() => this.unlinkingTag.set(null)))
+      .subscribe({
+        next: () =>
+          this.finish(this.savingTag, this.tagFeedback, {
+            kind: 'success',
+            messages: [{ key: 'SUCCESS.PLAYER_UNLINKED', params: { tag } }],
+          }),
+        error: (error: unknown) =>
+          this.finish(this.savingTag, this.tagFeedback, {
+            kind: 'error',
+            messages: this.allMessages(error),
+          }),
+      });
   }
 
   // --- Password ----------------------------------------------------------------------

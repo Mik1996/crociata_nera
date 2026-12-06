@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,7 +15,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { disabled, FormField, form, max, min, SchemaPath, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
@@ -111,7 +112,7 @@ function limits(path: SchemaPath<number>, range: { min: number; max: number }): 
  */
 @Component({
   selector: 'crn-cwl-rules-page',
-  imports: [
+  imports: [Busy, 
     FormField,
     NgTemplateOutlet,
     MatButtonModule,
@@ -141,7 +142,7 @@ function limits(path: SchemaPath<number>, range: { min: number; max: number }): 
 })
 export class CwlRulesPage implements HasUnsavedChanges {
   private readonly service = inject(CwlSelectionService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
 
   protected readonly limits = RULE_LIMITS;
@@ -533,17 +534,13 @@ export class CwlRulesPage implements HasUnsavedChanges {
         this.state.set(state);
         this.current.reload();
         this.preview.set(null);
-        this.snackBar.open(this.language.t('SUCCESS.CWL_RULES_SAVED'), undefined, {
-          duration: 3000,
-        });
+        this.toaster.success(this.language.t('SUCCESS.CWL_RULES_SAVED'));
       },
       error: (error: unknown) => {
         this.saving.set(false);
         const [first] = [...backendErrors(error).general, ...backendErrors(error).fields];
         if (first) {
-          this.snackBar.open(this.language.t(first.key, first.params), undefined, {
-            duration: 4000,
-          });
+          this.toaster.error(this.language.t(first.key, first.params));
         }
       },
     });

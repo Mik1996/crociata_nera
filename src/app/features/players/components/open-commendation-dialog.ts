@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken, Type } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { reloadForChunkLoadError } from '../../../core/pwa/chunk-load-error';
 import { styleOf } from '../../../core/utils/commendations';
@@ -33,7 +33,7 @@ const ERROR_DURATION_MS = 6000;
 @Injectable({ providedIn: 'root' })
 export class CommendationDialogOpener {
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
   private readonly document = inject(DOCUMENT);
   private readonly load = inject(COMMENDATION_DIALOG_LOADER);
@@ -45,7 +45,7 @@ export class CommendationDialogOpener {
     } catch (error) {
       const win = this.document.defaultView;
       if (!win || !reloadForChunkLoadError(error, win.location.href, win)) {
-        this.snackBar.open(this.language.t('commendations.dialogUnavailable'), undefined, {
+        this.toaster.error(this.language.t('commendations.dialogUnavailable'), {
           duration: ERROR_DURATION_MS,
         });
       }

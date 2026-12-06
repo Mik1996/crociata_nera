@@ -135,7 +135,7 @@
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close>{{ 'common.cancel' | translate }}</button>
-    <button mat-flat-button type="submit" [disabled]="busy() || preparing()">
+    <button mat-flat-button type="submit" [disabled]="busy() || preparing()" [crnBusy]="busy()">
       {{ submitLabel | translate }}
     </button>
   </mat-dialog-actions>

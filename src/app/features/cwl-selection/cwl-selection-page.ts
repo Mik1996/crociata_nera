@@ -9,7 +9,7 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../shared/components/toaster/toaster';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
@@ -159,7 +159,7 @@ const STATUS_TONES: Record<CwlSelectionStatus, TagTone> = {
 export class CwlSelectionPage {
   private readonly service = inject(CwlSelectionService);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
   private readonly config = inject(APP_CONFIG);
   /** The signed-in user's own accounts, highlighted in the ranking. */
@@ -432,16 +432,16 @@ export class CwlSelectionPage {
     this.players.reload();
   }
 
-  /** The first error of the backend, in a snack bar. */
+  /** The first error of the backend, in a toast. */
   private showError(error: unknown): void {
     const { fields, general } = backendErrors(error);
     const [first] = [...general, ...fields];
     if (first)
-      this.snackBar.open(this.language.t(first.key, first.params), undefined, { duration: 4000 });
+      this.toaster.error(this.language.t(first.key, first.params));
   }
 
   private notify(messageKey: string): void {
-    this.snackBar.open(this.language.t(messageKey), undefined, { duration: 3000 });
+    this.toaster.success(this.language.t(messageKey));
   }
 
   /** Tooltip of a player moved by hand at the closing: the place the ranking gave. */

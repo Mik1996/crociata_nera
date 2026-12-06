@@ -29,6 +29,7 @@ export enum ApiName {
   SITE_ADMIN = 'site-admin',
   API_DOCS = 'api-docs',
   HEALTH = 'health',
+  CSP_REPORTS = 'csp-reports',
   CRON_WAR_SYNC = 'cron-war-sync',
   TELEGRAM_WEBHOOK = 'telegram-webhook',
 }
@@ -91,6 +92,9 @@ export const RATE_LIMITS: Record<ApiName, RateLimit> = {
   [ApiName.API_DOCS]: { limit: 30, windowMs: 15 * MINUTE },
   // Public, polled by uptime monitors (several may share an IP).
   [ApiName.HEALTH]: { limit: 120, windowMs: MINUTE },
+  // Public, sent by the browsers on their own: a page breaking the policy reports every violation
+  // (Chromium batches them). Repeats are only counted, so a flood costs a few log lines at most.
+  [ApiName.CSP_REPORTS]: { limit: 120, windowMs: MINUTE },
   // The external scheduler runs the sync every few minutes; a low limit also caps guesses of
   // CRON_SECRET and runs triggered by whoever learned it.
   [ApiName.CRON_WAR_SYNC]: { limit: 10, windowMs: 15 * MINUTE },

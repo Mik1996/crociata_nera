@@ -147,6 +147,8 @@ async function main() {
       ...minimalEnv(),
       PORT: String(FRONTEND_PORT),
       API_TARGET: BACKEND_URL,
+      // The fake API serves the clan badges the game's CDN serves in production (allowed by the policy).
+      CSP_EXTRA_IMG_SRC: FAKES_URL,
       TLS_CERT,
       TLS_KEY,
       ...guardEnv([BACKEND_PORT]),

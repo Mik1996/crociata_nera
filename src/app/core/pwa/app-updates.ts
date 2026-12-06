@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../shared/components/toaster/toaster';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { LanguageService } from '../i18n/language.service';
@@ -22,7 +22,7 @@ export const UPDATE_CHECK_INTERVAL_MS = 30 * 60_000;
 @Injectable({ providedIn: 'root' })
 export class AppUpdates {
   private readonly updates = inject(SwUpdate);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,9 +59,8 @@ export class AppUpdates {
   }
 
   private offerReload(messageKey: string): void {
-    this.snackBar
-      .open(this.language.t(messageKey), this.language.t('app.update.reload'))
-      .onAction()
-      .subscribe(() => this.document.location.reload());
+    this.toaster
+      .info(this.language.t(messageKey), { action: this.language.t('app.update.reload'), duration: null })
+      .action.subscribe(() => this.document.location.reload());
   }
 }

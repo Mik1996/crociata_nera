@@ -1,0 +1,99 @@
+@use 'variables' as *;
+
+// Bottom centre of the screen, above the home indicator of phones. The toasts are iron plates of the
+// site (`.cn-card`: gold hairline and studs) with a coloured strip and icon by tone.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $space-m;
+  width: min(30rem, calc(100vw - #{$space-xl}));
+  padding: $space-l 0 calc(#{$space-l} + env(safe-area-inset-bottom));
+}
+
+.toast {
+  --toast-accent: var(--cn-card-border-color);
+
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+  padding: $space-s $space-xs $space-s $space-m;
+  box-shadow:
+    inset 0.25rem 0 0 var(--toast-accent),
+    var(--cn-card-elevation);
+  color: var(--cn-text);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+.toast--success {
+  --toast-accent: var(--cn-win);
+}
+
+.toast--error {
+  --toast-accent: var(--cn-red-mid);
+}
+
+.toast--warning {
+  --toast-accent: var(--cn-gold-dark);
+}
+
+// Neutral iron, so a notice never looks like a warning (gold).
+.toast--info {
+  --toast-accent: var(--cn-text-muted);
+}
+
+.toast__icon {
+  flex: none;
+  font-size: 1.5rem;
+  color: var(--toast-accent);
+}
+
+.toast--error .toast__icon {
+  color: var(--cn-red-text);
+}
+
+.toast__message {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--cn-fs-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.toast__action {
+  flex: none;
+}
+
+.toast__close {
+  flex: none;
+  color: var(--cn-text-muted);
+}
+
+// Slides up when it appears, fades when it goes (`Toaster` waits for the fade before removing the stack).
+.toast--entering {
+  animation: toast-in 0.25s ease-out;
+}
+
+.toast--leaving {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
+
+  .toast--entering {
+    animation: none;
+  }
+}

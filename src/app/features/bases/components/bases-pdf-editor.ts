@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -24,7 +25,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BackendMessage, DefenseBase } from '../../../core/backend/backend-api.types';
@@ -80,7 +81,7 @@ interface PageRow extends DraftPage {
  */
 @Component({
   selector: 'crn-bases-pdf-editor',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     FormsModule,
     MatButtonModule,
@@ -108,7 +109,7 @@ export class BasesPdfEditor {
   private readonly service = inject(DefenseBasesService);
   private readonly exporter = inject(BasesPdfExporter);
   private readonly language = inject(LanguageService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
 
   protected readonly accept = ACCEPTED_IMAGE_TYPES.join(',');
   /** The name of the site: the brand of the pages and the name of the file. */
@@ -317,10 +318,10 @@ export class BasesPdfEditor {
     this.busy.set(true);
     try {
       await this.exporter.download(this.pdf(), cover.file);
-      this.snackBar.open(this.language.t('bases.pdf.created'), undefined, { duration: 3000 });
+      this.toaster.success(this.language.t('bases.pdf.created'));
     } catch (error) {
       console.error('[pdf] bases export failed', error);
-      this.snackBar.open(this.language.t('pdf.error'), undefined, { duration: 4000 });
+      this.toaster.error(this.language.t('pdf.error'));
     } finally {
       this.busy.set(false);
     }

@@ -60,6 +60,7 @@
       type="button"
       class="share"
       [disabled]="!card.hasValue() || card.isLoading() || busy()"
+      [crnBusy]="busy()"
       (click)="share()"
     >
       <crn-icon matButtonIcon name="share" />

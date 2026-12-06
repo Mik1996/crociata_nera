@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,7 +11,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster, ToastTone } from '../../../shared/components/toaster/toaster';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { CommendationTier, CommendationType } from '../../../core/models';
@@ -45,7 +46,7 @@ const MESSAGE_MS = 4000;
  */
 @Component({
   selector: 'crn-commendation-share-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatProgressSpinnerModule, TranslatePipe, Icon],
+  imports: [Busy, MatDialogModule, MatButtonModule, MatProgressSpinnerModule, TranslatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './commendation-share-dialog.html',
   styleUrl: './commendation-share-dialog.scss',
@@ -56,7 +57,7 @@ export class CommendationShareDialog {
   private readonly site = inject(SiteIdentity);
   private readonly snapshots = inject(MedalSnapshots);
   private readonly renderer = inject(ShareCardRenderer);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
 
   protected readonly formats: readonly ShareCardFormat[] = ['square', 'story'];
   protected readonly format = signal<ShareCardFormat>('square');
@@ -125,7 +126,7 @@ export class CommendationShareDialog {
       const name = (error as DOMException | null)?.name;
       if (name !== 'AbortError') {
         console.error('[share] failed', error);
-        this.message('commendations.share.shareError');
+        this.message('commendations.share.shareError', 'error');
       }
     } finally {
       this.busy.set(false);
@@ -150,19 +151,19 @@ export class CommendationShareDialog {
     if (!card) return;
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': card.file })]);
-      this.message('commendations.share.imageCopied');
+      this.message('commendations.share.imageCopied', 'success');
     } catch (error) {
       console.error('[share] image copy failed', error);
-      this.message('commendations.share.copyImageError');
+      this.message('commendations.share.copyImageError', 'error');
     }
   }
 
   protected async copyCaption(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.caption());
-      this.message('commendations.share.copied');
+      this.message('commendations.share.copied', 'success');
     } catch {
-      this.message('commendations.share.copyError');
+      this.message('commendations.share.copyError', 'error');
     }
   }
 
@@ -197,8 +198,8 @@ export class CommendationShareDialog {
     });
   }
 
-  private message(key: string): void {
-    this.snackBar.open(this.language.t(key), undefined, { duration: MESSAGE_MS });
+  private message(key: string, tone: ToastTone): void {
+    this.toaster.show(this.language.t(key), { tone, duration: MESSAGE_MS });
   }
 
   private revoke(): void {

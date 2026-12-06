@@ -10,7 +10,8 @@ import { backendErrors } from '../../../core/backend/backend-errors';
 import { TelegramAdminService } from '../../../core/backend/telegram-admin.service';
 
 /** What is being changed: a chat (its controls are disabled meanwhile), an addition, a retry. */
-export type TelegramBusy = number | 'add' | 'sync';
+/** What is being saved: a chat's settings (its id), its removal, a new chat, the posts. */
+export type TelegramBusy = number | `remove:${number}` | 'add' | 'sync';
 
 export const ANNOUNCEMENTS_PURPOSE = 'announcements';
 
@@ -61,7 +62,7 @@ export class TelegramAdminState {
   }
 
   removeChat(chat: TelegramChat): void {
-    this.run(chat.chatId, this.service.removeChat(chat.chatId), () => {
+    this.run(`remove:${chat.chatId}`, this.service.removeChat(chat.chatId), () => {
       this.status.update(
         (s) => s && { ...s, chats: s.chats.filter((c) => c.chatId !== chat.chatId) },
       );

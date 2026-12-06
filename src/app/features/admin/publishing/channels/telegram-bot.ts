@@ -1,3 +1,4 @@
+import { Busy } from '../../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,7 +30,7 @@ const LOWEST_TOWN_HALL = 3;
  */
 @Component({
   selector: 'crn-telegram-bot',
-  imports: [
+  imports: [Busy, 
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,

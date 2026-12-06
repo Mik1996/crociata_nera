@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -47,7 +48,7 @@ const MAX_SIDE: Record<SiteImageSlot, number> = { logo: 1024, group: 2400 };
  */
 @Component({
   selector: 'crn-site-page',
-  imports: [
+  imports: [Busy, 
     Alert,
     FormErrors,
     FormsModule,

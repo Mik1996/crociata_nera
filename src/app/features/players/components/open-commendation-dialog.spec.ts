@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { CHUNK_RELOAD_KEY } from '../../../core/pwa/chunk-load-error';
 import { COMMENDATION_DIALOG_LOADER, CommendationDialogOpener } from './open-commendation-dialog';
 
@@ -16,16 +16,16 @@ const chunkFailure = new TypeError(
 describe('CommendationDialogOpener', () => {
   function setup(load: () => Promise<unknown>, win?: unknown) {
     const dialog = { open: vi.fn() };
-    const snackBar = { open: vi.fn() };
+    const toaster = { error: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: dialog },
-        { provide: MatSnackBar, useValue: snackBar },
+        { provide: Toaster, useValue: toaster },
         { provide: COMMENDATION_DIALOG_LOADER, useValue: load },
         ...(win ? [{ provide: DOCUMENT, useValue: { defaultView: win } }] : []),
       ],
     });
-    return { opener: TestBed.inject(CommendationDialogOpener), dialog, snackBar };
+    return { opener: TestBed.inject(CommendationDialogOpener), dialog, toaster };
   }
 
   function fakeWindow(onLine: boolean) {
@@ -73,22 +73,21 @@ describe('CommendationDialogOpener', () => {
 
   it('reloads the page when the dialog code is gone after a deploy', async () => {
     const win = fakeWindow(true);
-    const { opener, dialog, snackBar } = setup(() => Promise.reject(chunkFailure), win);
+    const { opener, dialog, toaster } = setup(() => Promise.reject(chunkFailure), win);
     await opener.open({ type: 'champion', tier: 'gold', count: 1 });
     expect(win.location.assign).toHaveBeenCalledWith('https://x/players/%23AAA');
     expect(win.sessionStorage.getItem(CHUNK_RELOAD_KEY)).toContain('/players/');
     expect(dialog.open).not.toHaveBeenCalled();
-    expect(snackBar.open).not.toHaveBeenCalled();
+    expect(toaster.error).not.toHaveBeenCalled();
   });
 
   it('tells the medal cannot be opened offline, or when the reload did not help', async () => {
     const offline = fakeWindow(false);
-    const { opener, snackBar } = setup(() => Promise.reject(chunkFailure), offline);
+    const { opener, toaster } = setup(() => Promise.reject(chunkFailure), offline);
     await opener.open({ type: 'champion', tier: 'gold', count: 1 });
     expect(offline.location.assign).not.toHaveBeenCalled();
-    expect(snackBar.open).toHaveBeenCalledWith(
+    expect(toaster.error).toHaveBeenCalledWith(
       'Impossibile aprire la medaglia: controlla la connessione e riprova.',
-      undefined,
       expect.objectContaining({ duration: expect.any(Number) }),
     );
 
@@ -102,6 +101,6 @@ describe('CommendationDialogOpener', () => {
     const again = setup(() => Promise.reject(chunkFailure), online);
     await again.opener.open({ type: 'champion', tier: 'gold', count: 1 });
     expect(online.location.assign).not.toHaveBeenCalled();
-    expect(again.snackBar.open).toHaveBeenCalled();
+    expect(again.toaster.error).toHaveBeenCalled();
   });
 });

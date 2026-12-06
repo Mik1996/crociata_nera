@@ -32,7 +32,10 @@ www.{$DOMAIN} {
 	}
 
 	# Content-Security-Policy is in Report-Only mode: browsers report violations in the console
-	# (DevTools) and block nothing. README "Content Security Policy" explains how to enforce it.
+	# (DevTools) and to the backend, and block nothing. README "Content Security Policy" explains how
+	# to enforce it. Reports go to POST /api/v1/csp-reports, which logs them (`[csp]` lines of
+	# `docker compose logs backend`). Only `report-uri`, which every browser sends at once: with
+	# `report-to` as well, Chromium ignores `report-uri` and its Reporting API delivers late or never.
 	# Two policies, both set at this level: a `header` inside `handle /api/v1/*` would be overwritten
 	# by one set here (a header block that deletes a header, like the one above, is applied last).
 	#
@@ -40,11 +43,15 @@ www.{$DOMAIN} {
 	# script of src/index.html (KEEP IN SYNC: any change to it, even whitespace, changes its hash)
 	# and the one Angular's build adds to load the styles without blocking the page (changes only
 	# with Angular). Recompute them from dist/crociata_nera/browser/index.html (see the README).
+	# connect-src lists every external host of BOTH policies: the service worker (ngsw-worker.js, served
+	# with this policy) fetches the pictures, fonts and scripts of the pages it controls, Swagger UI's
+	# included, and those fetches are checked against connect-src of this policy, not the page's
+	# img-src or script-src. scripts/serve-prod.mjs refuses to start when one is missing.
 	@not_docs not path /api/v1/docs
-	header @not_docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-IO6ygLxCxs4mpU84EwIGOGFrOODpO9/cU+1rVCoik/w=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://api-assets.clashofclans.com; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header @not_docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'sha256-IO6ygLxCxs4mpU84EwIGOGFrOODpO9/cU+1rVCoik/w=' 'sha256-LMY6wYoFV9I4wWzxaq1N/dTpl4iurQktw706UCHK3vM='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://api-assets.clashofclans.com; connect-src 'self' blob: https://fonts.googleapis.com https://fonts.gstatic.com https://api-assets.clashofclans.com https://cdn.jsdelivr.net https://validator.swagger.io; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/v1/csp-reports"
 	# Swagger UI (backend/src/app/api/v1/docs/route.ts): files from cdn.jsdelivr.net and an inline
 	# script whose hash is KEPT IN SYNC with the PAGE of route.ts.
-	header /api/v1/docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-ubKP1QM/6hG5F/i8a7NRS8sCRYEY9XSR20i7TyNoK6k='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://validator.swagger.io; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	header /api/v1/docs Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'sha256-ubKP1QM/6hG5F/i8a7NRS8sCRYEY9XSR20i7TyNoK6k='; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https://validator.swagger.io; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /api/v1/csp-reports"
 
 	# The old Clash of Clans proxy is retired (the backend serves every datum): tabs still running an
 	# older version of the app get a clear error, not the page, until they update.

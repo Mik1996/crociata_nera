@@ -831,15 +831,33 @@ Oltre agli header di sicurezza classici, Caddy (`deploy/Caddyfile`) manda `Permi
 microfono e posizione), `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`
 (le pagine di altri siti non possono caricare i file del sito; niente `Cross-Origin-Embedder-Policy`, che
 bloccherebbe Google Fonts e le immagini di Clash of Clans), `X-Permitted-Cross-Domain-Policies: none` e una **Content Security Policy in modalità
-`Report-Only`**: i browser segnalano nella console (DevTools) quello che bloccherebbero, ma non bloccano niente. Le
+`Report-Only`**: i browser segnalano quello che bloccherebbero, ma non bloccano niente. Le
 politiche sono due: una per il sito e una per Swagger UI (`/api/v1/docs`, che carica i suoi file da `cdn.jsdelivr.net`).
+
+Le segnalazioni arrivano nella console del browser (DevTools) e al backend, `POST /api/v1/csp-reports` (direttiva
+`report-uri`, che tutti i browser inviano subito; niente `report-to`: con quello Chromium ignora `report-uri` e la sua
+Reporting API consegna in ritardo o mai). Il backend non salva niente: scrive
+una riga di log per ogni violazione diversa (le ripetizioni sono contate, riscritte al massimo una volta l'ora), senza
+query string negli indirizzi. Per leggerle sulla VPS:
+
+```bash
+cd ~/crociata_nera/deploy && docker compose logs --since 72h backend | grep '\[csp\]'
+```
+
+Anche `scripts/serve-prod.mjs` (`npm run start:prod` e lo stack degli e2e) manda la politica del sito, letta dal
+`Caddyfile`: un test e2e che incontra una violazione fallisce, quindi un hash non aggiornato o un nuovo host esterno
+si vedono in CI, prima della produzione (Swagger UI escluso: lo serve il backend).
 
 Quella del sito ammette: i file del sito; i due script inline dell'`index.html` costruito, per hash (lo script dei colori
 del clan di `src/index.html` e quello che la build di Angular aggiunge per caricare gli stili); gli stili inline (li inseriscono
 Angular e la build, che incorpora anche il CSS di Google Fonts) e `fonts.googleapis.com`; i font di `fonts.gstatic.com`;
 le immagini del sito, `data:`, `blob:` (anteprime degli screenshot delle basi, medaglie 3D) e
-`api-assets.clashofclans.com` (stemmi, leghe, etichette); le chiamate a `/api/v1` e ai font (il service worker li
-mette in cache); il service worker e il manifest del sito.
+`api-assets.clashofclans.com` (stemmi, leghe, etichette); le chiamate a `/api/v1`; il service worker e il manifest del sito.
+**`connect-src` elenca tutti gli host esterni delle due politiche** (font, immagini di Clash of Clans, file di Swagger UI):
+il service worker scarica lui quello che caricano le pagine che controlla, Swagger UI compreso, e quelle richieste
+rispondono al `connect-src` della politica del sito (con cui è servito `ngsw-worker.js`), non all'`img-src` o allo
+`script-src` della pagina. Un host esterno nuovo va quindi aggiunto anche lì: `scripts/serve-prod.mjs` si rifiuta di
+partire (e gli e2e falliscono) se manca. Gli e2e bloccano il service worker: queste violazioni non le vedono.
 
 **Gli hash vanno tenuti allineati:** ogni modifica allo script inline di `src/index.html` (anche solo agli spazi) o
 all'HTML di Swagger UI (`backend/src/app/api/v1/docs/route.ts`) cambia il suo hash. Per ricalcolarli:
@@ -850,9 +868,10 @@ node -e "const h=require('fs').readFileSync('dist/crociata_nera/browser/index.ht
 ```
 
 **Per passare da `Report-Only` a una politica applicata:**
-1. pubblica la versione `Report-Only` e usa il sito per qualche giorno (pagine pubbliche, accesso, profilo, basi con
-   caricamento di uno screenshot, medaglie, Swagger UI da amministratore), con la console del browser aperta: non
-   devono comparire violazioni `[Report Only]`; se compaiono, correggi la politica o il codice;
+1. pubblica la versione `Report-Only` e lascia girare il sito per qualche giorno, usandolo anche tu (pagine pubbliche,
+   accesso, profilo, basi con caricamento di uno screenshot, medaglie, Swagger UI da amministratore); poi leggi le
+   righe `[csp]` del backend (comando sopra): se ce ne sono di legittime, correggi la politica o il codice. Ignora
+   quelle dovute alle estensioni del browser (`chrome-extension`, `moz-extension`, script iniettati);
 2. in `deploy/Caddyfile` rinomina `Content-Security-Policy-Report-Only` in `Content-Security-Policy` (entrambe le
    righe), poi push su `master`;
 3. ricontrolla subito il sito: una violazione ora rompe davvero la pagina. Per tornare indietro basta ripristinare il

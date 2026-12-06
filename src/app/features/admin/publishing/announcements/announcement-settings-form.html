@@ -47,7 +47,7 @@
             {{ 'announcementsAdmin.settings.revert' | translate }}
           </button>
         }
-        <button mat-flat-button type="submit" [disabled]="saving() || !form.dirty">
+        <button mat-flat-button type="submit" [disabled]="saving() || !form.dirty" [crnBusy]="saving()">
           <crn-icon matButtonIcon name="check" />
           {{ 'announcementsAdmin.settings.save' | translate }}
         </button>

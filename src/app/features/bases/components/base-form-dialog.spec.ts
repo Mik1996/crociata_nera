@@ -162,7 +162,7 @@ describe('BaseFormDialog', () => {
         { status: 409, statusText: 'Conflict' },
       );
     await settle();
-    expect(document.querySelector('mat-snack-bar-container')?.textContent).toContain(
+    expect(document.querySelector('crn-toast-stack')?.textContent).toContain(
       "L'arsenale è pieno (massimo 400 basi)",
     );
     expect(dialog()).not.toBeNull();

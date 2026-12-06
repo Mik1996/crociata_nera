@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +21,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import {
@@ -92,7 +93,7 @@ export function layoutLinkValidator(
  */
 @Component({
   selector: 'crn-base-form-dialog',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
@@ -113,7 +114,7 @@ export class BaseFormDialog {
   protected readonly data = inject<BaseFormDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<BaseFormDialog, DefenseBase>>(MatDialogRef);
   private readonly service = inject(DefenseBasesService);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
 
   protected readonly editing = !!this.data.base;
@@ -329,7 +330,7 @@ export class BaseFormDialog {
     }
     if (unplaced.length) {
       const text = unplaced.map((m) => this.language.t(m.key, m.params)).join(' ');
-      this.snackBar.open(text, this.language.t('common.close'), { duration: 6000 });
+      this.toaster.error(text);
     }
   }
 

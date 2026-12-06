@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -34,7 +35,7 @@ const DIALOG_CONFIG = {
  */
 @Component({
   selector: 'crn-clans-page',
-  imports: [
+  imports: [Busy, 
     Alert,
     ClanLook,
     Icon,
@@ -95,7 +96,7 @@ export class ClansPage {
     const target = index + step;
     if (index < 0 || target < 0 || target >= tags.length) return;
     [tags[index], tags[target]] = [tags[target]!, tags[index]!];
-    this.run('order', this.service.reorder(tags), (clans) => {
+    this.run(`order:${clan.tag}`, this.service.reorder(tags), (clans) => {
       this.list.set(clans);
       return [{ key: 'SUCCESS.CLANS_REORDERED' }];
     });

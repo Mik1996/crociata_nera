@@ -175,6 +175,7 @@
       form="clan-form"
       crnButton="primary"
       [disabled]="!canSave() || busy()"
+      [crnBusy]="busy()"
     >
       {{ (adding ? 'clansAdmin.dialog.add' : 'clansAdmin.dialog.save') | translate }}
     </button>

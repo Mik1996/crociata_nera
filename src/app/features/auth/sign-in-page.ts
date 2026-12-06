@@ -1,9 +1,9 @@
+import { Busy } from '../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { safeReturnUrl } from '../../core/backend/auth.guards';
@@ -19,14 +19,13 @@ import { AuthPanel } from './components/auth-panel';
 /** Sign-in with email or username and password. */
 @Component({
   selector: 'crn-sign-in-page',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     Icon,
     MatInputModule,
-    MatProgressSpinnerModule,
     TranslatePipe,
     AuthPanel,
     PasswordToggle,

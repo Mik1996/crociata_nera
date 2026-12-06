@@ -160,6 +160,13 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Pages filling the viewport use `host: { class: 'page--fill' }` and a `.page__scroll` area with
   `crnScrollFade` (scrollbars are hidden site-wide; the fade bands hint at more content).
 - Empty/loading/error states: `<crn-load-state>` (shows the clan badge in empty states, `ClanBadge`).
+- A button that sends data (or makes a file) waits with `[crnBusy]="saving()"` (`shared/directives/busy.ts`) next to
+  its `[disabled]`: a spinner in front of the label, in place of the leading icon, `aria-busy`. Only on the button
+  pressed (a per-action signal when several share one state); `<crn-confirm-dialog [busy]>` already has it.
+- Short notices ("Saved", "Copied", "New version — Update", errors of an action): `Toaster`
+  (`shared/components/toaster/`: `success|error|warning|info(text, { action, duration })`, `.action` emits on the
+  button; iron plates in an overlay at the bottom, same text never twice, at most 3). Never `MatSnackBar`. Every 429
+  of the backend shows a warning toast with the wait of `Retry-After` (`core/http/rate-limit.interceptor.ts`).
 - Responsive layout by available width: prefer **container queries**. A container query never
   applies to the container itself, so put `container-type` on a parent. Mind rule order: base rules
   must come before the `@container` block (same specificity, later wins). Text that must fit its box
@@ -189,7 +196,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Content Security Policy (`deploy/Caddyfile`, Report-Only for now): the inline scripts of `src/index.html`
   and of the Swagger UI page (`backend/src/app/api/v1/docs/route.ts`) are allowed by sha256 hash: changing
   them (even whitespace) means updating the hash (README "Content Security Policy"). A new external host
-  (images, fonts, scripts) must be added to the policy too.
+  (images, fonts, scripts) must be added to the policy too. Browsers report violations to the public
+  `POST /csp-reports` (`modules/csp/`: logged as `[csp]` lines, repeats counted, nothing stored);
+  `scripts/serve-prod.mjs` sends the app's policy read from the Caddyfile, so the e2e suite fails on a violation.
 - Check visual changes in a real browser before declaring them done (mock server
   `npm run start:mock` for public pages; pages needing a session cannot be seen in mock mode).
 

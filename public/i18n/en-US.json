@@ -30,6 +30,11 @@
       "broken": "The site has been updated: reload the page to continue.",
       "reload": "Update"
     },
+    "rateLimit": {
+      "later": "Too many requests: try again in a few minutes.",
+      "seconds": "Too many requests: try again in {{n}} seconds.",
+      "minutes": "Too many requests: try again in {{n}} minutes."
+    },
     "offline": {
       "banner": "You are offline: you are seeing the data saved at your last visit.",
       "bannerSignedIn": "You are offline: you are seeing the data saved at your last visit. Your sign-in will be checked when the connection is back."
