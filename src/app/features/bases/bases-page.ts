@@ -15,7 +15,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../shared/components/toaster/toaster';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -92,7 +92,7 @@ export class BasesPage {
   private readonly arsenal = inject(BaseArsenal);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
   private readonly auth = inject(AuthService);
   private readonly api = inject(CocApiService);
@@ -370,6 +370,6 @@ export class BasesPage {
   }
 
   private notify(messageKey: string, duration = 3000): void {
-    this.snackBar.open(this.language.t(messageKey), undefined, { duration });
+    this.toaster.success(this.language.t(messageKey), { duration });
   }
 }

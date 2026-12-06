@@ -29,7 +29,7 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 | Chips | `<crn-tag>` (tone by meaning, appearance outline/solid/soft) |
 | War result, stars | `<crn-result-badge>`, `<crn-stars>`, `<crn-star-text>` |
 | Select with pictures | `<crn-select>` |
-| Messages | `<crn-alert>`; form/backend errors `<crn-form-errors>` |
+| Messages | `<crn-alert>`; form/backend errors `<crn-form-errors>`; short notices after an action `Toaster` (never `MatSnackBar`) |
 | Confirm dialog | `<crn-confirm-dialog>` frame (title, content, backend errors, actions) |
 | Paging (non-table lists) | `<crn-paginator>`; infinite lists `[crnNearEnd]` |
 | Buttons | Material buttons + `crnButton` (`primary`, `danger`) |

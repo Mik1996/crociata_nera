@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../shared/components/toaster/toaster';
 import { AppConfig, APP_CONFIG } from '../../../core/config/app-config';
 import { demoSite } from '../../../core/mock/demo-clans';
 import { SiteIdentity } from '../../../core/site/site-identity';
@@ -19,20 +19,20 @@ const DATA: CommendationShareData = {
 async function render() {
   const still = vi.fn(async () => 'blob:medal');
   const renderCard = vi.fn(async (card: ShareCard) => new Blob([card.format], { type: 'image/png' }));
-  const snackBar = { open: vi.fn() };
+  const toaster = { show: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
       { provide: MAT_DIALOG_DATA, useValue: DATA },
       { provide: APP_CONFIG, useValue: { clanName: 'Crociata Nera' } as AppConfig },
       { provide: MedalSnapshots, useValue: { still } },
       { provide: ShareCardRenderer, useValue: { render: renderCard } },
-      { provide: MatSnackBar, useValue: snackBar },
+      { provide: Toaster, useValue: toaster },
     ],
   });
   TestBed.inject(SiteIdentity).set(demoSite('Crociata Nera'));
   const fixture = TestBed.createComponent(CommendationShareDialog);
   await fixture.whenStable();
-  return { fixture, el: fixture.nativeElement as HTMLElement, still, renderCard, snackBar };
+  return { fixture, el: fixture.nativeElement as HTMLElement, still, renderCard, toaster };
 }
 
 describe('CommendationShareDialog', () => {
@@ -96,13 +96,13 @@ describe('CommendationShareDialog', () => {
   it('copies the caption', async () => {
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    const { el, snackBar } = await render();
+    const { el, toaster } = await render();
 
     el.querySelector<HTMLButtonElement>('button.copy')!.click();
-    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    await vi.waitFor(() => expect(toaster.show).toHaveBeenCalled());
 
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#CrociataNera'));
-    expect(snackBar.open).toHaveBeenCalledWith('Testo copiato', undefined, expect.anything());
+    expect(toaster.show).toHaveBeenCalledWith('Testo copiato', expect.objectContaining({ tone: 'success' }));
   });
 
   it('copies the picture alone, as one PNG', async () => {
@@ -112,15 +112,15 @@ describe('CommendationShareDialog', () => {
       constructor(readonly items: Record<string, Blob>) {}
     }
     vi.stubGlobal('ClipboardItem', FakeClipboardItem);
-    const { el, snackBar } = await render();
+    const { el, toaster } = await render();
 
     el.querySelector<HTMLButtonElement>('button.copy-image')!.click();
-    await vi.waitFor(() => expect(snackBar.open).toHaveBeenCalled());
+    await vi.waitFor(() => expect(toaster.show).toHaveBeenCalled());
 
     const [[item]] = write.mock.calls[0] as unknown as [[FakeClipboardItem]];
     expect(Object.keys(item!.items)).toEqual(['image/png']);
     expect((item!.items['image/png'] as File).name).toBe('crociata-nera-champion-gold-square.png');
-    expect(snackBar.open).toHaveBeenCalledWith('Immagine copiata', undefined, expect.anything());
+    expect(toaster.show).toHaveBeenCalledWith('Immagine copiata', expect.objectContaining({ tone: 'success' }));
     vi.unstubAllGlobals();
   });
 

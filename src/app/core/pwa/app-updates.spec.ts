@@ -1,9 +1,9 @@
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
 import { SwUpdate, UnrecoverableStateEvent, VersionEvent } from '@angular/service-worker';
 import { Subject } from 'rxjs';
 import { LanguageService } from '../i18n/language.service';
+import { Toaster } from '../../shared/components/toaster/toaster';
 import { AppUpdates, UPDATE_CHECK_INTERVAL_MS } from './app-updates';
 
 describe('AppUpdates', () => {
@@ -20,7 +20,7 @@ describe('AppUpdates', () => {
     unrecoverable = new Subject();
     checkForUpdate = vi.fn().mockResolvedValue(false);
     action = new Subject();
-    open = vi.fn().mockReturnValue({ onAction: () => action });
+    open = vi.fn().mockReturnValue({ action });
     reload = vi.fn();
     listeners = new Map();
     TestBed.configureTestingModule({
@@ -29,7 +29,7 @@ describe('AppUpdates', () => {
           provide: SwUpdate,
           useValue: { isEnabled, versionUpdates, unrecoverable, checkForUpdate },
         },
-        { provide: MatSnackBar, useValue: { open } },
+        { provide: Toaster, useValue: { info: open } },
         { provide: LanguageService, useValue: { t: (key: string) => key } },
         {
           provide: DOCUMENT,
@@ -59,7 +59,7 @@ describe('AppUpdates', () => {
       currentVersion: { hash: 'a' },
       latestVersion: { hash: 'b' },
     });
-    expect(open).toHaveBeenCalledWith('app.update.ready', 'app.update.reload');
+    expect(open).toHaveBeenCalledWith('app.update.ready', { action: 'app.update.reload', duration: null });
     expect(reload).not.toHaveBeenCalled();
 
     action.next();
@@ -69,7 +69,7 @@ describe('AppUpdates', () => {
   it('asks for a reload when the cached version is broken', () => {
     setup();
     unrecoverable.next({ type: 'UNRECOVERABLE_STATE', reason: 'missing file' });
-    expect(open).toHaveBeenCalledWith('app.update.broken', 'app.update.reload');
+    expect(open).toHaveBeenCalledWith('app.update.broken', { action: 'app.update.reload', duration: null });
   });
 
   it('checks for updates periodically and when the tab comes back to the foreground', () => {

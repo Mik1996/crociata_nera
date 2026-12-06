@@ -11,7 +11,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../../../../shared/components/toaster/toaster';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -70,7 +70,7 @@ export class BaseModeration {
   private readonly service = inject(DefenseBasesService);
   private readonly arsenal = inject(BaseArsenal);
   private readonly dialog = inject(MatDialog);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
   private readonly router = inject(Router);
 
@@ -154,7 +154,7 @@ export class BaseModeration {
         // The arsenal shows an approved base at once, without waiting for its pages to expire.
         if (decision === 'approve') this.arsenal.reset();
         const key = decision === 'approve' ? 'SUCCESS.BASE_APPROVED' : 'SUCCESS.BASE_REJECTED';
-        this.snackBar.open(this.language.t(key), undefined, { duration: 4000 });
+        this.toaster.success(this.language.t(key));
       });
   }
 }

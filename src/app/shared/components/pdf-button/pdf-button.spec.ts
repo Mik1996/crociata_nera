@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../toaster/toaster';
 import { Subject } from 'rxjs';
 import { TablePdf } from '../../pdf/table-pdf';
 import { TablePdfExporter } from '../../pdf/table-pdf-exporter';
@@ -38,11 +38,11 @@ describe('PdfButton', () => {
       file: vi.fn(() => Promise.resolve(FILE)),
       images: vi.fn(() => Promise.resolve(PAGES)),
     };
-    const snackBar = { open: vi.fn(() => ({ onAction: () => action })) };
+    const toaster = { error: vi.fn(), info: vi.fn(() => ({ action })) };
     TestBed.configureTestingModule({
       providers: [
         { provide: TablePdfExporter, useValue: exporter },
-        { provide: MatSnackBar, useValue: snackBar },
+        { provide: Toaster, useValue: toaster },
       ],
     });
     const fixture = TestBed.createComponent(Host);
@@ -57,7 +57,7 @@ describe('PdfButton', () => {
       await settle();
       await fixture.whenStable();
     };
-    return { fixture, el, exporter, snackBar, action, pick };
+    return { fixture, el, exporter, toaster, action, pick };
   }
 
   it('downloads the PDF and shows the progress meanwhile', async () => {
@@ -105,13 +105,9 @@ describe('PdfButton', () => {
 
   it('tells the user when the file could not be made', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { el, snackBar, pick } = await create(() => Promise.reject(new Error('fonts')));
+    const { el, toaster, pick } = await create(() => Promise.reject(new Error('fonts')));
     await pick('download', 'pdf');
-    expect(snackBar.open).toHaveBeenCalledWith(
-      'Non è stato possibile creare il file. Riprova.',
-      undefined,
-      { duration: 4000 },
-    );
+    expect(toaster.error).toHaveBeenCalledWith('Non è stato possibile creare il file. Riprova.');
     expect(el.querySelector<HTMLButtonElement>('button.download')!.disabled).toBe(false);
   });
 
@@ -149,9 +145,9 @@ describe('PdfButton', () => {
 
     it('asks for one more tap when the browser refuses a share started too long after the tap', async () => {
       share.mockRejectedValueOnce(new DOMException('No activation', 'NotAllowedError'));
-      const { snackBar, action, pick } = await create();
+      const { toaster, action, pick } = await create();
       await pick('share', 'pdf');
-      expect(snackBar.open).toHaveBeenCalledWith('File pronto', 'Condividi', { duration: 10000 });
+      expect(toaster.info).toHaveBeenCalledWith('File pronto', { action: 'Condividi' });
       action.next();
       await settle();
       expect(share).toHaveBeenCalledTimes(2);
@@ -159,9 +155,9 @@ describe('PdfButton', () => {
 
     it('says nothing when the user closes the share sheet', async () => {
       share.mockRejectedValueOnce(new DOMException('Closed', 'AbortError'));
-      const { snackBar, pick } = await create();
+      const { toaster, pick } = await create();
       await pick('share', 'pdf');
-      expect(snackBar.open).not.toHaveBeenCalled();
+      expect(toaster.info).not.toHaveBeenCalled();
     });
   });
 });

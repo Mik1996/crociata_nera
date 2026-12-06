@@ -30,6 +30,11 @@
       "broken": "Il sito è stato aggiornato: ricarica la pagina per continuare.",
       "reload": "Aggiorna"
     },
+    "rateLimit": {
+      "later": "Troppe richieste: riprova tra qualche minuto.",
+      "seconds": "Troppe richieste: riprova tra {{n}} secondi.",
+      "minutes": "Troppe richieste: riprova tra {{n}} minuti."
+    },
     "offline": {
       "banner": "Sei offline: stai vedendo i dati salvati all’ultima visita.",
       "bannerSignedIn": "Sei offline: stai vedendo i dati salvati all’ultima visita. Il tuo accesso verrà verificato quando torna la connessione."

@@ -160,6 +160,10 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Pages filling the viewport use `host: { class: 'page--fill' }` and a `.page__scroll` area with
   `crnScrollFade` (scrollbars are hidden site-wide; the fade bands hint at more content).
 - Empty/loading/error states: `<crn-load-state>` (shows the clan badge in empty states, `ClanBadge`).
+- Short notices ("Saved", "Copied", "New version — Update", errors of an action): `Toaster`
+  (`shared/components/toaster/`: `success|error|warning|info(text, { action, duration })`, `.action` emits on the
+  button; iron plates in an overlay at the bottom, same text never twice, at most 3). Never `MatSnackBar`. Every 429
+  of the backend shows a warning toast with the wait of `Retry-After` (`core/http/rate-limit.interceptor.ts`).
 - Responsive layout by available width: prefer **container queries**. A container query never
   applies to the container itself, so put `container-type` on a parent. Mind rule order: base rules
   must come before the `@container` block (same specificity, later wins). Text that must fit its box

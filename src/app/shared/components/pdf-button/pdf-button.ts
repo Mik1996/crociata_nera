@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { Toaster } from '../toaster/toaster';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { TablePdf } from '../../pdf/table-pdf';
@@ -30,7 +30,7 @@ export type ExportKind = 'pdf' | 'images';
 })
 export class PdfButton {
   private readonly exporter = inject(TablePdfExporter);
-  private readonly snackBar = inject(MatSnackBar);
+  private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
 
   readonly pdf = input.required<TablePdf<unknown> | null>();
@@ -52,7 +52,7 @@ export class PdfButton {
       }
     } catch (error) {
       console.error('[pdf] export failed', error);
-      this.snackBar.open(this.language.t('pdf.error'), undefined, { duration: 4000 });
+      this.toaster.error(this.language.t('pdf.error'));
     } finally {
       this.busy.set(null);
     }
@@ -67,7 +67,7 @@ export class PdfButton {
       files = kind === 'pdf' ? [await this.exporter.file(pdf)] : await this.exporter.images(pdf);
     } catch (error) {
       console.error('[pdf] export failed', error);
-      this.snackBar.open(this.language.t('pdf.error'), undefined, { duration: 4000 });
+      this.toaster.error(this.language.t('pdf.error'));
       return;
     } finally {
       this.busy.set(null);
@@ -88,14 +88,13 @@ export class PdfButton {
       const name = (error as DOMException | null)?.name;
       if (name === 'AbortError') return; // closed by the user
       if (name === 'NotAllowedError' && firstTry) {
-        this.snackBar
-          .open(this.language.t('pdf.ready'), this.language.t('pdf.share'), { duration: 10000 })
-          .onAction()
-          .subscribe(() => void this.send(files, false));
+        this.toaster
+          .info(this.language.t('pdf.ready'), { action: this.language.t('pdf.share') })
+          .action.subscribe(() => void this.send(files, false));
         return;
       }
       console.error('[pdf] share failed', error);
-      this.snackBar.open(this.language.t('pdf.shareError'), undefined, { duration: 4000 });
+      this.toaster.error(this.language.t('pdf.shareError'));
     }
   }
 }

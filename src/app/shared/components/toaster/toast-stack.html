@@ -1,0 +1,29 @@
+@for (toast of toaster.toasts(); track toast.id) {
+  <div
+    class="toast cn-card"
+    [class]="'toast--' + toast.tone"
+    animate.enter="toast--entering"
+    animate.leave="toast--leaving"
+    (pointerenter)="toaster.hold(toast.id)"
+    (pointerleave)="toaster.release(toast.id)"
+    (focusin)="toaster.hold(toast.id)"
+    (focusout)="toaster.release(toast.id)"
+  >
+    <crn-icon class="toast__icon" [name]="icons[toast.tone]" />
+    <p class="toast__message">{{ toast.message }}</p>
+    @if (toast.action; as action) {
+      <button mat-flat-button crnButton class="toast__action" type="button" (click)="toaster.act(toast.id)">
+        {{ action }}
+      </button>
+    }
+    <button
+      mat-icon-button
+      class="toast__close"
+      type="button"
+      [attr.aria-label]="'common.close' | translate"
+      (click)="toaster.close(toast.id)"
+    >
+      <crn-icon name="clear" />
+    </button>
+  </div>
+}
