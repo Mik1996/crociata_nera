@@ -34,6 +34,8 @@ interface WorkerFixtures {
 }
 
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
+/** A console message about a violation of the Content Security Policy, in any browser. */
+const CSP_VIOLATION = /Content[- ]Security[- ]Policy/i;
 
 /**
  * Rules of every browser context of the suite: nothing leaves the machine (game CDN, fonts or
@@ -53,6 +55,12 @@ async function prepareContext(context: BrowserContext, errors: Error[]): Promise
     page.on('console', (message) => {
       if (message.type() === 'error' && message.text().startsWith('ERROR'))
         errors.push(new Error(`Angular ErrorHandler on ${page.url()}: ${message.text()}`));
+      // The stack's pages carry the Content Security Policy of deploy/Caddyfile (scripts/serve-prod.mjs):
+      // a violation, even of the Report-Only policy, would break the page once the policy is enforced.
+      // Browsers word it differently (Chromium and WebKit "…Content Security Policy…", Firefox
+      // "Content-Security-Policy: …"), and as an error or a warning.
+      if (CSP_VIOLATION.test(message.text()))
+        errors.push(new Error(`Content Security Policy violation on ${page.url()}: ${message.text()}`));
     });
   };
   context.pages().forEach(watch);

@@ -189,7 +189,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Content Security Policy (`deploy/Caddyfile`, Report-Only for now): the inline scripts of `src/index.html`
   and of the Swagger UI page (`backend/src/app/api/v1/docs/route.ts`) are allowed by sha256 hash: changing
   them (even whitespace) means updating the hash (README "Content Security Policy"). A new external host
-  (images, fonts, scripts) must be added to the policy too.
+  (images, fonts, scripts) must be added to the policy too. Browsers report violations to the public
+  `POST /csp-reports` (`modules/csp/`: logged as `[csp]` lines, repeats counted, nothing stored);
+  `scripts/serve-prod.mjs` sends the app's policy read from the Caddyfile, so the e2e suite fails on a violation.
 - Check visual changes in a real browser before declaring them done (mock server
   `npm run start:mock` for public pages; pages needing a session cannot be seen in mock mode).
 

@@ -22,6 +22,19 @@ export const SYSTEM_OPERATIONS: ApiOperation[] = [
   },
   {
     method: 'POST',
+    path: '/csp-reports',
+    operationId: 'reportCspViolations',
+    tag: 'System',
+    summary: 'Report Content Security Policy violations',
+    description:
+      'Called by the browsers (`report-uri` and `report-to` of the Content Security Policy) when a page breaks the policy. Reads both formats: `application/csp-report` (`{ "csp-report": { … } }`) and the Reporting API (`application/reports+json`, an array of `{ "type": "csp-violation", "body": { … } }`). The violations are logged by the backend (one line per distinct violation, repeats counted), nothing is stored. Always answers 200: a body that is not a report is ignored.',
+    access: 'public',
+    rateLimit: ApiName.CSP_REPORTS,
+    database: false,
+    responses: { 200: { description: 'Report received (or ignored).', result: null } },
+  },
+  {
+    method: 'POST',
     path: '/cron/war-sync',
     operationId: 'runWarSync',
     tag: 'System',

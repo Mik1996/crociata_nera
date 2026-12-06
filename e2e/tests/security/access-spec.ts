@@ -293,6 +293,9 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'GET /openapi.json': { access: 'admin', probe: ok },
   'GET /docs': { access: 'admin', probe: ok },
 
+  // Sent by the browsers on their own (Content Security Policy violations): logged, nothing stored.
+  'POST /csp-reports': { access: 'public', probe: ok },
+
   // Machine-to-machine: no user token opens them.
   'POST /cron/war-sync': { access: 'cron', probe: { status: 401 } },
   'POST /telegram/webhook': { access: 'telegram', probe: { status: 404 } },

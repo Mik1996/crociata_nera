@@ -7,6 +7,9 @@
 // Own port on purpose: a service worker stays registered for its origin, and on :4200 it would
 // keep serving this build to `npm start`. The backend must allow the origin (FRONTEND_URL).
 //
+// The pages get the Content Security Policy of the Caddyfile, read from it (same header name: Report-Only or
+// enforced), so a violation shows up here and in the e2e suite (which fails on one) before production.
+//
 // With TLS_CERT and TLS_KEY (paths of PEM files) it serves HTTPS instead, as Caddy does: the e2e stack
 // uses it, because WebKit keeps no `Secure` cookie (the refresh cookie in production) over HTTP.
 
@@ -40,6 +43,30 @@ const TYPES = {
   '.glb': 'model/gltf-binary',
   '.mp3': 'audio/mpeg',
 };
+// The app's policy in deploy/Caddyfile (`header @not_docs Content-Security-Policy… "…"`), reported to the
+// backend through the proxy like in production.
+const CSP = readFileSync(join(ROOT, 'deploy/Caddyfile'), 'utf8').match(
+  /^\s*header @not_docs (Content-Security-Policy(?:-Report-Only)?) "([^"]+)"/m,
+);
+if (!CSP) throw new Error('No Content Security Policy found in deploy/Caddyfile');
+const [, CSP_HEADER] = CSP;
+// The service worker fetches what the pages it controls load (Swagger UI's too) under connect-src of the app's
+// policy: every external host of either policy must be there, or it breaks once the policy is enforced.
+{
+  const caddyfile = readFileSync(join(ROOT, 'deploy/Caddyfile'), 'utf8');
+  const connect = CSP[2].match(/(?:^|; )connect-src ([^;]*)/)?.[1].split(' ') ?? [];
+  const policies = [...caddyfile.matchAll(/^\s*header \S+ Content-Security-Policy(?:-Report-Only)? "([^"]+)"/gm)].map((m) => m[1]);
+  const missing = [...new Set(policies.join(' ').match(/https:\/\/[^\s;']+/g) ?? [])].filter((h) => !connect.includes(h));
+  if (missing.length) {
+    throw new Error(`deploy/Caddyfile: connect-src of the app's policy lacks ${missing.join(', ')} (fetched by the service worker)`);
+  }
+}
+// CSP_EXTRA_IMG_SRC (an origin) is one more source of pictures: the e2e stack's fake game API, which
+// serves the clan badges of api-assets.clashofclans.com.
+const CSP_POLICY = process.env.CSP_EXTRA_IMG_SRC
+  ? CSP[2].replace(/(^|; )img-src /, `$1img-src ${process.env.CSP_EXTRA_IMG_SRC} `)
+  : CSP[2];
+
 // Same rule as deploy/Caddyfile: hashed bundles are immutable, everything else is revalidated.
 const HASHED = /-[0-9a-zA-Z_-]{8}\.(js|css)$/;
 
@@ -68,6 +95,7 @@ function serveFile(res, path) {
   res.writeHead(200, {
     'Content-Type': TYPES[extname(path)] ?? 'application/octet-stream',
     'Cache-Control': HASHED.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
+    [CSP_HEADER]: CSP_POLICY,
   });
   createReadStream(path).pipe(res);
 }
