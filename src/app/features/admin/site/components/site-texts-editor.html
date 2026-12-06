@@ -79,6 +79,7 @@
       type="submit"
       crnButton="primary"
       [disabled]="!dirty() || !valid() || saving()"
+      [crnBusy]="saving()"
     >
       {{ 'siteAdmin.texts.save' | translate }}
     </button>

@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -92,7 +93,7 @@ export function layoutLinkValidator(
  */
 @Component({
   selector: 'crn-base-form-dialog',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,

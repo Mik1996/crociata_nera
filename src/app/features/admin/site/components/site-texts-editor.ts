@@ -1,3 +1,4 @@
+import { Busy } from '../../../../shared/directives/busy';
 import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -63,7 +64,7 @@ const GROUPS: readonly { id: string; keys: readonly SiteTextKey[] }[] = [
  */
 @Component({
   selector: 'crn-site-texts-editor',
-  imports: [
+  imports: [Busy, 
     Alert,
     GameButton,
     Icon,

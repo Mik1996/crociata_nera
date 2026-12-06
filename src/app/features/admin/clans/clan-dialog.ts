@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -78,7 +79,7 @@ const PICTURE_TYPES = ['image/png', 'image/webp'];
  */
 @Component({
   selector: 'crn-clan-dialog',
-  imports: [
+  imports: [Busy, 
     FormsModule,
     FormErrors,
     GameButton,

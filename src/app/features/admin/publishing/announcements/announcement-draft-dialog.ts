@@ -1,3 +1,4 @@
+import { Busy } from '../../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -82,7 +83,7 @@ const CONFIRM_CONFIG = {
  */
 @Component({
   selector: 'crn-announcement-draft-dialog',
-  imports: [
+  imports: [Busy, 
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
@@ -127,6 +128,8 @@ export class AnnouncementDraftDialog {
   /** Caption being written (until saved); `null`: the saved one. */
   private readonly text = signal<string | null>(null);
   protected readonly saving = signal(false);
+  /** Which change is being saved, so only its button turns. */
+  protected readonly pending = signal<'caption' | 'unschedule' | 'rsvp' | null>(null);
   protected readonly feedback = signal<{
     kind: 'success' | 'error';
     messages: BackendMessage[];
@@ -167,18 +170,21 @@ export class AnnouncementDraftDialog {
     const caption = reset ? null : this.caption().trim();
     if (!reset && (!caption || this.tooLong())) return;
     this.saving.set(true);
+    this.pending.set('caption');
     this.feedback.set(null);
     this.service.updateCaption(a.id, caption, this.language.current()).subscribe({
       next: (updated) => {
         this.announcement.set(updated);
         this.text.set(null);
         this.saving.set(false);
+        this.pending.set(null);
         this.feedback.set({ kind: 'success', messages: [{ key: 'SUCCESS.ANNOUNCEMENT_UPDATED' }] });
       },
       error: (error: unknown) => {
         const { fields, general } = backendErrors(error);
         this.feedback.set({ kind: 'error', messages: [...general, ...fields] });
         this.saving.set(false);
+        this.pending.set(null);
       },
     });
   }
@@ -232,6 +238,7 @@ export class AnnouncementDraftDialog {
     this.change(
       (a) => this.service.schedule(a.id, null, this.language.current()),
       'SUCCESS.ANNOUNCEMENT_UNSCHEDULED',
+      'unschedule',
     );
   }
 
@@ -240,6 +247,7 @@ export class AnnouncementDraftDialog {
     this.change(
       (a) => this.service.setRsvpButtons(a.id, enabled, this.language.current()),
       enabled ? 'SUCCESS.RSVP_BUTTONS_ADDED' : 'SUCCESS.RSVP_BUTTONS_REMOVED',
+      'rsvp',
       true,
     );
   }
@@ -248,22 +256,26 @@ export class AnnouncementDraftDialog {
   private change(
     request: (a: Announcement) => Observable<Announcement>,
     success: string,
+    what: 'unschedule' | 'rsvp',
     reloadOnError = false,
   ): void {
     const a = this.a();
     if (!a) return;
     this.saving.set(true);
+    this.pending.set(what);
     this.feedback.set(null);
     request(a).subscribe({
       next: (updated) => {
         this.announcement.set(updated);
         this.saving.set(false);
+        this.pending.set(null);
         this.feedback.set({ kind: 'success', messages: [{ key: success }] });
       },
       error: (error: unknown) => {
         const { fields, general } = backendErrors(error);
         this.feedback.set({ kind: 'error', messages: [...general, ...fields] });
         this.saving.set(false);
+        this.pending.set(null);
         // The switch went back as it was on the backend: show it as it is.
         if (reloadOnError) this.announcement.reload();
       },

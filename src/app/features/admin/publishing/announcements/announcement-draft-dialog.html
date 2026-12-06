@@ -51,7 +51,13 @@
                       }
               }}
             </p>
-            <button mat-button type="button" [disabled]="saving()" (click)="unschedule()">
+            <button
+              mat-button
+              type="button"
+              [disabled]="saving()"
+              [crnBusy]="pending() === 'unschedule'"
+              (click)="unschedule()"
+            >
               {{ 'announcementsAdmin.unschedule' | translate }}
             </button>
           </div>
@@ -152,13 +158,20 @@
         mat-stroked-button
         type="button"
         [disabled]="saving() || tooLong() || !caption().trim()"
+        [crnBusy]="pending() === 'caption'"
         (click)="saveCaption()"
       >
         <crn-icon matButtonIcon name="check" />
         {{ 'announcementsAdmin.saveCaption' | translate }}
       </button>
     } @else if (a.captionEdited) {
-      <button mat-stroked-button type="button" [disabled]="saving()" (click)="saveCaption(true)">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="saving()"
+        [crnBusy]="pending() === 'caption'"
+        (click)="saveCaption(true)"
+      >
         <crn-icon matButtonIcon name="refresh" />
         {{ 'announcementsAdmin.resetCaption' | translate }}
       </button>

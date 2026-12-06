@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -111,7 +112,7 @@ function limits(path: SchemaPath<number>, range: { min: number; max: number }): 
  */
 @Component({
   selector: 'crn-cwl-rules-page',
-  imports: [
+  imports: [Busy, 
     FormField,
     NgTemplateOutlet,
     MatButtonModule,

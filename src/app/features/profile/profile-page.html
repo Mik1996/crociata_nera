@@ -74,6 +74,7 @@
               type="button"
               (click)="resendVerification()"
               [disabled]="resending()"
+              [crnBusy]="resending()"
             >
               <crn-icon matButtonIcon name="send" /> {{ 'profile.account.resend' | translate }}
             </button>
@@ -148,10 +149,7 @@
                 <mat-error>{{ key | translate }}</mat-error>
               }
             </mat-form-field>
-            <button mat-flat-button type="submit" [disabled]="savingPassword()">
-              @if (savingPassword()) {
-                <mat-progress-spinner diameter="18" mode="indeterminate" aria-hidden="true" />
-              }
+            <button mat-flat-button type="submit" [disabled]="savingPassword()" [crnBusy]="savingPassword()">
               {{ 'profile.password.submit' | translate }}
             </button>
           </form>
@@ -211,6 +209,7 @@
                           type="button"
                           class="linked__unlink"
                           [disabled]="savingTag()"
+                          [crnBusy]="unlinkingTag() === p.tag"
                           (click)="unlinkPlayer(p.tag)"
                           [attr.aria-label]="'profile.player.unlinkTag' | translate: { tag: p.tag }"
                         >
@@ -279,10 +278,12 @@
                       <mat-error>{{ key | translate }}</mat-error>
                     }
                   </mat-form-field>
-                  <button mat-flat-button type="submit" [disabled]="savingTag()">
-                    @if (savingTag()) {
-                      <mat-progress-spinner diameter="18" mode="indeterminate" aria-hidden="true" />
-                    }
+                  <button
+                    mat-flat-button
+                    type="submit"
+                    [disabled]="savingTag()"
+                    [crnBusy]="savingTag() && unlinkingTag() === null"
+                  >
                     {{ 'profile.player.verify' | translate }}
                   </button>
                 </form>

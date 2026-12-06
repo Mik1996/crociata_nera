@@ -331,6 +331,45 @@ crn-alert p {
   --cn-button-depth: var(--cn-button-danger-depth);
 }
 
+// A button whose action is running (`[crnBusy]`, `shared/directives/busy.ts`): a ring of the text's
+// colour turns in front of the label, in place of the leading icon.
+.cn-busy > [matButtonIcon],
+.cn-busy > crn-icon,
+.cn-busy > .mat-icon {
+  display: none;
+}
+
+.cn-busy-spinner {
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: $space-s;
+  vertical-align: -0.2em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: cn-busy-spin 0.75s linear infinite;
+}
+
+// Icon buttons: the ring takes the place of the icon.
+.mat-mdc-icon-button > .cn-busy-spinner {
+  margin: 0;
+}
+
+@keyframes cn-busy-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// Still turning (it is the only sign of work), only slower.
+@media (prefers-reduced-motion: reduce) {
+  .cn-busy-spinner {
+    animation-duration: 2s;
+  }
+}
+
 // Text buttons (links like "View details"): gold, display font.
 .mat-mdc-button.mat-mdc-button-base:not(.picker) {
   --mat-button-text-label-text-color: var(--cn-gold-light);

@@ -32,7 +32,7 @@ add `data: { seo: 'seo.<page>' }` (`core/i18n/page-title-strategy.ts`).
 | Messages | `<crn-alert>`; form/backend errors `<crn-form-errors>`; short notices after an action `Toaster` (never `MatSnackBar`) |
 | Confirm dialog | `<crn-confirm-dialog>` frame (title, content, backend errors, actions) |
 | Paging (non-table lists) | `<crn-paginator>`; infinite lists `[crnNearEnd]` |
-| Buttons | Material buttons + `crnButton` (`primary`, `danger`) |
+| Buttons | Material buttons + `crnButton` (`primary`, `danger`); sending data: `[crnBusy]` (spinner, `aria-busy`) |
 | Tabs | `mat-tab-group[crnSwipeTabs]` |
 | Game visuals | `<crn-town-hall-icon>`, `<crn-unit-tile>`, `<crn-level-badge>`, `<crn-xp-badge>`, `<crn-commendation-medal>` (`shared/game/`) |
 | Avatar, mascot | `<crn-avatar>`, `<crn-crusader>` |

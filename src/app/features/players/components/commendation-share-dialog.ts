@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,7 +46,7 @@ const MESSAGE_MS = 4000;
  */
 @Component({
   selector: 'crn-commendation-share-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatProgressSpinnerModule, TranslatePipe, Icon],
+  imports: [Busy, MatDialogModule, MatButtonModule, MatProgressSpinnerModule, TranslatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './commendation-share-dialog.html',
   styleUrl: './commendation-share-dialog.scss',

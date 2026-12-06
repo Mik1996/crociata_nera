@@ -1,3 +1,4 @@
+import { Busy } from '../../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
@@ -25,7 +26,7 @@ type KindControls = Partial<Record<AnnouncementKind, FormControl<boolean>>>;
  */
 @Component({
   selector: 'crn-announcement-settings-form',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     MatButtonModule,
     MatSlideToggleModule,

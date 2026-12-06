@@ -57,6 +57,7 @@
                 type="submit"
                 crnButton="primary"
                 [disabled]="!valid() || !dirty() || saving()"
+                [crnBusy]="saving()"
               >
                 {{ 'siteAdmin.names.save' | translate }}
               </button>

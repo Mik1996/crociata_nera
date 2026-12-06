@@ -1,3 +1,4 @@
+import { Busy } from '../../../shared/directives/busy';
 import {
   CdkDrag,
   CdkDragDrop,
@@ -80,7 +81,7 @@ interface PageRow extends DraftPage {
  */
 @Component({
   selector: 'crn-bases-pdf-editor',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     FormsModule,
     MatButtonModule,

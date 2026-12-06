@@ -10,7 +10,7 @@
 
     <ul class="chats">
       @for (c of s.chats; track c.chatId) {
-        <li class="chat" [class.chat--busy]="state.busy() === c.chatId">
+        <li class="chat" [class.chat--busy]="state.busy() === c.chatId || state.busy() === 'remove:' + c.chatId">
           <div class="chat__info">
             <p class="chat__title">
               @if (state.link(c); as href) {
@@ -57,6 +57,7 @@
             type="button"
             class="chat__remove"
             [disabled]="state.busy() !== null || c.locked"
+            [crnBusy]="state.busy() === 'remove:' + c.chatId"
             [attr.aria-label]="'telegramAdmin.chats.removeOf' | translate: { name: c.title }"
             (click)="state.removeChat(c)"
           >
@@ -86,6 +87,7 @@
         mat-flat-button
         type="submit"
         [disabled]="!s.configured || !newChat().trim() || state.busy() !== null"
+        [crnBusy]="state.busy() === 'add'"
       >
         <crn-icon matButtonIcon name="add_link" />
         {{ 'telegramAdmin.chats.add' | translate }}

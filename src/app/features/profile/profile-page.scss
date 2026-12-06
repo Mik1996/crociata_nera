@@ -250,13 +250,6 @@ h2 {
     min-height: 3rem;
     margin-top: $space-xs;
   }
-
-  mat-progress-spinner {
-    display: inline-block;
-    margin-right: $space-s;
-    vertical-align: middle;
-    --mat-progress-spinner-active-indicator-color: var(--cn-light);
-  }
 }
 
 .form--stacked {

@@ -1,3 +1,4 @@
+import { Busy } from '../../directives/busy';
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
@@ -23,7 +24,7 @@ export type ExportKind = 'pdf' | 'images';
  */
 @Component({
   selector: 'crn-pdf-button',
-  imports: [MatButtonModule, MatMenuModule, TranslatePipe, Icon],
+  imports: [Busy, MatButtonModule, MatMenuModule, TranslatePipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pdf-button.html',
   styleUrl: './pdf-button.scss',

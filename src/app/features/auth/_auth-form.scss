@@ -27,13 +27,6 @@
   min-height: 3rem;
   margin-top: $space-s;
   font-size: var(--cn-fs-lg);
-
-  mat-progress-spinner {
-    display: inline-block;
-    margin-right: $space-s;
-    vertical-align: middle;
-    --mat-progress-spinner-active-indicator-color: var(--cn-light);
-  }
 }
 
 [authFooter] {

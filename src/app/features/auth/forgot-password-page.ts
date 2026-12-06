@@ -1,9 +1,9 @@
+import { Busy } from '../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/backend/auth.service';
@@ -17,14 +17,13 @@ import { AuthPanel } from './components/auth-panel';
 /** "Forgot password": asks for the email and sends a reset link. */
 @Component({
   selector: 'crn-forgot-password-page',
-  imports: [
+  imports: [Busy, 
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
     MatFormFieldModule,
     Icon,
     MatInputModule,
-    MatProgressSpinnerModule,
     TranslatePipe,
     AuthPanel,
     Alert,

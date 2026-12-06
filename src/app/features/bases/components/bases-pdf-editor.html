@@ -302,14 +302,10 @@
     type="button"
     class="actions__create"
     [disabled]="busy()"
-    [attr.aria-busy]="busy()"
+    [crnBusy]="busy()"
     (click)="create()"
   >
-    @if (busy()) {
-      <mat-spinner matButtonIcon diameter="18" />
-    } @else {
-      <crn-icon matButtonIcon name="picture_as_pdf" />
-    }
+    <crn-icon matButtonIcon name="picture_as_pdf" />
     {{ (busy() ? 'bases.pdf.creating' : 'bases.pdf.create') | translate }}
   </button>
 </mat-dialog-actions>

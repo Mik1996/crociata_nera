@@ -1,3 +1,4 @@
+import { Busy } from '../../../../shared/directives/busy';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,7 +16,7 @@ import { TelegramAdminState } from '../telegram-admin-state';
  */
 @Component({
   selector: 'crn-base-posts',
-  imports: [MatButtonModule, TranslatePipe, Alert, Icon, LocalDatePipe, Tag],
+  imports: [Busy, MatButtonModule, TranslatePipe, Alert, Icon, LocalDatePipe, Tag],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './base-posts.html',
   styleUrl: './base-posts.scss',

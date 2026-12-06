@@ -160,6 +160,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Pages filling the viewport use `host: { class: 'page--fill' }` and a `.page__scroll` area with
   `crnScrollFade` (scrollbars are hidden site-wide; the fade bands hint at more content).
 - Empty/loading/error states: `<crn-load-state>` (shows the clan badge in empty states, `ClanBadge`).
+- A button that sends data (or makes a file) waits with `[crnBusy]="saving()"` (`shared/directives/busy.ts`) next to
+  its `[disabled]`: a spinner in front of the label, in place of the leading icon, `aria-busy`. Only on the button
+  pressed (a per-action signal when several share one state); `<crn-confirm-dialog [busy]>` already has it.
 - Short notices ("Saved", "Copied", "New version — Update", errors of an action): `Toaster`
   (`shared/components/toaster/`: `success|error|warning|info(text, { action, duration })`, `.action` emits on the
   button; iron plates in an overlay at the bottom, same text never twice, at most 3). Never `MatSnackBar`. Every 429

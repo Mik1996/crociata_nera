@@ -120,6 +120,7 @@
                   mat-icon-button
                   type="button"
                   [disabled]="busy() !== null"
+                  [crnBusy]="busy() === c.tag || busy() === 'order:' + c.tag"
                   [matMenuTriggerFor]="more"
                   [attr.aria-label]="'clansAdmin.actions.menuOf' | translate: { name: c.name }"
                 >

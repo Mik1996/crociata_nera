@@ -1,3 +1,4 @@
+import { Busy } from '../../directives/busy';
 import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
@@ -22,7 +23,7 @@ import { FormErrors } from '../form-errors/form-errors';
  */
 @Component({
   selector: 'crn-confirm-dialog',
-  imports: [FormErrors, GameButton, Icon, MatButtonModule, MatDialogModule, TranslatePipe],
+  imports: [Busy, FormErrors, GameButton, Icon, MatButtonModule, MatDialogModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './confirm-dialog.html',
   styleUrl: './confirm-dialog.scss',
