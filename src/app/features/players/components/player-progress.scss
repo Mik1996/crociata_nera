@@ -1,0 +1,105 @@
+@use 'color-palette' as palette;
+@use 'variables' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: $space-l;
+}
+
+.overall {
+  display: flex;
+  align-items: center;
+  gap: $space-l;
+}
+
+.overall__value {
+  flex: none;
+  font-family: var(--cn-font-display);
+  font-weight: 700;
+  font-size: var(--cn-fs-2xl);
+  color: var(--cn-game-gold);
+  text-shadow: var(--cn-game-text-outline);
+}
+
+.overall__body {
+  display: flex;
+  flex-direction: column;
+  gap: $space-xs;
+  flex: 1;
+  min-width: 0;
+  --crn-meter-height: 0.625rem;
+}
+
+.overall__label {
+  font-weight: 600;
+}
+
+.overall__hint {
+  font-size: var(--cn-fs-xs);
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: $space-s $space-l;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    'title percent go'
+    'meter meter go'
+    'count count go';
+  align-items: center;
+  column-gap: $space-s;
+  row-gap: $space-xs;
+  width: 100%;
+  padding: $space-s $space-m;
+  border: 1px solid var(--cn-divider);
+  border-radius: $radius-l;
+  background: var(--cn-tint-neutral);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: palette.alpha(var(--cn-gold), 60%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cn-field-border-focus);
+    outline-offset: 2px;
+  }
+}
+
+.row__title {
+  grid-area: title;
+  font-weight: 600;
+}
+
+.row__percent {
+  grid-area: percent;
+  font-weight: 700;
+  color: var(--cn-game-gold);
+}
+
+.row__meter {
+  grid-area: meter;
+}
+
+.row__count {
+  grid-area: count;
+  font-size: var(--cn-fs-xs);
+}
+
+.row__go {
+  grid-area: go;
+  color: var(--cn-text-muted);
+}

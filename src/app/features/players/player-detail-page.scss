@@ -8,6 +8,8 @@
 
   .tab {
     padding: 0;
+    // Room between the tab bar and the first card.
+    padding-block-start: $space-l;
   }
 }
 
@@ -38,6 +40,11 @@ h2 {
   margin: 0 0 $space-l;
   padding: 0;
   list-style: none;
+}
+
+// Records: longer labels (season month and rank).
+.stat-grid--wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }
 
 .stat {
@@ -86,6 +93,32 @@ h2 {
   margin-bottom: $space-xl;
 }
 
+// Profile and Army: one card per section, open by default (`crn-collapsible-card`).
+.section-card {
+  --crn-collapsible-pad-x: #{$space-l};
+  --crn-collapsible-pad-y: #{$space-m};
+  --crn-collapsible-gap: #{$space-m};
+  margin-bottom: $space-l;
+  // Opened from the Profile tab: stops below the sticky tab bar.
+  scroll-margin-top: 4rem;
+
+  // The stat tiles sit inside the card: the card gives the room below them.
+  .stat-grid {
+    margin-bottom: 0;
+  }
+}
+
+// War summary of the Profile tab.
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: $space-m;
+}
+
+.see-all {
+  align-self: flex-end;
+}
+
 .unit-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
@@ -94,6 +127,56 @@ h2 {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+// Hero equipment: one panel per hero, its pieces on two rows (common, then epic, then legendary).
+.equipment-heroes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
+  // Every panel as tall as the tallest one, on every row.
+  grid-auto-rows: 1fr;
+  gap: $space-l;
+}
+
+.equipment-hero {
+  container-type: inline-size;
+  padding: $space-m;
+  border-radius: $radius-l;
+  // Light panels: they already stand inside the section's card.
+  border: 1px solid var(--cn-divider);
+  background: var(--cn-tint-neutral);
+}
+
+.equipment-hero__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-xs $space-s;
+  margin: 0 0 $space-m;
+  font-size: var(--cn-fs-md);
+
+  img {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+  }
+}
+
+.equipment-hero__name {
+  margin-right: auto;
+}
+
+.equipment-grid {
+  --gap: #{$space-s};
+  // Tiles shrink on narrow panels so the two rows always fit.
+  --tile: min(4.5rem, calc((100cqi - (var(--columns) - 1) * var(--gap)) / var(--columns)));
+  display: grid;
+  // Filled column by column: both rows read common, then epic, then legendary from left to right.
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: var(--tile);
+  justify-content: start;
+  gap: $space-m var(--gap);
 }
 
 .progress {
@@ -115,6 +198,8 @@ h2 {
 .heroes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  // Every card as tall as the tallest one (a name on two lines), on every row.
+  grid-auto-rows: 1fr;
   gap: $space-l;
   margin: 0;
   padding: 0;
@@ -125,12 +210,10 @@ h2 {
   display: flex;
   gap: $space-m;
   padding: $space-s;
-  border-radius: $radius-xl;
-  border: 3px solid var(--cn-panel-border);
-  background: linear-gradient(180deg, var(--cn-surface-2), var(--cn-surface));
-  box-shadow:
-    inset 0 2px 0 var(--cn-panel-highlight),
-    inset 0 -0.25rem 0 var(--cn-panel-bevel);
+  // Light panels inside the section's card, like the equipment panels.
+  border-radius: $radius-l;
+  border: 1px solid var(--cn-divider);
+  background: var(--cn-tint-neutral);
 }
 
 .hero__portrait {
@@ -139,7 +222,7 @@ h2 {
   width: 6rem;
   height: 6rem;
   border-radius: $radius-l;
-  background: var(--cn-game-tile);
+  background: var(--cn-game-tile-unit);
   border: 2px solid var(--cn-game-tile-border);
 
   img {
@@ -174,6 +257,12 @@ h2 {
   margin: 0;
   font-size: var(--cn-fs-lg);
   color: var(--cn-gold-light);
+}
+
+// Bar, levels and equipment at the bottom of the card: they line up across the cards whether
+// the name takes one line or two.
+.hero__body > .progress {
+  margin-top: auto;
 }
 
 .hero__levels {

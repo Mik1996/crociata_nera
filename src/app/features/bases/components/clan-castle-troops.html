@@ -6,12 +6,12 @@
 </div>
 <ul class="list">
   @for (troop of items(); track troop.name) {
-    <li class="troop" [matTooltip]="troop.name">
+    <li class="troop" [matTooltip]="troop.name | unitName">
       @if (troop.icon; as icon) {
         <img [src]="icon" alt="" loading="lazy" decoding="async" />
       }
       <span class="count cn-num">×{{ troop.count }}</span>
-      <span class="cn-visually-hidden">{{ troop.name }}</span>
+      <span class="cn-visually-hidden">{{ troop.name | unitName }}</span>
     </li>
   }
 </ul>

@@ -34,6 +34,13 @@ export interface PlayerAchievement {
   village: Village;
 }
 
+/** A Legend League season of the player: `id` is its month (`2026-05`). */
+export interface LegendSeason {
+  id?: string;
+  rank?: number;
+  trophies: number;
+}
+
 /** Full profile of a player (`GET /players/{tag}`), grouped for display. */
 export interface PlayerProfile {
   tag: string;
@@ -44,11 +51,15 @@ export interface PlayerProfile {
   townHallImage?: string;
   townHallWeapon?: number;
   trophies: number;
+  /** Highest trophies ever reached in the home village. */
+  bestTrophies: number;
   league?: IconItem;
   leagueTier?: IconItem;
   legendTrophies?: number;
   /** Rank in the current Legend League season, if any. */
   legendRank?: number;
+  legendBestSeason?: LegendSeason;
+  legendPreviousSeason?: LegendSeason;
   warStars: number;
   warPreference?: 'in' | 'out';
   attackWins: number;

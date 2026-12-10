@@ -114,6 +114,13 @@
   --cn-game-panel-muted: #c8bfb8;
   --cn-game-tile: linear-gradient(180deg, #332d2e 0%, #1c1819 100%);
   --cn-game-tile-border: #050304;
+  // Army tiles of the player page: dark blue for units, green for squads.
+  --cn-game-tile-unit: linear-gradient(180deg, #2c4a7a 0%, #1b3159 55%, #112244 100%);
+  --cn-game-tile-squad: linear-gradient(180deg, #3f8a3a 0%, #2a6627 55%, #1b461a 100%);
+  // Hero equipment tiles by rarity, as in the game: blue common, purple epic, yellow legendary.
+  --cn-game-tile-common: linear-gradient(180deg, #5cc4f5 0%, #2a86c9 55%, #1a5a92 100%);
+  --cn-game-tile-epic: linear-gradient(180deg, #c27df5 0%, #8a42cf 55%, #5a2496 100%);
+  --cn-game-tile-legendary: linear-gradient(180deg, #ffe066 0%, #f5b52a 55%, #c97a12 100%);
   --cn-game-gold: var(--cn-gold);
   --cn-game-text-outline: var(--cn-text-outline);
 

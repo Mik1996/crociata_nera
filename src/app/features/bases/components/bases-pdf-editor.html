@@ -113,9 +113,9 @@
                     @for (troop of page.icons; track troop.name) {
                       <span class="troops__item">
                         @if (troop.icon; as icon) {
-                          <img [src]="icon" [alt]="troop.name" />
+                          <img [src]="icon" [alt]="troop.name | unitName" />
                         } @else {
-                          <span>{{ troop.name }}</span>
+                          <span>{{ troop.name | unitName }}</span>
                         }
                         <span class="cn-num">×{{ troop.count }}</span>
                       </span>

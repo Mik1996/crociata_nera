@@ -10,6 +10,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { UnitNamePipe } from '../../../shared/game/unit-name.pipe';
 import { BackendMessage } from '../../../core/backend/backend-api.types';
 import {
   CLAN_CASTLE_TROOPS,
@@ -34,7 +35,15 @@ const GROUPS: TroopGroup[] = ['elixir', 'dark', 'super'];
  */
 @Component({
   selector: 'crn-clan-castle-picker',
-  imports: [MatButtonModule, Icon, MatTooltipModule, TranslatePipe, FormErrors, Meter],
+  imports: [
+    MatButtonModule,
+    Icon,
+    MatTooltipModule,
+    TranslatePipe,
+    FormErrors,
+    Meter,
+    UnitNamePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ClanCastlePicker), multi: true },

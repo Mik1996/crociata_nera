@@ -1,7 +1,8 @@
 <div
   class="unit__tile"
   [matTooltip]="
-    unit().name +
+    (unit().name | unitName) +
+    (rarity() ? ' · ' + (rarityLabel() | translate) : '') +
     ' · ' +
     ('player.level' | translate: { level: unit().level, max: unit().maxLevel })
   "
@@ -13,8 +14,11 @@
   }
   <crn-level-badge class="unit__badge" [level]="unit().level" [maxed]="maxed()" />
 </div>
-<span class="unit__name">{{ unit().name }}</span>
+<span class="unit__name">{{ unit().name | unitName }}</span>
 <span class="cn-visually-hidden">
+  @if (rarity()) {
+    {{ rarityLabel() | translate }} ·
+  }
   {{
     (maxed() ? 'player.maxed' : 'player.level')
       | translate: { level: unit().level, max: unit().maxLevel }

@@ -19,9 +19,25 @@
   width: var(--tile, 4.5rem);
   height: var(--tile, 4.5rem);
   border-radius: $radius-l;
-  background: var(--cn-game-tile);
+  background: var(--cn-game-tile-unit);
   border: 2px solid var(--cn-game-tile-border);
   box-shadow: inset 0 -0.1875rem 0 palette.alpha(var(--cn-shadow), 35%);
+}
+
+:host(.unit--squad) .unit__tile {
+  background: var(--cn-game-tile-squad);
+}
+
+:host(.unit--common) .unit__tile {
+  background: var(--cn-game-tile-common);
+}
+
+:host(.unit--epic) .unit__tile {
+  background: var(--cn-game-tile-epic);
+}
+
+:host(.unit--legendary) .unit__tile {
+  background: var(--cn-game-tile-legendary);
 }
 
 :host(.unit--max) .unit__tile {
@@ -59,12 +75,17 @@ img {
 }
 
 .unit__name {
+  // Never wider than the tile: long single words ("Superspaccamuro") are hyphenated, or broken
+  // anywhere when the language has no hyphenation rules.
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
   font-size: var(--cn-fs-2xs);
   line-height: 1.2;
   color: var(--cn-text-muted);
   overflow: hidden;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
 }
 

@@ -156,7 +156,7 @@ describe('BasesPdfEditor', () => {
     expect(summary.getAttribute('aria-expanded')).toBe('true');
     // One Barbarian more.
     query<HTMLButtonElement>(
-      '.page-item__picker .catalogue button[aria-label^="Aggiungi Barbarian"]',
+      '.page-item__picker .catalogue button[aria-label^="Aggiungi Barbaro ("]',
     ).click();
     await settle();
     expect(query('.troops').textContent).toContain('31/55');
@@ -169,9 +169,10 @@ describe('BasesPdfEditor', () => {
     query<HTMLButtonElement>('.actions__create').click();
     await settle();
     const [pdf] = download.mock.calls[0] as [BasesPdf];
+    // Names in the language of the page.
     expect(pdf.pages[0].troops.map((t) => [t.name, t.count])).toEqual([
       ['Golem', 1],
-      ['Barbarian', 1],
+      ['Barbaro', 1],
     ]);
     expect(pdf.pages[0].castleSpace).toBe('31/55 spazi');
   });

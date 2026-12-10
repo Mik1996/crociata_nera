@@ -65,6 +65,20 @@ describe('mapPlayerProfile', () => {
     expect(p.labels).toEqual([{ name: 'Clan Wars', icon: 'label.png' }]);
   });
 
+  it('keeps the records: best trophies and the best and previous Legend seasons', () => {
+    const profile = mapPlayerProfile({
+      ...rawPlayer(),
+      legendStatistics: {
+        legendTrophies: 100,
+        bestSeason: { id: '2026-06', rank: 120, trophies: 5900 },
+        previousSeason: { id: '2026-11', trophies: 5600 },
+      },
+    });
+    expect(profile.bestTrophies).toBe(5500);
+    expect(profile.legendBestSeason).toEqual({ id: '2026-06', rank: 120, trophies: 5900 });
+    expect(profile.legendPreviousSeason).toEqual({ id: '2026-11', trophies: 5600 });
+  });
+
   it('groups troops the way the game does, recognising super troops and squads by name', () => {
     expect(p.troops.map((t) => t.name)).toEqual(['Barbarian', 'Unknown Future Troop']);
     expect(p.superTroops.map((t) => [t.name, t.active])).toEqual([

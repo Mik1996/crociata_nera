@@ -102,6 +102,7 @@ export const UNIT_ICONS: Readonly<Record<string, string>> = {
   'home|Fireball': 'game/units/fireball.webp',
   'home|Snake Bracelet': 'game/units/snake-bracelet.webp',
   'home|Magic Mirror': 'game/units/magic-mirror.webp',
+  'home|Blizzard Axe': 'game/units/blizzard-axe.webp',
   'home|Meteor Staff': 'game/units/meteor-staff.webp',
   'home|Meteor Golem': 'game/units/meteor-golem.png',
   'home|Noble Iron': 'game/units/noble-iron.webp',
