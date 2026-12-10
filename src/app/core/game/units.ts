@@ -110,3 +110,89 @@ export function leagueTierImage(id: number | null | undefined): string | null {
   if (!id || id < FIRST_LEAGUE_TIER || id > LAST_LEAGUE_TIER) return null;
   return `game/league-tiers/${id}.webp`;
 }
+
+/** Home village heroes, in the order of the game's hero list. */
+export const HOME_HERO_ORDER: readonly string[] = [
+  'Barbarian King',
+  'Archer Queen',
+  'Minion Prince',
+  'Grand Warden',
+  'Royal Champion',
+  'Dragon Duke',
+];
+
+/**
+ * Hero of each piece of equipment: the API lists every piece in one `heroEquipment` array without
+ * saying who wears it. A piece missing here is placed under the hero wearing it, if any.
+ */
+export const EQUIPMENT_HERO: Readonly<Record<string, string>> = {
+  'Barbarian Puppet': 'Barbarian King',
+  'Rage Vial': 'Barbarian King',
+  'Earthquake Boots': 'Barbarian King',
+  Vampstache: 'Barbarian King',
+  'Giant Gauntlet': 'Barbarian King',
+  'Spiky Ball': 'Barbarian King',
+  'Snake Bracelet': 'Barbarian King',
+  'Stick Horse': 'Barbarian King',
+  'Blizzard Axe': 'Barbarian King',
+  'Archer Puppet': 'Archer Queen',
+  'Invisibility Vial': 'Archer Queen',
+  'Giant Arrow': 'Archer Queen',
+  'Healer Puppet': 'Archer Queen',
+  'Frozen Arrow': 'Archer Queen',
+  'Magic Mirror': 'Archer Queen',
+  'Action Figure': 'Archer Queen',
+  'Monolith Arrow': 'Archer Queen',
+  'Henchmen Puppet': 'Minion Prince',
+  'Dark Orb': 'Minion Prince',
+  'Metal Pants': 'Minion Prince',
+  'Noble Iron': 'Minion Prince',
+  'Dark Crown': 'Minion Prince',
+  'Meteor Staff': 'Minion Prince',
+  'Portal Pendant': 'Minion Prince',
+  'Eternal Tome': 'Grand Warden',
+  'Life Gem': 'Grand Warden',
+  'Rage Gem': 'Grand Warden',
+  'Healing Tome': 'Grand Warden',
+  Fireball: 'Grand Warden',
+  'Lavaloon Puppet': 'Grand Warden',
+  'Heroic Torch': 'Grand Warden',
+  'Royal Gem': 'Royal Champion',
+  'Seeking Shield': 'Royal Champion',
+  'Haste Vial': 'Royal Champion',
+  'Hog Rider Puppet': 'Royal Champion',
+  'Rocket Spear': 'Royal Champion',
+  'Electro Boots': 'Royal Champion',
+  'Frost Flake': 'Royal Champion',
+  'Fire Heart': 'Dragon Duke',
+  'Stun Blaster': 'Dragon Duke',
+  'Flame Blower': 'Dragon Duke',
+  'Electro Fangs': 'Dragon Duke',
+  'Rocket Backpack': 'Dragon Duke',
+  'Revenge Deck': 'Dragon Duke',
+};
+
+export type EquipmentRarity = 'common' | 'epic' | 'legendary';
+
+export const EQUIPMENT_RARITY_ORDER: readonly EquipmentRarity[] = ['common', 'epic', 'legendary'];
+
+/** Rarity of a piece of equipment, read from its highest level: 18 common, 27 epic, 33 legendary. */
+export function equipmentRarity(maxLevel: number): EquipmentRarity {
+  if (maxLevel >= 33) return 'legendary';
+  return maxLevel >= 27 ? 'epic' : 'common';
+}
+
+/** Translation key of a unit's name (`unit.barbarianking`), from the English name of the API. */
+export function unitNameKey(name: string): string {
+  return `unit.${name.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+}
+
+/**
+ * Name of a unit in the language of `translate` (instant translation of a key); a unit without
+ * translation keeps the English name of the API.
+ */
+export function translateUnitName(name: string, translate: (key: string) => string): string {
+  const key = unitNameKey(name);
+  const translated = translate(key);
+  return translated && translated !== key ? translated : name;
+}

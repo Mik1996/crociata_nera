@@ -1,5 +1,7 @@
 import { clanCastleCapacity } from './clan-castle';
-import { isSquad, leagueTierImage, townHallImage } from './units';
+import { TRANSLATIONS } from '../../testing/i18n';
+import { UNIT_ICONS } from './game-assets';
+import { isSquad, leagueTierImage, townHallImage, unitNameKey } from './units';
 
 describe('townHallImage', () => {
   it('returns the picture of each known level', () => {
@@ -47,5 +49,22 @@ describe('leagueTierImage', () => {
     expect(leagueTierImage(105000037)).toBeNull();
     expect(leagueTierImage(29000022)).toBeNull();
     expect(leagueTierImage(null)).toBeNull();
+  });
+});
+
+describe('unitNameKey', () => {
+  it('keeps only lowercase letters and digits of the English name', () => {
+    expect(unitNameKey('Barbarian King')).toBe('unit.barbarianking');
+    expect(unitNameKey('P.E.K.K.A Titan Squad')).toBe('unit.pekkatitansquad');
+    expect(unitNameKey('L.A.S.S.I')).toBe('unit.lassi');
+  });
+
+  it('has a translation for every unit with an icon, in every language', () => {
+    const files = Object.values(TRANSLATIONS) as unknown as { unit: object }[];
+    const names = Object.keys(UNIT_ICONS).map((key) => key.split('|')[1]);
+    for (const name of names) {
+      const key = unitNameKey(name).slice('unit.'.length);
+      for (const file of files) expect(file.unit, name).toHaveProperty([key]);
+    }
   });
 });

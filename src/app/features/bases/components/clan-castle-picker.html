@@ -22,22 +22,22 @@
   <div class="chosen">
     @for (troop of chosen(); track troop.name) {
       <span class="chosen__item">
-        <span class="tile tile--chosen" [matTooltip]="troop.name">
+        <span class="tile tile--chosen" [matTooltip]="troop.name | unitName">
           @if (troop.info?.icon; as icon) {
             <img [src]="icon" alt="" />
           } @else {
             <span class="tile__initials" aria-hidden="true">{{ initials(troop.name) }}</span>
           }
           <span class="tile__count cn-num">×{{ troop.count }}</span>
-          <span class="cn-visually-hidden">{{ troop.name }}</span>
+          <span class="cn-visually-hidden">{{ troop.name | unitName }}</span>
         </span>
         <button
           type="button"
           class="chosen__remove"
           [disabled]="disabled()"
           (click)="removeOne(troop.name)"
-          [matTooltip]="'bases.castle.removeOne' | translate: { name: troop.name }"
-          [attr.aria-label]="'bases.castle.removeOne' | translate: { name: troop.name }"
+          [matTooltip]="'bases.castle.removeOne' | translate: { name: troop.name | unitName }"
+          [attr.aria-label]="'bases.castle.removeOne' | translate: { name: troop.name | unitName }"
         >
           <crn-icon name="remove" />
         </button>
@@ -66,9 +66,10 @@
             class="tile"
             [disabled]="!fits(troop)"
             (click)="add(troop)"
-            [matTooltip]="troop.name"
+            [matTooltip]="troop.name | unitName"
             [attr.aria-label]="
-              'bases.castle.add' | translate: { name: troop.name, space: troop.housingSpace }
+              'bases.castle.add'
+                | translate: { name: troop.name | unitName, space: troop.housingSpace }
             "
           >
             @if (troop.icon; as icon) {

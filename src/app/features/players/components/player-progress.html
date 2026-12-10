@@ -1,0 +1,37 @@
+@let all = progress().overall;
+<div class="overall">
+  <span class="overall__value cn-num">{{ all.percent | localNumber }}%</span>
+  <div class="overall__body">
+    <span class="overall__label">{{ 'player.progress.overall' | translate }}</span>
+    <crn-meter
+      tone="gold"
+      [value]="all.levels"
+      [max]="all.max"
+      [label]="'player.progress.percent' | translate: { percent: all.percent }"
+    />
+    <span class="overall__hint cn-muted">{{ 'player.progress.hint' | translate }}</span>
+  </div>
+</div>
+
+<ul class="rows">
+  @for (r of progress().rows; track r.id) {
+    <li>
+      <button
+        type="button"
+        class="row"
+        (click)="openSection.emit(r.id)"
+        [attr.aria-label]="
+          'player.progress.open' | translate: { section: (r.title | translate), percent: r.percent }
+        "
+      >
+        <span class="row__title">{{ r.title | translate }}</span>
+        <span class="row__percent cn-num">{{ r.percent | localNumber }}%</span>
+        <crn-meter class="row__meter" [value]="r.levels" [max]="r.max" />
+        <span class="row__count cn-muted">{{
+          'player.maxedCount' | translate: { maxed: r.maxed, total: r.total }
+        }}</span>
+        <crn-icon class="row__go" name="chevron_right" />
+      </button>
+    </li>
+  }
+</ul>

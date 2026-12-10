@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { UnitNamePipe } from '../../../shared/game/unit-name.pipe';
 import {
   ClanCastleTroop,
   clanCastleCapacity,
@@ -11,7 +12,7 @@ import {
 /** Clan castle reinforcements of a base (read only): troop pictures with their count. */
 @Component({
   selector: 'crn-clan-castle-troops',
-  imports: [MatTooltipModule, TranslatePipe],
+  imports: [MatTooltipModule, TranslatePipe, UnitNamePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './clan-castle-troops.html',
   styleUrl: './clan-castle-troops.scss',

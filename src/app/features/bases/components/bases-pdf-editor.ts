@@ -28,6 +28,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Toaster } from '../../../shared/components/toaster/toaster';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { UnitNamePipe } from '../../../shared/game/unit-name.pipe';
 import { BackendMessage, DefenseBase } from '../../../core/backend/backend-api.types';
 import { DefenseBasesService } from '../../../core/backend/defense-bases.service';
 import { SiteIdentity } from '../../../core/site/site-identity';
@@ -38,7 +39,7 @@ import {
   housingSpaceUsed,
   troopInfo,
 } from '../../../core/game/clan-castle';
-import { townHallImage } from '../../../core/game/units';
+import { townHallImage, translateUnitName } from '../../../core/game/units';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ACCEPTED_IMAGE_TYPES, MAX_SOURCE_BYTES } from '../../../core/utils/prepare-image';
 import { FormErrors } from '../../../shared/components/form-errors/form-errors';
@@ -81,7 +82,9 @@ interface PageRow extends DraftPage {
  */
 @Component({
   selector: 'crn-bases-pdf-editor',
-  imports: [Busy, 
+  imports: [
+    Busy,
+    UnitNamePipe,
     ReactiveFormsModule,
     FormsModule,
     MatButtonModule,
@@ -343,7 +346,7 @@ export class BasesPdfEditor {
       image: this.service.imageUrl(base, 'full'),
       layoutUrl: base.layoutUrl,
       troops: troops.map((troop) => ({
-        name: troop.name,
+        name: translateUnitName(troop.name, t),
         count: troop.count,
         icon: troopInfo(troop.name)?.icon ?? null,
       })),

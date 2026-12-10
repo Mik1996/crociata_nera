@@ -22,118 +22,159 @@
         mat-stretch-tabs="false"
         animationDuration="200ms"
         #tabs
-        (selectedIndexChange)="keepTabStart(scroller, tabs)"
+        [selectedIndex]="selectedTab()"
+        (selectedIndexChange)="selectedTab.set($event); keepTabStart(scroller, tabs)"
       >
         <!-- Profile -->
         <mat-tab [label]="'player.tabProfile' | translate">
           <div class="tab" role="region" [attr.aria-label]="'player.tabProfile' | translate">
-            <ul class="stat-grid" [attr.aria-label]="'player.tabProfile' | translate">
-              <li class="stat cn-card cn-card--plain">
-                <img [src]="icons.star" alt="" width="40" height="40" />
-                <span class="stat__value">{{ p.warStars | localNumber }}</span>
-                <span class="stat__label">{{ 'player.warStars' | translate }}</span>
-              </li>
-              <li class="stat cn-card cn-card--plain">
-                <img [src]="icons['clan-war']" alt="" width="40" height="40" />
-                <span class="stat__value">{{ p.attackWins | localNumber }}</span>
-                <span class="stat__label">{{ 'player.attackWins' | translate }}</span>
-              </li>
-              <li class="stat cn-card cn-card--plain">
-                <crn-icon class="stat__icon" name="shield" />
-                <span class="stat__value">{{ p.defenseWins | localNumber }}</span>
-                <span class="stat__label">{{ 'player.defenseWins' | translate }}</span>
-              </li>
-              <li class="stat cn-card cn-card--plain">
-                <crn-icon class="stat__icon" name="volunteer_activism" />
-                <span class="stat__value">{{ p.donations | localNumber }}</span>
-                <span class="stat__label">{{ 'player.donations' | translate }}</span>
-              </li>
-              <li class="stat cn-card cn-card--plain">
-                <crn-icon class="stat__icon" name="move_to_inbox" />
-                <span class="stat__value">{{ p.donationsReceived | localNumber }}</span>
-                <span class="stat__label">{{ 'player.donationsReceived' | translate }}</span>
-              </li>
-              <li class="stat cn-card cn-card--plain">
-                <img [src]="icons['capital-gold']" alt="" width="40" height="40" />
-                <span class="stat__value">{{ p.capitalContributions | localNumber }}</span>
-                <span class="stat__label">{{ 'player.capitalContributions' | translate }}</span>
-              </li>
-              @if (p.legendTrophies !== undefined) {
-                <li class="stat cn-card cn-card--plain">
-                  <crn-icon class="stat__icon" name="workspace_premium" />
-                  <span class="stat__value">{{ p.legendTrophies | localNumber }}</span>
-                  <span class="stat__label">
-                    {{ 'player.legendTrophies' | translate }}
-                    @if (p.legendRank) {
-                      · {{ 'player.legendRank' | translate: { n: (p.legendRank | localNumber) } }}
-                    }
-                  </span>
-                </li>
-              }
-              @if (p.builderHall) {
-                <li class="stat cn-card cn-card--plain">
-                  <crn-icon class="stat__icon" name="construction" />
-                  <span class="stat__value">{{ p.builderBaseTrophies ?? 0 | localNumber }}</span>
-                  <span class="stat__label">
-                    {{ 'player.builderHall' | translate: { n: p.builderHall } }}
-                    @if (p.builderBaseLeague) {
-                      · {{ p.builderBaseLeague }}
-                    }
-                  </span>
-                </li>
-              }
-            </ul>
+            <crn-collapsible-card
+              class="section-card"
+              [heading]="'player.progress.title' | translate"
+            >
+              <crn-player-progress [profile]="p" (openSection)="openArmySection($event)" />
+            </crn-collapsible-card>
 
-            @if (p.heroes.length) {
-              <section class="game-section" aria-labelledby="heroes-title">
-                <h2 id="heroes-title">{{ 'player.heroes' | translate }}</h2>
-                <ul class="heroes">
-                  @for (hero of p.heroes; track hero.name) {
-                    <li class="hero" [class.hero--max]="hero.level >= hero.maxLevel">
-                      <div class="hero__portrait">
-                        @if (hero.icon) {
-                          <img [src]="hero.icon" alt="" width="96" height="96" loading="lazy" />
-                        }
-                        <crn-level-badge
-                          class="hero__level"
-                          [level]="hero.level"
-                          [maxed]="hero.level >= hero.maxLevel"
-                        />
-                      </div>
-                      <div class="hero__body">
-                        <h3 class="hero__name">{{ hero.name }}</h3>
-                        <div
-                          class="progress"
-                          role="progressbar"
-                          [attr.aria-valuenow]="hero.level"
-                          aria-valuemin="0"
-                          [attr.aria-valuemax]="hero.maxLevel"
-                          [attr.aria-label]="
-                            'player.level' | translate: { level: hero.level, max: hero.maxLevel }
-                          "
-                        >
-                          <span [style.width.%]="percent(hero.level, hero.maxLevel)"></span>
-                        </div>
-                        <span class="hero__levels">{{
-                          'player.level' | translate: { level: hero.level, max: hero.maxLevel }
-                        }}</span>
-                        @if (hero.equipment.length) {
-                          <div
-                            class="hero__equipment"
-                            role="list"
-                            [attr.aria-label]="'player.equipment' | translate"
-                          >
-                            @for (item of hero.equipment; track item.name) {
-                              <crn-unit-tile [unit]="item" [small]="true" />
-                            }
-                          </div>
-                        }
-                      </div>
-                    </li>
-                  }
-                </ul>
-              </section>
+            @if (stats(); as s) {
+              <crn-collapsible-card
+                class="section-card"
+                [heading]="'player.warSummary.title' | translate"
+                [note]="'player.warSummary.note' | translate: { n: s.warsTotal }"
+              >
+                @if (s.warsPlayed) {
+                  <div class="kpis">
+                    <crn-kpi-card
+                      icon="event_available"
+                      [label]="'player.attendance' | translate"
+                      [value]="(s.attendance | localNumber: '1.0-0') + '%'"
+                      [hint]="
+                        'player.warSummary.played'
+                          | translate: { n: s.warsPlayed, total: s.warsTotal }
+                      "
+                    />
+                    <crn-kpi-card
+                      [image]="icons.star"
+                      [label]="'common.averageStars' | translate"
+                      [value]="(s.averageStars | localNumber: '1.2-2') ?? '0'"
+                      [hint]="'player.perAttackUsed' | translate"
+                    />
+                    <crn-kpi-card
+                      [image]="icons.star"
+                      [imageTriangle]="true"
+                      [label]="'common.threeStarAttacks' | translate"
+                      [value]="(s.threeStarRate | localNumber: '1.0-1') + '%'"
+                    />
+                    <crn-kpi-card
+                      icon="local_fire_department"
+                      [label]="'player.averageDestruction' | translate"
+                      [value]="(s.averageDestruction | localNumber: '1.0-1') + '%'"
+                    />
+                  </div>
+                } @else {
+                  <p class="cn-muted">{{ 'player.noWars' | translate }}</p>
+                }
+                <button mat-button type="button" class="see-all" (click)="selectedTab.set(warsTab)">
+                  {{ 'player.warSummary.seeAll' | translate }}
+                  <crn-icon matButtonIcon iconPositionEnd name="arrow_forward" />
+                </button>
+              </crn-collapsible-card>
             }
+
+            <crn-collapsible-card class="section-card" [heading]="'player.statsTitle' | translate">
+              <ul class="stat-grid">
+                <li class="stat cn-card cn-card--plain">
+                  <img [src]="icons.star" alt="" width="40" height="40" />
+                  <span class="stat__value">{{ p.warStars | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.warStars' | translate }}</span>
+                </li>
+                <li class="stat cn-card cn-card--plain">
+                  <img [src]="icons['clan-war']" alt="" width="40" height="40" />
+                  <span class="stat__value">{{ p.attackWins | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.attackWins' | translate }}</span>
+                </li>
+                <li class="stat cn-card cn-card--plain">
+                  <crn-icon class="stat__icon" name="shield" />
+                  <span class="stat__value">{{ p.defenseWins | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.defenseWins' | translate }}</span>
+                </li>
+                <li class="stat cn-card cn-card--plain">
+                  <crn-icon class="stat__icon" name="volunteer_activism" />
+                  <span class="stat__value">{{ p.donations | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.donations' | translate }}</span>
+                </li>
+                <li class="stat cn-card cn-card--plain">
+                  <crn-icon class="stat__icon" name="move_to_inbox" />
+                  <span class="stat__value">{{ p.donationsReceived | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.donationsReceived' | translate }}</span>
+                </li>
+                <li class="stat cn-card cn-card--plain">
+                  <img [src]="icons['capital-gold']" alt="" width="40" height="40" />
+                  <span class="stat__value">{{ p.capitalContributions | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.capitalContributions' | translate }}</span>
+                </li>
+                @if (p.legendTrophies !== undefined) {
+                  <li class="stat cn-card cn-card--plain">
+                    <crn-icon class="stat__icon" name="workspace_premium" />
+                    <span class="stat__value">{{ p.legendTrophies | localNumber }}</span>
+                    <span class="stat__label">
+                      {{ 'player.legendTrophies' | translate }}
+                      @if (p.legendRank) {
+                        · {{ 'player.legendRank' | translate: { n: (p.legendRank | localNumber) } }}
+                      }
+                    </span>
+                  </li>
+                }
+                @if (p.builderHall) {
+                  <li class="stat cn-card cn-card--plain">
+                    <crn-icon class="stat__icon" name="construction" />
+                    <span class="stat__value">{{ p.builderBaseTrophies ?? 0 | localNumber }}</span>
+                    <span class="stat__label">
+                      {{ 'player.builderHall' | translate: { n: p.builderHall } }}
+                      @if (p.builderBaseLeague) {
+                        · {{ p.builderBaseLeague }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            </crn-collapsible-card>
+
+            <crn-collapsible-card
+              class="section-card"
+              [heading]="'player.records.title' | translate"
+            >
+              <ul class="stat-grid stat-grid--wide">
+                <li class="stat cn-card cn-card--plain">
+                  <crn-icon class="stat__icon" name="emoji_events" />
+                  <span class="stat__value">{{ p.bestTrophies | localNumber }}</span>
+                  <span class="stat__label">{{ 'player.records.bestTrophies' | translate }}</span>
+                </li>
+                @if (p.bestBuilderBaseTrophies) {
+                  <li class="stat cn-card cn-card--plain">
+                    <img [src]="icons['trophy-builder']" alt="" width="40" height="40" />
+                    <span class="stat__value">{{ p.bestBuilderBaseTrophies | localNumber }}</span>
+                    <span class="stat__label">{{
+                      'player.records.bestBuilderTrophies' | translate
+                    }}</span>
+                  </li>
+                }
+                @for (season of legendSeasons(); track season.label) {
+                  <li class="stat cn-card cn-card--plain">
+                    <crn-icon class="stat__icon" name="workspace_premium" />
+                    <span class="stat__value">{{ season.trophies | localNumber }}</span>
+                    <span class="stat__label">
+                      {{ season.label | translate }}
+                      @if (season.month) {
+                        · {{ season.month }}
+                      }
+                      @if (season.rank) {
+                        · {{ 'player.legendRank' | translate: { n: (season.rank | localNumber) } }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+            </crn-collapsible-card>
           </div>
         </mat-tab>
 
@@ -171,21 +212,116 @@
         <!-- Army -->
         <mat-tab [label]="'player.tabArmy' | translate">
           <div class="tab" role="region" [attr.aria-label]="'player.tabArmy' | translate">
-            @for (section of army(); track section.title) {
-              <section class="game-section">
-                <h2>
-                  {{ section.title | translate }}
-                  <span class="section-count">{{
-                    'player.maxedCount'
-                      | translate: { maxed: maxedCount(section.units), total: section.units.length }
-                  }}</span>
-                </h2>
-                <div class="unit-grid" role="list">
-                  @for (unit of section.units; track unit.name) {
-                    <crn-unit-tile [unit]="unit" [inactive]="unit.active === false" />
+            @if (p.heroes.length) {
+              <crn-collapsible-card
+                id="army-heroes"
+                class="section-card"
+                [heading]="'player.heroes' | translate"
+                [note]="
+                  'player.maxedCount'
+                    | translate: { maxed: maxedCount(p.heroes), total: p.heroes.length }
+                "
+              >
+                <ul class="heroes">
+                  @for (hero of p.heroes; track hero.name) {
+                    <li class="hero" [class.hero--max]="hero.level >= hero.maxLevel">
+                      <div class="hero__portrait">
+                        @if (hero.icon) {
+                          <img [src]="hero.icon" alt="" width="96" height="96" loading="lazy" />
+                        }
+                        <crn-level-badge
+                          class="hero__level"
+                          [level]="hero.level"
+                          [maxed]="hero.level >= hero.maxLevel"
+                        />
+                      </div>
+                      <div class="hero__body">
+                        <h3 class="hero__name">{{ hero.name | unitName }}</h3>
+                        <div
+                          class="progress"
+                          role="progressbar"
+                          [attr.aria-valuenow]="hero.level"
+                          aria-valuemin="0"
+                          [attr.aria-valuemax]="hero.maxLevel"
+                          [attr.aria-label]="
+                            'player.level' | translate: { level: hero.level, max: hero.maxLevel }
+                          "
+                        >
+                          <span [style.width.%]="percent(hero.level, hero.maxLevel)"></span>
+                        </div>
+                        <span class="hero__levels">{{
+                          'player.level' | translate: { level: hero.level, max: hero.maxLevel }
+                        }}</span>
+                        @if (hero.equipment.length) {
+                          <div
+                            class="hero__equipment"
+                            role="list"
+                            [attr.aria-label]="'player.equipment' | translate"
+                          >
+                            @for (item of hero.equipment; track item.name) {
+                              <crn-unit-tile
+                                [unit]="item"
+                                [small]="true"
+                                [rarity]="rarity(item.maxLevel)"
+                              />
+                            }
+                          </div>
+                        }
+                      </div>
+                    </li>
                   }
-                </div>
-              </section>
+                </ul>
+              </crn-collapsible-card>
+            }
+            @for (section of army(); track section.title) {
+              <crn-collapsible-card
+                class="section-card"
+                [id]="'army-' + section.id"
+                [heading]="section.title | translate"
+                [note]="
+                  'player.maxedCount'
+                    | translate: { maxed: maxedCount(section.units), total: section.units.length }
+                "
+              >
+                @if (section.heroes; as groups) {
+                  <div class="equipment-heroes">
+                    @for (group of groups; track group.hero) {
+                      <section class="equipment-hero">
+                        <h3 class="equipment-hero__title">
+                          @if (group.icon) {
+                            <img [src]="group.icon" alt="" width="32" height="32" loading="lazy" />
+                          }
+                          <span class="equipment-hero__name">{{
+                            group.hero
+                              ? (group.hero | unitName)
+                              : ('player.otherEquipment' | translate)
+                          }}</span>
+                          <span class="section-count">{{
+                            'player.maxedCount'
+                              | translate
+                                : { maxed: maxedCount(group.units), total: group.units.length }
+                          }}</span>
+                        </h3>
+                        <div class="equipment-grid" role="list" [style.--columns]="group.columns">
+                          @for (unit of group.units; track unit.name) {
+                            <crn-unit-tile [unit]="unit" [rarity]="unit.rarity" />
+                          }
+                        </div>
+                      </section>
+                    }
+                  </div>
+                } @else {
+                  <div class="unit-grid" role="list">
+                    @for (unit of section.units; track unit.name) {
+                      <crn-unit-tile
+                        [unit]="unit"
+                        [inactive]="unit.active === false"
+                        [squad]="!!section.squad"
+                      />
+                    }
+                  </div>
+                }
+              </crn-collapsible-card>
             }
           </div>
         </mat-tab>

@@ -12,20 +12,20 @@ describe('ClanCastlePicker', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const troop = (name: string) =>
-      el.querySelector<HTMLButtonElement>(`.catalogue button[aria-label^="Aggiungi ${name} "]`)!;
+      el.querySelector<HTMLButtonElement>(`.catalogue button[aria-label^="Aggiungi ${name} ("]`)!;
     return { fixture, el, changes, troop };
   }
 
   it('adds the same troop more than once while it fits, and disables what no longer fits', () => {
     const { fixture, el, changes, troop } = render(35);
-    troop('Witch').click();
-    troop('Witch').click();
+    troop('Strega').click();
+    troop('Strega').click();
     fixture.detectChanges();
     expect(changes.at(-1)).toEqual([{ name: 'Witch', count: 2 }]);
     expect(el.textContent).toContain('24/35 spazi');
     // 11 spaces left: a Valkyrie (8) fits, a Witch (12) or a Golem (30) does not.
-    expect(troop('Valkyrie').disabled).toBe(false);
-    expect(troop('Witch').disabled).toBe(true);
+    expect(troop('Valchiria').disabled).toBe(false);
+    expect(troop('Strega').disabled).toBe(true);
     expect(troop('Golem').disabled).toBe(true);
     troop('Golem').click();
     expect(changes).toHaveLength(2);
@@ -36,7 +36,7 @@ describe('ClanCastlePicker', () => {
       { name: 'Golem', count: 1 },
       { name: 'Archer', count: 3 },
     ]);
-    el.querySelector<HTMLButtonElement>('.chosen__remove[aria-label^="Togli un Archer"]')!.click();
+    el.querySelector<HTMLButtonElement>('.chosen__remove[aria-label^="Togli un Arciere"]')!.click();
     expect(changes.at(-1)).toEqual([
       { name: 'Golem', count: 1 },
       { name: 'Archer', count: 2 },

@@ -119,13 +119,13 @@ describe('BaseFormDialog', () => {
     // Reinforcements: TH18 castle, 55 spaces. Golem (30) + Golem would be 60: the second does not fit.
     expect(dialog().textContent).toContain('0/55 spazi');
     const golem = () =>
-      query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Golem "]');
+      query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Golem ("]');
     golem().click();
     await settle();
     expect(dialog().textContent).toContain('30/55 spazi');
     expect(golem().disabled).toBe(true);
-    query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Barbarian "]').click();
-    query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Barbarian "]').click();
+    query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Barbaro ("]').click();
+    query<HTMLButtonElement>('.catalogue button[aria-label^="Aggiungi Barbaro ("]').click();
     await settle();
     type(query('textarea'), '  Castello: Drago  ');
     query<HTMLButtonElement>('button[type="submit"]').click();
