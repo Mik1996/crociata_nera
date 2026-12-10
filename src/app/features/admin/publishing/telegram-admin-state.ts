@@ -14,6 +14,7 @@ import { TelegramAdminService } from '../../../core/backend/telegram-admin.servi
 export type TelegramBusy = number | `remove:${number}` | 'add' | 'sync';
 
 export const ANNOUNCEMENTS_PURPOSE = 'announcements';
+export const ALERTS_PURPOSE = 'alerts';
 
 /**
  * Telegram state of the Publications page, shared by its tabs (provided by the page): the bot and
@@ -31,13 +32,17 @@ export class TelegramAdminState {
   readonly announcementsChat = computed(
     () => this.chats().find((c) => c.purpose === ANNOUNCEMENTS_PURPOSE) ?? null,
   );
+  /** The chat getting the live alerts, if any. */
+  readonly alertsChat = computed(
+    () => this.chats().find((c) => c.purpose === ALERTS_PURPOSE) ?? null,
+  );
 
   readonly busy = signal<TelegramBusy | null>(null);
   readonly feedback = signal<{ kind: 'success' | 'error'; messages: BackendMessage[] } | null>(
     null,
   );
 
-  /** Sets what a chat receives: the bases of a town hall (or none), or the announcements. */
+  /** Sets what a chat receives: the bases of a town hall (or none), the announcements or the alerts. */
   setContent(chat: TelegramChat, content: Pick<TelegramChat, 'purpose' | 'townHallLevel'>): void {
     this.run(chat.chatId, this.service.setContent(chat.chatId, content), (updated) => {
       this.replaceChat(updated);

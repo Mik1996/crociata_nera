@@ -4,6 +4,7 @@ import { ANNOUNCEMENT_KINDS, ANNOUNCEMENT_STATES, AUTOMATIC_KINDS, RSVP_ANSWERS 
 import { WAR_CALL_TYPES } from '@/modules/announcements/announcement-data';
 import { ANNOUNCEMENT_LANGUAGES } from '@/modules/announcements/announcement-texts';
 import { TELEGRAM_CHAT_PURPOSES } from '@/modules/telegram/telegram-chat.model';
+import { ALERT_KINDS } from '@/modules/alerts/alert.model';
 import { dateTime, model, nullableDateTime } from './common';
 import { tablePageShape } from '../table';
 
@@ -19,8 +20,8 @@ export const TelegramChat = model(
     canPost: z.boolean().describe('The bot may publish there (channels: administrator with the right to post).'),
     purpose: z
       .enum(TELEGRAM_CHAT_PURPOSES)
-      .describe('`bases`: receives the bases of its town hall. `announcements`: the chat of the clan announcements, never bases.'),
-    townHallLevel: z.number().int().nullable().describe('Town hall level whose bases are posted in the chat; `null`: none (always for the announcements).'),
+      .describe('`bases`: receives the bases of its town hall. `announcements`: the chat of the clan announcements. `alerts`: the chat of the live alerts of wars, CWL and Raid Weekends. The last two: never bases.'),
+    townHallLevel: z.number().int().nullable().describe('Town hall level whose bases are posted in the chat; `null`: none (always for the announcements and the alerts).'),
     locked: z.boolean().describe('Locked by an administrator: its town hall cannot change and it cannot be removed.'),
     updatedAt: dateTime('Last time the chat was read from Telegram or changed.'),
   }),
@@ -159,6 +160,35 @@ export const AnnouncementSettings = model(
       )
       .describe('Every kind, on by default.'),
   }),
+);
+
+export const AlertSettings = model(
+  'AlertSettings',
+  'Live alerts sent to the alerts chat while wars, CWL and Raid Weekends are played, set by the administrators.',
+  z.strictObject({
+    language: z.enum(ANNOUNCEMENT_LANGUAGES).describe('Language of the alerts (one for the whole chat).'),
+    warReminderHours: z.number().int().describe('Hours before the end of a war (and of a CWL battle day) when the reminder with the attacks still to make goes out.'),
+    raidReminderHours: z.number().int().describe('Hours before the end of a Raid Weekend when its reminder goes out.'),
+    switches: z
+      .array(
+        z.strictObject({
+          kind: z
+            .enum(ALERT_KINDS)
+            .describe(
+              'Kind of alert. War: `warPreparation`, `warBattle` (the scoreboard, edited at every read), `warReminder`, `warEnd`. CWL: `cwlGroup`, `cwlBattle` (scoreboard of the day), `cwlReminder`, `cwlDayEnd` (result and standings), `cwlSeasonEnd`. Raid Weekend: `raidWeekend` (scoreboard), `raidReminder`, `raidEnd`.',
+            ),
+          clanTag: z.string().describe('Tag of an active clan of the alliance.'),
+          enabled: z.boolean().describe('The alert goes out for the clan.'),
+        }),
+      )
+      .describe('Every kind for every active clan, on by default.'),
+  }),
+);
+
+export const AlertSamplesSent = model(
+  'AlertSamplesSent',
+  'How many samples of live alerts were sent to the alerts chat.',
+  z.strictObject({ count: z.number().int().describe('Samples sent, one per kind of alert.') }),
 );
 
 const clansSummary = z

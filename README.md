@@ -570,6 +570,18 @@ sul sito modifica o elimina anche il post. La direzione è sempre sito → Teleg
   pulsanti mostrano i conteggi, il sito chi ha risposto; si possono togliere o rimettere anche dopo la
   pubblicazione). Qualsiasi bozza si può **programmare**: esce da sola all'ora scelta, nella lingua della pagina;
   se l'invio non riesce (o il server era spento da oltre un'ora) resta una bozza con l'errore.
+- **Avvisi live** (al posto di Clash Manager): un canale a parte, scelto in `/admin/telegram` come "Avvisi live",
+  riceve da solo gli avvisi di guerre, CWL e raid di tutti i clan, letti ogni minuto. Ogni messaggio inizia con il
+  clan (⚫ 🔴 🟡) e finisce con gli hashtag (`#Guerra #CrociataNera`). Per non riempire il canale, guerra, giorno di
+  CWL e weekend raid hanno **un tabellone** (punteggio, ultimi attacchi, oro…) **modificato sul posto** (le modifiche
+  non fanno suonare il telefono); promemoria ("chi deve ancora attaccare") e risultati escono in risposta al tabellone.
+  Guerra trovata, girone CWL e inizio raid escono senza suono. In **Annunci → Avvisi live** si accende o spegne ogni
+  tipo per ogni clan, si sceglie la lingua e quando escono i promemoria, e si manda un messaggio di prova. Un
+  riavvio non manda doppioni (ogni avviso è salvato in `AlertMessages`).
+  **Solo in sviluppo** (build non di produzione e backend con `NODE_ENV` diverso da `production`) c'è anche **Invia
+  esempi**: manda nel canale degli avvisi un esempio di ognuno dei 12 tipi per il clan scelto, senza suono e con
+  "🧪 PROVA", dall'ultima guerra, CWL e raid salvati (dati inventati dove mancano). Gli esempi non vengono salvati,
+  quindi non bloccano gli avvisi veri. In produzione il pulsante non c'è e `POST /admin/alerts/samples` risponde 404.
 
 Configurazione:
 

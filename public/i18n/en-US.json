@@ -514,6 +514,9 @@
     "ANNOUNCEMENT_DISCARDED": "Announcement discarded.",
     "ANNOUNCEMENTS_DISCARDED": "Drafts discarded: {{n}}.",
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Draft settings saved.",
+    "ALERT_SETTINGS_UPDATED": "Alert settings saved.",
+    "ALERT_TEST_SENT": "Test message sent to the alerts channel.",
+    "ALERT_SAMPLES_SENT": "Samples sent: {{count}} messages in the alerts channel.",
     "CWL_SELECTION_CLOSED": "Selection closed: the announcement draft is ready.",
     "CWL_SELECTION_REOPENED": "Selection reopened.",
     "ANNOUNCEMENT_CREATED": "Draft created.",
@@ -613,10 +616,12 @@
     "TELEGRAM_CHAT_LOCKED": "The channel {{name}} is locked: unlock it before changing it.",
     "TELEGRAM_CHAT_NOT_FOR_BASES": "The channel {{name}} is the announcements one: it receives no bases.",
     "TELEGRAM_ANNOUNCEMENTS_TAKEN": "Another channel is already the announcements one.",
+    "TELEGRAM_ALERTS_TAKEN": "Another channel already gets the live alerts.",
     "TELEGRAM_API_UNAVAILABLE": "Telegram is not answering: try again shortly.",
     "ANNOUNCEMENT_NOT_FOUND": "Announcement not found.",
     "ANNOUNCEMENT_NOT_DRAFT": "The announcement was already published or discarded.",
     "TELEGRAM_NO_ANNOUNCEMENTS_CHAT": "No announcements channel the bot can post in: set it on the Telegram page.",
+    "TELEGRAM_NO_ALERTS_CHAT": "No alerts channel the bot can write in: set it on the Telegram page.",
     "CAPTION_IS_TOO_LONG": "The caption is longer than the 1024 characters Telegram allows.",
     "CWL_SELECTION_NOT_FOUND": "No selection found for this season.",
     "CWL_SELECTION_NOT_OPEN": "The selection of this season is already closed.",
@@ -1782,6 +1787,11 @@
       "missing": "No channel receives the announcements: they cannot be published. Choose one in",
       "change": "Change channel"
     },
+    "alertsChat": {
+      "publishedIn": "The live alerts go to",
+      "missing": "No channel receives the live alerts: they do not go out. Choose one in",
+      "change": "Change channel"
+    },
     "bot": {
       "title": "Technical details of the bot",
       "name": "Bot",
@@ -1803,9 +1813,10 @@
     },
     "chats": {
       "title": "Channels",
-      "intro": "Each channel gets the announcements (one only) or the bases of a town hall. Lock a channel so it is not changed by mistake.",
+      "intro": "Each channel gets the announcements (one only), the live alerts of wars, CWL and raids (one only) or the bases of a town hall. Lock a channel so it is not changed by mistake.",
       "noTownHall": "None",
       "announcements": "Announcements",
+      "alerts": "Live alerts",
       "content": "Content",
       "canPost": "Can post",
       "cannotPost": "Cannot post",
@@ -1828,11 +1839,11 @@
       "steps": {
         "admin": "Add the bot as an administrator of the channel, allowed to post.",
         "seen": "Post a message in the channel, or write its @username below: it shows up in the list.",
-        "content": "Choose what it gets: the announcements or the bases of a town hall."
+        "content": "Choose what it gets: the announcements, the live alerts or the bases of a town hall."
       }
     },
     "howTo": "How to connect it",
-    "lead": "Where announcements and bases go out: each channel gets the announcements or the bases of one town hall.",
+    "lead": "Where announcements, live alerts and bases go out: each channel gets the announcements, the live alerts or the bases of one town hall.",
     "notConfiguredHow": "Whoever runs the server must set the bot token (TELEGRAM_BOT_TOKEN) and restart the site."
   },
   "announcementsAdmin": {
@@ -1936,7 +1947,8 @@
       "label": "Announcement views",
       "drafts": "To decide",
       "history": "History",
-      "settings": "Settings"
+      "settings": "Settings",
+      "alerts": "Live alerts"
     },
     "ticked": "Selected: {{n}}",
     "tick": "Select “{{title}}”",
@@ -1986,6 +1998,75 @@
     },
     "lead": "The site prepares the drafts by itself (month end, CWL, records…): you check them and publish them on Telegram. You can also write a war announcement.",
     "telegramOff": "Telegram is not connected: you can check the drafts, but not publish them."
+  },
+  "alertsAdmin": {
+    "title": "Live alerts",
+    "lead": "While wars, CWL and raids are played the site sends the alerts to the alerts channel by itself, every minute: one scoreboard per event updated in place (no notifications), the reminders and results as replies. Choose here what goes out for each clan.",
+    "language": "Language of the alerts",
+    "warReminder": "War and CWL reminder",
+    "raidReminder": "Raid reminder",
+    "hours": "{{hours}} h before the end",
+    "testHint": "Send a test message (without sound) to check that the bot can write in the channel.",
+    "test": "Send test",
+    "samplesHint": "Development only: sends a sample of every alert to the channel (without sound, headed \"TEST\"), from the clan's saved data.",
+    "samplesClan": "Clan of the samples",
+    "samples": "Send samples",
+    "switchOf": "{{kind}} for {{clan}}",
+    "group": {
+      "war": "War",
+      "cwl": "Clan War League",
+      "raid": "Raid Weekend"
+    },
+    "kind": {
+      "warPreparation": {
+        "name": "War found",
+        "when": "Preparation starts: opponent, size, time of the battle. Without sound."
+      },
+      "warBattle": {
+        "name": "War scoreboard",
+        "when": "Battle day starts: score and latest attacks, updated in place until the end."
+      },
+      "warReminder": {
+        "name": "Attack reminder",
+        "when": "Before the end: who still has attacks to make (nothing if everybody attacked)."
+      },
+      "warEnd": {
+        "name": "War result",
+        "when": "End of the war: outcome, best player, unused attacks."
+      },
+      "cwlGroup": {
+        "name": "CWL group",
+        "when": "The group is formed: the 7 opponents. Without sound."
+      },
+      "cwlBattle": {
+        "name": "Day scoreboard",
+        "when": "Every battle day: score and latest attacks, updated in place."
+      },
+      "cwlReminder": {
+        "name": "Attack reminder",
+        "when": "Before the end of the day: who has not attacked yet."
+      },
+      "cwlDayEnd": {
+        "name": "Result of the day",
+        "when": "End of the day: outcome of the war and standings of the group."
+      },
+      "cwlSeasonEnd": {
+        "name": "End of the CWL",
+        "when": "After the last day: final place, wins, stars."
+      },
+      "raidWeekend": {
+        "name": "Raid scoreboard",
+        "when": "The weekend starts: gold, attacks, districts and top raiders, updated in place. Without sound."
+      },
+      "raidReminder": {
+        "name": "Raid reminder",
+        "when": "Before the end: who still has attacks available."
+      },
+      "raidEnd": {
+        "name": "Raid result",
+        "when": "End of the weekend: total gold, raid medals, top raiders."
+      }
+    }
   },
   "warCall": {
     "newTitle": "New war announcement",

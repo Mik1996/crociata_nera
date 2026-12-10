@@ -23,7 +23,7 @@ export const updateChatSchema = z
   .object({
     /** Town hall level whose bases go to the chat; `null` unbinds it. */
     townHallLevel: z.number({ error: MessageKey.INVALID_FIELD }).int().min(1).max(30).nullable().optional(),
-    /** `bases` or `announcements` (one chat only, without a town hall). */
+    /** `bases`, `announcements` or `alerts` (the last two: one chat only each, without a town hall). */
     purpose: z.enum(TELEGRAM_CHAT_PURPOSES, { error: MessageKey.INVALID_FIELD }).optional(),
     /** Locks the chat (its town hall cannot change, it cannot be removed) or unlocks it. */
     locked: z.boolean({ error: MessageKey.INVALID_FIELD }).optional(),

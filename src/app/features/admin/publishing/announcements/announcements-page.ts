@@ -8,7 +8,8 @@ import { TelegramAnnouncements } from './telegram-announcements';
 
 /**
  * Announcements (administrators): where they go on Telegram (or why they cannot go), then the
- * drafts prepared by the backend, the history and the kinds that get drafts (`?view=`).
+ * drafts prepared by the backend, the history, the kinds that get drafts and the live alerts of their
+ * own channel (`?view=`).
  */
 @Component({
   selector: 'crn-announcements-page',
@@ -19,6 +20,6 @@ import { TelegramAnnouncements } from './telegram-announcements';
   templateUrl: './announcements-page.html',
 })
 export class AnnouncementsPage {
-  /** `?view=history|settings`, bound by the router. */
+  /** `?view=history|settings|alerts`, bound by the router. */
   readonly view = input<string>();
 }

@@ -10,7 +10,7 @@ import {
   th19,
 } from '../publishing-testing';
 
-type Content = number | 'announcements';
+type Content = number | 'announcements' | 'alerts';
 
 describe('TelegramBot', () => {
   let httpMock: HttpTestingController;
@@ -83,6 +83,7 @@ describe('TelegramBot', () => {
     expect(bot.contentOptions(announcements)).toEqual([
       { value: 0, label: 'Nessuno' },
       { value: 'announcements', label: 'Annunci', icon: 'campaign' },
+      { value: 'alerts', label: 'Avvisi live', icon: 'bolt' },
     ]);
     // Another channel cannot be the announcements one too.
     expect(bot.contentOptions(th18).map((o) => o.value)).not.toContain('announcements');
@@ -99,6 +100,21 @@ describe('TelegramBot', () => {
     const options = bot.contentOptions(th19);
     expect(options.find((o) => o.value === 19)?.image).toBe('game/town-halls/th-19.webp');
     expect(options[0].image).toBeUndefined();
+    expect(bot.contentOptions(news).map((o) => o.value)).toEqual([0, 'announcements', 'alerts']);
+  });
+
+  it('makes a channel the live alerts one: one only, no town hall, apart from the announcements', async () => {
+    const { fixture, bot } = await render();
+    bot.setContent(th19, 'alerts');
+    const req = httpMock.expectOne(`${STATUS_URL}/chats/-1001900`);
+    expect(req.request.body).toEqual({ purpose: 'alerts', townHallLevel: null });
+    const alerts: TelegramChat = { ...th19, purpose: 'alerts' };
+    req.flush(ok(alerts));
+    await fixture.whenStable();
+
+    // The alerts channel is offered no town hall, nor the announcements (another channel has them).
+    expect(bot.contentOptions(alerts).map((o) => o.value)).toEqual([0, 'alerts']);
+    expect(bot.contentOptions(th18).map((o) => o.value)).not.toContain('alerts');
     expect(bot.contentOptions(news).map((o) => o.value)).toEqual([0, 'announcements']);
   });
 

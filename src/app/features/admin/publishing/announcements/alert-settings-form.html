@@ -1,0 +1,156 @@
+<crn-load-state
+  [loading]="settings.isLoading() && !settings.hasValue()"
+  [error]="settings.error()"
+  [empty]="false"
+  (retry)="settings.reload()"
+>
+  @if (draft(); as d) {
+    <section class="cn-card cn-section general" aria-labelledby="alerts-title">
+      <h2 id="alerts-title">{{ 'alertsAdmin.title' | translate }}</h2>
+      <p class="cn-muted lead">{{ 'alertsAdmin.lead' | translate }}</p>
+      <div class="fields">
+        <crn-select
+          class="field"
+          icon="public"
+          [label]="'alertsAdmin.language' | translate"
+          [options]="languages"
+          [value]="d.language"
+          [disabled]="saving()"
+          (valueChange)="set('language', $event)"
+        />
+        <crn-select
+          class="field"
+          icon="schedule"
+          [label]="'alertsAdmin.warReminder' | translate"
+          [options]="warHours()"
+          [value]="d.warReminderHours"
+          [disabled]="saving()"
+          (valueChange)="set('warReminderHours', $event)"
+        />
+        <crn-select
+          class="field"
+          icon="schedule"
+          [label]="'alertsAdmin.raidReminder' | translate"
+          [options]="raidHours()"
+          [value]="d.raidReminderHours"
+          [disabled]="saving()"
+          (valueChange)="set('raidReminderHours', $event)"
+        />
+      </div>
+      <div class="test">
+        <p class="cn-muted test__hint">{{ 'alertsAdmin.testHint' | translate }}</p>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="testing()"
+          [crnBusy]="testing()"
+          (click)="sendTest()"
+        >
+          <crn-icon matButtonIcon name="send" />
+          {{ 'alertsAdmin.test' | translate }}
+        </button>
+      </div>
+      @if (samplesAvailable) {
+        <div class="samples">
+          <p class="cn-muted samples__hint">
+            <crn-icon class="samples__icon" name="construction" />
+            {{ 'alertsAdmin.samplesHint' | translate }}
+          </p>
+          <crn-select
+            class="samples__clan"
+            icon="groups"
+            [label]="'alertsAdmin.samplesClan' | translate"
+            [options]="sampleClans()"
+            [value]="sampleClan() ?? undefined"
+            [disabled]="sendingSamples()"
+            (valueChange)="chooseSampleClan($event)"
+          />
+          <button
+            mat-stroked-button
+            type="button"
+            class="samples__send"
+            [disabled]="sendingSamples() || !sampleClan()"
+            [crnBusy]="sendingSamples()"
+            (click)="sendSamples()"
+          >
+            <crn-icon matButtonIcon name="playlist_add" />
+            {{ 'alertsAdmin.samples' | translate }}
+          </button>
+        </div>
+      }
+    </section>
+
+    @for (g of groups; track g.id) {
+      <section class="cn-card cn-section group" [attr.aria-labelledby]="'alerts-group-' + g.id">
+        <h2 class="group__title" [id]="'alerts-group-' + g.id">
+          <crn-icon class="group__icon" [name]="g.icon" />
+          {{ 'alertsAdmin.group.' + g.id | translate }}
+        </h2>
+        <div class="matrix" [style.--clans]="clanTags().length">
+          <span class="matrix__corner" aria-hidden="true"></span>
+          @for (tag of clanTags(); track tag) {
+            <span class="matrix__clan"
+              ><span class="matrix__clan-name" [crnClanLook]="clanOf(tag)">{{
+                clanName(tag)
+              }}</span></span
+            >
+          }
+          @for (kind of g.kinds; track kind) {
+            <div class="matrix__kind">
+              <span class="matrix__name" [id]="'alert-kind-' + kind">{{
+                'alertsAdmin.kind.' + kind + '.name' | translate
+              }}</span>
+              <span class="cn-muted matrix__when" [id]="'alert-kind-when-' + kind">{{
+                'alertsAdmin.kind.' + kind + '.when' | translate
+              }}</span>
+            </div>
+            @for (tag of clanTags(); track tag) {
+              <mat-slide-toggle
+                class="matrix__toggle"
+                [checked]="isOn(kind, tag)"
+                [disabled]="saving()"
+                [aria-label]="
+                  'alertsAdmin.switchOf'
+                    | translate
+                      : {
+                          kind: 'alertsAdmin.kind.' + kind + '.name' | translate,
+                          clan: clanName(tag),
+                        }
+                "
+                [aria-describedby]="'alert-kind-when-' + kind"
+                (change)="toggle(kind, tag, $event.checked)"
+              />
+            }
+          }
+        </div>
+      </section>
+    }
+
+    @if (error(); as messages) {
+      <crn-alert class="feedback" tone="error">
+        @for (m of messages; track $index) {
+          <p>{{ m.key | translate: m.params }}</p>
+        }
+      </crn-alert>
+    }
+
+    <div class="actions">
+      @if (dirty()) {
+        <button mat-button type="button" [disabled]="saving()" (click)="revert()">
+          {{ 'announcementsAdmin.settings.revert' | translate }}
+        </button>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        class="save"
+        [disabled]="saving() || !dirty()"
+        [crnBusy]="saving()"
+        (click)="save()"
+      >
+        <crn-icon matButtonIcon name="check" />
+        {{ 'announcementsAdmin.settings.save' | translate }}
+      </button>
+    </div>
+  }
+</crn-load-state>

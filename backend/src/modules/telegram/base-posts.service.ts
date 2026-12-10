@@ -4,7 +4,7 @@ import { imageStore } from '@/modules/bases/base-image.store';
 import { DefenseBaseModel, PUBLISHED_BASES } from '@/modules/bases/defense-base.model';
 import { authorNameOf, basePostCaption, COPY_BASE_BUTTON } from './base-post-caption';
 import { BasePostStatus, TelegramBasePostDocument, TelegramBasePostModel } from './telegram-base-post.model';
-import { TelegramChatModel, TelegramChatPurpose } from './telegram-chat.model';
+import { SINGLE_CHAT_PURPOSES, TelegramChatModel } from './telegram-chat.model';
 
 /**
  * Keeps the Telegram channels of the arsenal in step with the site: every published base has a
@@ -70,10 +70,10 @@ export function setTelegramSendInterval(ms: number): void {
 
 async function syncBasePosts(now = new Date()): Promise<void> {
   // Every bound chat, even one the bot cannot write in: the posts already there stay. Never the
-  // announcements chat (it has no town hall anyway).
+  // announcements or alerts chat (they have no town hall anyway).
   const chats = await TelegramChatModel.find({
     townHallLevel: { $ne: null },
-    purpose: { $ne: TelegramChatPurpose.ANNOUNCEMENTS },
+    purpose: { $nin: SINGLE_CHAT_PURPOSES },
   }).lean();
   const channelOf = new Map<number, Channel>(
     chats.map((chat) => [chat.townHallLevel!, { chatId: chat.chatId, canPost: chat.canPost }]),
@@ -445,7 +445,7 @@ export async function telegramStateOfBases(
     levels.length
       ? TelegramChatModel.find({
           townHallLevel: { $in: levels },
-          purpose: { $ne: TelegramChatPurpose.ANNOUNCEMENTS },
+          purpose: { $nin: SINGLE_CHAT_PURPOSES },
         })
           .select('title username canPost townHallLevel')
           .lean()

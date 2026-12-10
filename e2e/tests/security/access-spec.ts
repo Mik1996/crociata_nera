@@ -256,6 +256,11 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'POST /admin/announcements/discard': { access: 'admin', probe: invalid() },
   'GET /admin/announcements/settings': { access: 'admin', probe: ok },
   'PUT /admin/announcements/settings': { access: 'admin', probe: invalid() },
+  'GET /admin/alerts/settings': { access: 'admin', probe: ok },
+  'PUT /admin/alerts/settings': { access: 'admin', probe: invalid() },
+  'POST /admin/alerts/test': { access: 'admin', probe: TELEGRAM_OFF },
+  // Development only: the stack runs in production, where it does not exist.
+  'POST /admin/alerts/samples': { access: 'admin', probe: { body: {}, status: 404, key: 'ERROR.NOT_FOUND' } },
   'GET /admin/announcements/{id}': {
     access: 'admin',
     probe: { path: `/admin/announcements/${NO_ID}`, status: 404 },

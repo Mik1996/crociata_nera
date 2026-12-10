@@ -514,8 +514,11 @@ export interface TelegramChat {
   botStatus: string;
   /** The bot may publish there. */
   canPost: boolean;
-  /** `bases`: receives the bases of its town hall; `announcements`: never bases, no town hall. */
-  purpose: 'bases' | 'announcements';
+  /**
+   * `bases`: receives the bases of its town hall; `announcements`: the announcements; `alerts`: the
+   * live alerts of wars, CWL and Raid Weekends. The last two: one chat each, never bases, no town hall.
+   */
+  purpose: 'bases' | 'announcements' | 'alerts';
   /** Locked: its town hall and purpose cannot change and it cannot be removed. */
   locked: boolean;
   /** Town hall level whose bases are posted there; `null`: none. */
@@ -573,6 +576,45 @@ export interface AnnouncementSettings {
   /** Every kind, on by default. */
   kinds: { kind: AnnouncementKind; enabled: boolean }[];
 }
+
+/** A live alert of the alerts chat (`GET /admin/alerts/settings`), in the order of the settings. */
+export const ALERT_KINDS = [
+  'warPreparation',
+  'warBattle',
+  'warReminder',
+  'warEnd',
+  'cwlGroup',
+  'cwlBattle',
+  'cwlReminder',
+  'cwlDayEnd',
+  'cwlSeasonEnd',
+  'raidWeekend',
+  'raidReminder',
+  'raidEnd',
+] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
+
+/** One kind of live alert for one clan. */
+export interface AlertSwitch {
+  kind: AlertKind;
+  clanTag: string;
+  enabled: boolean;
+}
+
+/** Settings of the live alerts (administrators). */
+export interface AlertSettings {
+  /** Language of the alerts (one for the whole chat). */
+  language: 'it-IT' | 'en-US' | 'es-ES';
+  /** Hours before the end of a war (and of a CWL battle day) for the reminder. */
+  warReminderHours: number;
+  /** Hours before the end of a Raid Weekend for its reminder. */
+  raidReminderHours: number;
+  /** Every kind for every active clan, on by default. */
+  switches: AlertSwitch[];
+}
+
+/** What changes in the settings of the live alerts: any of the fields. */
+export type AlertSettingsChanges = Partial<AlertSettings>;
 
 /**
  * What names an announcement (its title is written by the page, in its language): the drafts and

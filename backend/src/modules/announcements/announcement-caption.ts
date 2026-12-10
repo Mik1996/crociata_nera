@@ -240,7 +240,7 @@ export function hashtags(t: AnnouncementTexts, data: AnnouncementData): string {
 }
 
 /** A name as a hashtag: words joined, each with a capital (`Crociata d'Oro` -> `CrociataDOro`). */
-function hashtagOf(name: string): string {
+export function hashtagOf(name: string): string {
   return name
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean)
