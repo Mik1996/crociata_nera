@@ -2,7 +2,7 @@
   <crn-page-header
     flush
     compact
-    scene="dusk"
+    scene="war"
     [kicker]="'kicker.cwl' | translate"
     [title]="'nav.cwl' | translate"
     [subtitle]="'cwl.subtitle' | translate"
@@ -16,6 +16,87 @@
         [value]="selected()"
         (valueChange)="changeSeason($event!)"
       />
+    }
+
+    <!-- The league of the season: its trophy on the altar, the clan's place and how it ended. -->
+    @if (season(); as s) {
+      <section pageHero class="hero" [class.hero--plain]="!trophy()" aria-labelledby="league-name">
+        @if (trophy(); as image) {
+          <figure class="hero__trophy">
+            <div class="altar">
+              <img
+                class="altar__image"
+                [class.altar__image--aside]="altarReady()"
+                [src]="image"
+                [alt]="leagueName() ?? ''"
+                width="192"
+                height="192"
+              />
+              @defer (on idle) {
+                <crn-altar-3d
+                  class="altar__3d"
+                  [imageUrl]="image"
+                  (ready)="altarReady.set($event)"
+                />
+              }
+            </div>
+          </figure>
+        }
+
+        <div class="hero__plate">
+          <p class="hero__season">
+            <span>{{ periodLabel(s.season) }}</span>
+            <crn-tag size="m" [tone]="s.state !== 'ended' ? 'danger' : 'neutral'">{{
+              'cwl.state.' + s.state | translate
+            }}</crn-tag>
+          </p>
+          <p class="hero__kicker">{{ 'cwl.league.kicker' | translate }}</p>
+          <h2 id="league-name" class="hero__name" [class.hero__name--unknown]="!leagueName()">
+            {{ leagueName() ?? ('cwl.league.unknown' | translate) }}
+          </h2>
+          @if (!leagueName()) {
+            <p class="hero__hint">{{ 'cwl.league.unknownHint' | translate }}</p>
+          }
+          @if (outcome(); as o) {
+            <p class="outcome outcome--{{ o.kind }}">
+              <span class="outcome__mark" aria-hidden="true">{{
+                o.kind === 'promoted' ? '▲' : o.kind === 'demoted' ? '▼' : '='
+              }}</span>
+              {{ 'cwl.outcome.' + o.kind | translate: { league: o.league } }}
+            </p>
+          }
+
+          @if (summary(); as sum) {
+            <dl class="facts">
+              <div class="fact fact--rank" [class.fact--podium]="sum.rank <= 3">
+                <dt>{{ 'cwl.facts.rank' | translate }}</dt>
+                <dd class="cn-num">
+                  <span>{{ 'cwl.facts.rankValue' | translate: { rank: sum.rank } }}</span>
+                  <small>{{ 'cwl.facts.ofClans' | translate: { n: sum.clans } }}</small>
+                </dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'cwl.wins' | translate }}</dt>
+                <dd class="cn-num">
+                  <span>{{ sum.wins }}</span><small>/ {{ sum.played }}</small>
+                </dd>
+              </div>
+              <div class="fact">
+                <dt>{{ 'cwl.stars' | translate }}</dt>
+                <dd class="cn-num">
+                  <span class="fact__star" aria-hidden="true">★</span><span>{{ sum.stars }}</span>
+                </dd>
+              </div>
+              @if (sum.attacksUsed !== null) {
+                <div class="fact">
+                  <dt>{{ 'cwl.facts.attacksUsed' | translate }}</dt>
+                  <dd class="cn-num"><span>{{ sum.attacksUsed }}%</span></dd>
+                </div>
+              }
+            </dl>
+          }
+        </div>
+      </section>
     }
   </crn-page-header>
 
@@ -32,14 +113,96 @@
       (retry)="reload()"
     >
       @if (season(); as s) {
-        <p class="season-state">
-          <crn-tag size="m" [tone]="s.state !== 'ended' ? 'danger' : 'neutral'">{{
-            'cwl.state.' + s.state | translate
-          }}</crn-tag>
-          {{ periodLabel(s.season) }}
-        </p>
+        <!-- The season's champions: most stars, then average stars. -->
+        @if (champions().length) {
+          <section class="champions" aria-labelledby="champions-title">
+            <h2 id="champions-title" class="section-title">
+              {{ 'cwl.champions.title' | translate }}
+            </h2>
+            <ol class="podium">
+              @for (p of champions(); track p.tag; let i = $index) {
+                <li class="cn-card champion champion--{{ i + 1 }}" [class.champion--me]="isMine(p.tag)">
+                  <span class="champion__place" [attr.aria-label]="'cwl.champions.place' | translate: { n: i + 1 }">{{
+                    i + 1
+                  }}</span>
+                  <crn-town-hall-icon class="champion__th" [level]="p.townHall" />
+                  <crn-player-cell class="champion__name" [tag]="p.tag" [name]="p.name" />
+                  <p class="champion__stars cn-num">
+                    <span aria-hidden="true">★</span> {{ p.stars }}
+                    <span class="cn-visually-hidden">{{ 'cwl.stars' | translate }}</span>
+                  </p>
+                  <p class="champion__line cn-num">
+                    {{ 'cwl.champions.line' | translate: {
+                      attacks: p.attacks,
+                      wars: p.wars,
+                      triples: p.threeStars,
+                      destruction: (p.averageDestruction | localNumber: '1.0-1')
+                    } }}
+                  </p>
+                </li>
+              }
+            </ol>
+          </section>
+        }
 
         <div class="cwl-grid">
+          <!-- The clan's rounds -->
+          <section class="cn-card cn-section" aria-labelledby="rounds-title">
+            <h2 id="rounds-title">{{ 'cwl.rounds' | translate }}</h2>
+            <ol class="rounds">
+              @for (r of s.rounds; track r.round) {
+                @let res = r.war && r.war.state === 'ended' ? result(r) : null;
+                <li
+                  class="round"
+                  [class.round--scheduled]="!r.war"
+                  [class.round--victory]="res === 'victory'"
+                  [class.round--defeat]="res === 'defeat'"
+                  [class.round--live]="r.war && r.war.state !== 'ended'"
+                >
+                  <span class="round__number" aria-hidden="true">{{ r.round }}</span>
+                  <span class="cn-visually-hidden">{{ 'cwl.round' | translate: { n: r.round } }}</span>
+                  @if (r.war; as w) {
+                    <span class="round__opponent">
+                      @if (w.opponent.badgeUrl && !failedBadges().has(w.opponent.badgeUrl)) {
+                        <img
+                          [src]="w.opponent.badgeUrl"
+                          alt=""
+                          width="32"
+                          height="32"
+                          (error)="badgeFailed(w.opponent.badgeUrl)"
+                        />
+                      }
+                      <span class="round__name">{{
+                        'cwl.versus' | translate: { name: w.opponent.name }
+                      }}</span>
+                    </span>
+                    <span class="round__score cn-num">
+                      <span
+                        ><span class="round__star" aria-hidden="true">★</span> {{ w.clan.stars }} –
+                        {{ w.opponent.stars }}</span
+                      >
+                      <small
+                        >{{ w.clan.destructionPercentage | localNumber: '1.0-1' }}% –
+                        {{ w.opponent.destructionPercentage | localNumber: '1.0-1' }}%</small
+                      >
+                    </span>
+                    @if (res) {
+                      <crn-result-badge [result]="res" />
+                    } @else {
+                      <crn-tag size="m" tone="danger">{{
+                        'cwl.warState.' + w.state | translate
+                      }}</crn-tag>
+                    }
+                  } @else {
+                    <span class="round__opponent cn-muted">{{
+                      'cwl.notScheduled' | translate
+                    }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+
           <!-- Group standings -->
           <section class="cn-card cn-section">
             <crn-table
@@ -107,41 +270,6 @@
               ></tr>
             </crn-table>
             <p class="cn-muted note">{{ 'cwl.standingsNote' | translate }}</p>
-          </section>
-
-          <!-- The clan's rounds -->
-          <section class="cn-card cn-section" aria-labelledby="rounds-title">
-            <h2 id="rounds-title">{{ 'cwl.rounds' | translate }}</h2>
-            <ol class="rounds">
-              @for (r of s.rounds; track r.round) {
-                <li class="round" [class.round--scheduled]="!r.war">
-                  <span class="round__number">{{ 'cwl.round' | translate: { n: r.round } }}</span>
-                  @if (r.war; as w) {
-                    <span class="round__opponent">{{
-                      'cwl.versus' | translate: { name: w.opponent.name }
-                    }}</span>
-                    <span class="round__score cn-num">
-                      ★ {{ w.clan.stars }} – {{ w.opponent.stars }}
-                      <small
-                        >{{ w.clan.destructionPercentage | localNumber: '1.0-1' }}% –
-                        {{ w.opponent.destructionPercentage | localNumber: '1.0-1' }}%</small
-                      >
-                    </span>
-                    @if (w.state === 'ended') {
-                      <crn-result-badge [result]="result(r)" />
-                    } @else {
-                      <crn-tag size="m" tone="danger">{{
-                        'cwl.warState.' + w.state | translate
-                      }}</crn-tag>
-                    }
-                  } @else {
-                    <span class="round__opponent cn-muted">{{
-                      'cwl.notScheduled' | translate
-                    }}</span>
-                  }
-                </li>
-              }
-            </ol>
           </section>
         </div>
 

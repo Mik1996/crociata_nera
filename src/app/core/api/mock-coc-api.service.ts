@@ -150,6 +150,7 @@ export class MockCocApiService extends CocApiService {
       clanTag: clan.tag,
       clanName: clan.name,
       members: clan.members,
+      league: clan.warLeague,
       now: new Date(),
       ...(allied ? { seed: ALLIED_SEEDS[allied.look] } : {}),
     });
@@ -307,6 +308,7 @@ export class MockCocApiService extends CocApiService {
       this.cwlSeasons(clanTag).map((s) => ({
         season: s.season,
         state: s.state === 'ended' ? ('ended' as const) : ('inWar' as const),
+        league: s.league ?? null,
       })),
     );
   }

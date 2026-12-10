@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { map } from 'rxjs';
+import { CocApiService } from '../../core/api/coc-api';
 import { provideCocApiTest } from '../../testing/fixtures';
 import { CwlPage } from './cwl-page';
 
@@ -23,6 +25,51 @@ describe('CwlPage', () => {
     expect(el.querySelectorAll('.round')).toHaveLength(7);
     expect(el.querySelectorAll('.players tr.mat-mdc-row').length).toBeGreaterThanOrEqual(15);
     expect(el.querySelector('mat-select')).not.toBeNull();
+  });
+
+  it('honours the league of the season: trophy, translated name, place and champions', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
+    const fixture = TestBed.createComponent(CwlPage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    // The demo's main clan is in Master League I now: the latest season was played there.
+    expect(el.querySelector('.hero__name')!.textContent).toContain('Lega Master I');
+    expect(el.querySelector('.altar__image')!.getAttribute('src')).toBe('game/war-leagues/master-1.webp');
+    expect(el.querySelector('.fact--rank')!.textContent).toMatch(/\d+°\s*su 8/);
+    // Same league after it: confirmed.
+    expect(el.querySelector('.outcome--stayed')!.textContent).toContain('Confermati in Lega Master I');
+    expect(el.querySelectorAll('.podium .champion')).toHaveLength(3);
+  });
+
+  it('shows neither altar nor trophy when the league of the season was not recorded', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
+    const api = TestBed.inject(CocApiService);
+    const getSeason = api.getCwlSeason.bind(api);
+    vi.spyOn(api, 'getCwlSeason').mockImplementation((season, clanTag) =>
+      getSeason(season, clanTag).pipe(map((s) => s && { ...s, league: null })),
+    );
+    const fixture = TestBed.createComponent(CwlPage);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.hero--plain')).not.toBeNull();
+    expect(el.querySelector('.altar, crn-altar-3d')).toBeNull();
+    expect(el.querySelector('.hero__name')!.textContent).toContain('Lega non registrata');
+    expect(el.querySelector('.outcome')).toBeNull();
+  });
+
+  it('tells a promotion from the league of the season after it', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideCocApiTest()] });
+    const fixture = TestBed.createComponent(CwlPage);
+    const page = fixture.componentInstance as unknown as { seasonList: () => { season: string }[] };
+    await fixture.whenStable();
+    fixture.componentRef.setInput('season', page.seasonList()[1].season);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('.hero__name')!.textContent).toContain('Lega Master II');
+    expect(el.querySelector('.outcome--promoted')!.textContent).toContain('Promossi in Lega Master I');
   });
 
   it('opens the season of the address, the latest one when the clan did not play it', async () => {

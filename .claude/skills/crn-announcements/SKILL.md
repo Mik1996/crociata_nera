@@ -1,6 +1,6 @@
 ---
 name: crn-announcements
-description: How the Telegram announcements of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the announcements page /admin/announcements.
+description: How the Telegram announcements (and the live alerts) of Crociata Nera work and how to change them — kinds (month, cwl, donations, record, promotion, legendSeason, war, raid, lineup, clanLevel), draft → publishing → published/discarded lifecycle, per-kind switches and baselines, captions and server-drawn SVG pictures in three languages, links to the site, the announcements chat. Use when adding or changing an announcement kind, caption, picture, hashtag or link, when a draft is missing, duplicated or wrong, or when working on the announcements page /admin/announcements.
 ---
 
 # Announcements (Telegram)
@@ -43,6 +43,21 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   schedule, then publishes it; failed, missed by over `SCHEDULE_MISSED_AFTER_MS`, or set by a user no longer an
   administrator (roles read at publication): a draft with the error. Times are picked in the device's time zone.
 
+## Live alerts (not announcements)
+
+`backend/src/modules/alerts/` sends live alerts of wars, CWL and Raid Weekends by itself (no drafts) to the chat
+with `purpose: alerts` (`TelegramChatPurpose.ALERTS`, one only, never bases nor town hall, like the announcements
+chat). `runLiveAlerts` (`live-alerts.service.ts`) runs every minute from `startTelegram`: per active clan the CWL
+group (cached 5 min) and its wars, else the current war, and the latest Raid Weekend. `AlertSender`
+(`alert-sender.ts`) claims a unique key in `AlertMessages` before `sendMessage` (released on failure), edits
+scoreboards (`editMessageText`) only when their text changed, replies with `reply_parameters`; a due reminder with
+nobody to remind is `skipped`; `cwlDone:`/`raidDone:` mark a finished day/weekend so it is not read again. Texts are
+pure functions in `alert-messages.ts` (Telegram HTML, `escapeHtml`), words in `alert-texts.ts`; settings per kind and
+clan in `alert-settings.service.ts`. Admin UI: `alert-settings-form.*` (view `alerts` of the announcements page).
+Samples of every kind (`alert-samples.service.ts`, `POST /admin/alerts/samples`, button "Send samples") exist in
+development only (404 with `NODE_ENV=production`, button hidden in production builds) and are never recorded.
+Tests: `backend/test/alerts.test.ts` (CoC and Telegram mocks together through one `fetch` stub).
+
 ## Files per concern
 
 | Concern | File |
@@ -57,7 +72,7 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
 | Picture (SVG → PNG/JPEG) | `image/announcement-image.ts`, theme `image/announcement-theme.ts` (equal to `--cn-pdf-*`, checked by `test/announcement-theme.test.ts`), text as paths `image/svg-text.ts`, promotions `image/promotion-look.ts` |
 | OpenAPI models | `backend/src/openapi/models/telegram.ts` |
 | Frontend types / service | `src/app/core/backend/backend-api.types.ts`, `core/backend/announcements-admin.service.ts` |
-| Admin UI | `telegram-announcements.*` (views `?view=drafts|history|settings`), `announcement-drafts.*` (`<crn-table>` of drafts, bulk discard), `announcement-draft-dialog.*` (pictures, caption, publish/discard), `announcement-history.*` (`<crn-table>`), `announcement-settings-form.*`, `announcement-title.ts` (title per kind), `announcement-kinds.ts` (icon per kind), `announcement-images.ts` |
+| Admin UI | `telegram-announcements.*` (views `?view=drafts|history|settings|alerts`), `announcement-drafts.*` (`<crn-table>` of drafts, bulk discard), `announcement-draft-dialog.*` (pictures, caption, publish/discard), `announcement-history.*` (`<crn-table>`), `announcement-settings-form.*`, `announcement-title.ts` (title per kind), `announcement-kinds.ts` (icon per kind), `announcement-images.ts` |
 | War calls (create/change, buttons, taps) / scheduled publication | `war-call.service.ts` / `announcement-schedule.service.ts`; UI `war-call-dialog.*`, `announcement-schedule-dialog.*` |
 | UI texts (kind names, descriptions, history lines) | `public/i18n/*.json` (search an existing kind, e.g. `legendSeason`) |
 

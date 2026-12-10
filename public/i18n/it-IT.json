@@ -514,6 +514,9 @@
     "ANNOUNCEMENT_DISCARDED": "Annuncio scartato.",
     "ANNOUNCEMENTS_DISCARDED": "Bozze scartate: {{n}}.",
     "ANNOUNCEMENT_SETTINGS_UPDATED": "Impostazioni delle bozze salvate.",
+    "ALERT_SETTINGS_UPDATED": "Impostazioni degli avvisi salvate.",
+    "ALERT_TEST_SENT": "Messaggio di prova inviato al canale degli avvisi.",
+    "ALERT_SAMPLES_SENT": "Esempi inviati: {{count}} messaggi nel canale degli avvisi.",
     "CWL_SELECTION_CLOSED": "Selezioni chiuse: la bozza dell'annuncio è pronta.",
     "CWL_SELECTION_REOPENED": "Selezioni riaperte.",
     "ANNOUNCEMENT_CREATED": "Bozza creata.",
@@ -613,10 +616,12 @@
     "TELEGRAM_CHAT_LOCKED": "Il canale {{name}} è bloccato: sbloccalo prima di cambiarlo.",
     "TELEGRAM_CHAT_NOT_FOR_BASES": "Il canale {{name}} è quello degli annunci: non riceve basi.",
     "TELEGRAM_ANNOUNCEMENTS_TAKEN": "Un altro canale è già quello degli annunci.",
+    "TELEGRAM_ALERTS_TAKEN": "Un altro canale è già quello degli avvisi live.",
     "TELEGRAM_API_UNAVAILABLE": "Telegram non risponde: riprova tra poco.",
     "ANNOUNCEMENT_NOT_FOUND": "Annuncio non trovato.",
     "ANNOUNCEMENT_NOT_DRAFT": "L'annuncio è già stato pubblicato o scartato.",
     "TELEGRAM_NO_ANNOUNCEMENTS_CHAT": "Nessun canale annunci in cui il bot possa scrivere: impostalo nella pagina Telegram.",
+    "TELEGRAM_NO_ALERTS_CHAT": "Nessun canale avvisi in cui il bot possa scrivere: impostalo nella pagina Telegram.",
     "CAPTION_IS_TOO_LONG": "La didascalia supera i 1024 caratteri ammessi da Telegram.",
     "CWL_SELECTION_NOT_FOUND": "Selezioni di questa stagione non trovate.",
     "CWL_SELECTION_NOT_OPEN": "Le selezioni di questa stagione sono già chiuse.",
@@ -1375,7 +1380,7 @@
     "language": "Lingua"
   },
   "cwl": {
-    "subtitle": "Classifica del girone, giornate e rendimento dei giocatori nella Lega delle guerre tra clan",
+    "subtitle": "La lega in cui si combatte, il piazzamento nel girone, le sette giornate e i campioni della Lega delle guerre tra clan",
     "season": "Stagione",
     "state": {
       "preparation": "In preparazione",
@@ -1401,7 +1406,38 @@
     "attacks": "Attacchi",
     "averageStars": "Media stelle",
     "threeStars": "Attacchi a 3★",
-    "averageDestruction": "Distruzione media"
+    "averageDestruction": "Distruzione media",
+    "league": {
+      "kicker": "Lega della stagione",
+      "unknown": "Lega non registrata",
+      "unknownHint": "Il sito registra la lega di ogni stagione mentre si gioca: per questa non è disponibile.",
+      "tier": {
+        "bronze": "Lega Bronzo {{division}}",
+        "silver": "Lega Argento {{division}}",
+        "gold": "Lega Oro {{division}}",
+        "crystal": "Lega Cristallo {{division}}",
+        "master": "Lega Master {{division}}",
+        "champion": "Lega Campioni {{division}}",
+        "titan": "Lega Titani {{division}}",
+        "legend": "Lega Leggende {{division}}"
+      }
+    },
+    "outcome": {
+      "promoted": "Promossi in {{league}}",
+      "demoted": "Retrocessi in {{league}}",
+      "stayed": "Confermati in {{league}}"
+    },
+    "facts": {
+      "rank": "Posizione",
+      "rankValue": "{{rank}}°",
+      "ofClans": "su {{n}}",
+      "attacksUsed": "Attacchi usati"
+    },
+    "champions": {
+      "title": "I campioni della stagione",
+      "place": "{{n}}° posto",
+      "line": "{{attacks}}/{{wars}} attacchi · {{triples}} a 3★ · {{destruction}}% di media"
+    }
   },
   "raids": {
     "subtitle": "Oro della capitale e attacchi di ogni membro, weekend per weekend",
@@ -1751,6 +1787,11 @@
       "missing": "Nessun canale riceve gli annunci: non possono essere pubblicati. Scegline uno in",
       "change": "Cambia canale"
     },
+    "alertsChat": {
+      "publishedIn": "Gli avvisi live escono in",
+      "missing": "Nessun canale riceve gli avvisi live: non partono. Scegline uno in",
+      "change": "Cambia canale"
+    },
     "bot": {
       "title": "Dettagli tecnici del bot",
       "name": "Bot",
@@ -1772,9 +1813,10 @@
     },
     "chats": {
       "title": "Canali",
-      "intro": "Ogni canale riceve gli annunci (uno solo) oppure le basi di un municipio. Blocca un canale per non cambiarlo per sbaglio.",
+      "intro": "Ogni canale riceve gli annunci (uno solo), gli avvisi live di guerre, CWL e raid (uno solo) oppure le basi di un municipio. Blocca un canale per non cambiarlo per sbaglio.",
       "noTownHall": "Nessuno",
       "announcements": "Annunci",
+      "alerts": "Avvisi live",
       "content": "Contenuto",
       "canPost": "Può pubblicare",
       "cannotPost": "Non può pubblicare",
@@ -1797,11 +1839,11 @@
       "steps": {
         "admin": "Aggiungi il bot come amministratore del canale, con il permesso di pubblicare.",
         "seen": "Pubblica un messaggio nel canale, oppure scrivi qui sotto il suo @username: comparirà in elenco.",
-        "content": "Scegli cosa riceve: gli annunci o le basi di un municipio."
+        "content": "Scegli cosa riceve: gli annunci, gli avvisi live o le basi di un municipio."
       }
     },
     "howTo": "Come collegarlo",
-    "lead": "Dove escono annunci e basi: ogni canale riceve gli annunci oppure le basi di un municipio.",
+    "lead": "Dove escono annunci, avvisi live e basi: ogni canale riceve gli annunci, gli avvisi live oppure le basi di un municipio.",
     "notConfiguredHow": "Chi gestisce il server deve impostare il token del bot (TELEGRAM_BOT_TOKEN) e riavviare il sito."
   },
   "announcementsAdmin": {
@@ -1905,7 +1947,8 @@
       "label": "Viste degli annunci",
       "drafts": "Da decidere",
       "history": "Storico",
-      "settings": "Impostazioni"
+      "settings": "Impostazioni",
+      "alerts": "Avvisi live"
     },
     "ticked": "Selezionate: {{n}}",
     "tick": "Seleziona «{{title}}»",
@@ -1955,6 +1998,75 @@
     },
     "lead": "Il sito prepara da solo le bozze (fine mese, CWL, record…): tu le controlli e le pubblichi su Telegram. Puoi anche scrivere un annuncio di guerra.",
     "telegramOff": "Telegram non è collegato: puoi controllare le bozze, ma non pubblicarle."
+  },
+  "alertsAdmin": {
+    "title": "Avvisi live",
+    "lead": "Mentre si giocano guerre, CWL e raid il sito manda da solo gli avvisi nel canale degli avvisi, ogni minuto: un tabellone per evento aggiornato sul posto (senza notifiche), i promemoria e i risultati in risposta. Scegli qui cosa parte per ogni clan.",
+    "language": "Lingua degli avvisi",
+    "warReminder": "Promemoria guerra e CWL",
+    "raidReminder": "Promemoria raid",
+    "hours": "{{hours}} h prima della fine",
+    "testHint": "Manda un messaggio di prova (senza suono) per controllare che il bot possa scrivere nel canale.",
+    "test": "Invia prova",
+    "samplesHint": "Solo in sviluppo: manda nel canale un esempio di ogni avviso (senza suono, con \"PROVA\"), dai dati salvati del clan.",
+    "samplesClan": "Clan degli esempi",
+    "samples": "Invia esempi",
+    "switchOf": "{{kind}} per {{clan}}",
+    "group": {
+      "war": "Guerra",
+      "cwl": "Lega delle guerre tra clan",
+      "raid": "Raid della capitale"
+    },
+    "kind": {
+      "warPreparation": {
+        "name": "Guerra trovata",
+        "when": "Inizia la preparazione: avversario, formato, ora della battaglia. Senza suono."
+      },
+      "warBattle": {
+        "name": "Tabellone della guerra",
+        "when": "Inizia la battaglia: punteggio e ultimi attacchi, aggiornato sul posto fino alla fine."
+      },
+      "warReminder": {
+        "name": "Promemoria attacchi",
+        "when": "Prima della fine: chi ha ancora attacchi da fare (nulla se hanno attaccato tutti)."
+      },
+      "warEnd": {
+        "name": "Risultato della guerra",
+        "when": "Fine della guerra: esito, migliore, attacchi non usati."
+      },
+      "cwlGroup": {
+        "name": "Girone CWL",
+        "when": "Il girone è formato: i 7 avversari. Senza suono."
+      },
+      "cwlBattle": {
+        "name": "Tabellone del giorno",
+        "when": "Ogni giorno di battaglia: punteggio e ultimi attacchi, aggiornato sul posto."
+      },
+      "cwlReminder": {
+        "name": "Promemoria attacchi",
+        "when": "Prima della fine del giorno: chi non ha ancora attaccato."
+      },
+      "cwlDayEnd": {
+        "name": "Esito del giorno",
+        "when": "Fine del giorno: esito della guerra e classifica del girone."
+      },
+      "cwlSeasonEnd": {
+        "name": "Fine della CWL",
+        "when": "Dopo l'ultimo giorno: posizione finale, vittorie, stelle."
+      },
+      "raidWeekend": {
+        "name": "Tabellone del raid",
+        "when": "Inizia il weekend: oro, attacchi, distretti e migliori, aggiornato sul posto. Senza suono."
+      },
+      "raidReminder": {
+        "name": "Promemoria raid",
+        "when": "Prima della fine: chi ha ancora attacchi disponibili."
+      },
+      "raidEnd": {
+        "name": "Risultato del raid",
+        "when": "Fine del weekend: oro totale, medaglie raid, migliori."
+      }
+    }
   },
   "warCall": {
     "newTitle": "Nuovo annuncio di guerra",

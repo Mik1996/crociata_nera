@@ -1,7 +1,10 @@
 import { HydratedDocument, InferSchemaType, model, models, Model, Schema } from 'mongoose';
 
-/** What a chat is for: the bases of a town hall, or the announcements of the clan (never bases). */
-export const TelegramChatPurpose = { BASES: 'bases', ANNOUNCEMENTS: 'announcements' } as const;
+/**
+ * What a chat is for: the bases of a town hall, the announcements of the clan, or the live alerts of
+ * wars, CWL and Raid Weekends (`modules/alerts/`). Announcements and alerts: one chat each, never bases.
+ */
+export const TelegramChatPurpose = { BASES: 'bases', ANNOUNCEMENTS: 'announcements', ALERTS: 'alerts' } as const;
 export type TelegramChatPurpose = (typeof TelegramChatPurpose)[keyof typeof TelegramChatPurpose];
 export const TELEGRAM_CHAT_PURPOSES = Object.values(TelegramChatPurpose);
 
@@ -22,7 +25,7 @@ const telegramChatSchema = new Schema(
     botStatus: { type: String, required: true },
     /** The bot may publish there (channels: administrator with the right to post). */
     canPost: { type: Boolean, required: true },
-    /** `bases` or `announcements`: one chat only for the announcements, which never get a town hall. */
+    /** `bases`, `announcements` or `alerts`: one chat only for each of the last two, which never get a town hall. */
     purpose: { type: String, enum: TELEGRAM_CHAT_PURPOSES, default: TelegramChatPurpose.BASES },
     /** Town hall level whose bases go to this chat; `null`: none. Unique among the chats. */
     townHallLevel: { type: Number, default: null },
@@ -40,6 +43,14 @@ telegramChatSchema.index(
   { purpose: 1 },
   { unique: true, partialFilterExpression: { purpose: TelegramChatPurpose.ANNOUNCEMENTS } },
 );
+// Another key order than the index above: two indexes on the same keys must differ by more than their filter.
+telegramChatSchema.index(
+  { purpose: -1 },
+  { unique: true, partialFilterExpression: { purpose: TelegramChatPurpose.ALERTS } },
+);
+
+/** Purposes held by one chat only: never a town hall, never bases. */
+export const SINGLE_CHAT_PURPOSES: readonly TelegramChatPurpose[] = [TelegramChatPurpose.ANNOUNCEMENTS, TelegramChatPurpose.ALERTS];
 
 export type TelegramChat = InferSchemaType<typeof telegramChatSchema>;
 export type TelegramChatDocument = HydratedDocument<TelegramChat>;

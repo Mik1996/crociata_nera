@@ -1,0 +1,155 @@
+@use 'variables' as *;
+
+:host {
+  display: grid;
+  gap: $space-m;
+  container-type: inline-size;
+}
+
+h2 {
+  margin: 0 0 $space-xs;
+}
+
+.lead {
+  margin: 0 0 $space-m;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: $space-s $space-m;
+}
+
+.field {
+  min-width: 0;
+}
+
+.test {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: $space-s;
+}
+
+.test__hint {
+  flex: 1 1 16rem;
+  margin: 0;
+  font-size: var(--cn-fs-xs);
+}
+
+// Development only: samples of every alert.
+.samples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s $space-m;
+  align-items: center;
+  margin-top: $space-m;
+  padding-top: $space-m;
+  border-top: 1px dashed var(--cn-border);
+}
+
+.samples__hint {
+  display: flex;
+  flex: 1 1 16rem;
+  gap: $space-xs;
+  align-items: center;
+  margin: 0;
+  font-size: var(--cn-fs-xs);
+}
+
+.samples__icon {
+  flex: none;
+  color: var(--cn-gold);
+}
+
+.samples__clan {
+  min-width: 12rem;
+}
+
+.group__title {
+  display: flex;
+  gap: $space-s;
+  align-items: center;
+}
+
+.group__icon {
+  color: var(--cn-gold);
+}
+
+// A row per kind: its name and when it goes out, then a switch per clan.
+.matrix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(var(--clans, 3), minmax(4.5rem, max-content));
+  gap: 0 $space-s;
+  align-items: center;
+}
+
+.matrix__clan {
+  display: flex;
+  align-self: end;
+  justify-content: center;
+  padding-bottom: $space-xs;
+  min-width: 0;
+}
+
+// The clan in the colours of its look (as `crn-clan-tag`), but its name may wrap in a narrow column.
+.matrix__clan-name {
+  padding: 0.05rem $space-s;
+  border: 1px solid var(--cn-look-fill-edge, transparent);
+  border-radius: $radius-m;
+  background: var(--cn-look-fill);
+  color: var(--cn-look-on-fill);
+  font-size: var(--cn-fs-2xs);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.matrix__kind {
+  display: grid;
+  min-width: 0;
+  padding: $space-s 0;
+  border-top: 1px solid var(--cn-border);
+}
+
+.matrix__name {
+  font-weight: 600;
+}
+
+.matrix__when {
+  font-size: var(--cn-fs-xs);
+  overflow-wrap: anywhere;
+}
+
+.matrix__toggle {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid var(--cn-border);
+}
+
+.feedback p {
+  margin: 0.1rem 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-s;
+  justify-content: flex-end;
+}
+
+// Phones: the clans' names get narrow; the switches keep their column.
+@container (max-width: 30rem) {
+  .matrix {
+    grid-template-columns: minmax(0, 1fr) repeat(var(--clans, 3), 3.5rem);
+    gap: 0 $space-xs;
+  }
+
+  .matrix__clan-name {
+    padding: 0.05rem $space-xs;
+  }
+}

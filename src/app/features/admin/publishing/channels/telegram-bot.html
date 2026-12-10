@@ -10,7 +10,10 @@
 
     <ul class="chats">
       @for (c of s.chats; track c.chatId) {
-        <li class="chat" [class.chat--busy]="state.busy() === c.chatId || state.busy() === 'remove:' + c.chatId">
+        <li
+          class="chat"
+          [class.chat--busy]="state.busy() === c.chatId || state.busy() === 'remove:' + c.chatId"
+        >
           <div class="chat__info">
             <p class="chat__title">
               @if (state.link(c); as href) {

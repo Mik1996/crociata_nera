@@ -16,12 +16,16 @@ import {
   updateAnnouncementSettingsSchema,
 } from '@/modules/announcements/announcements.schemas';
 import { addChatSchema, updateChatSchema } from '@/modules/telegram/telegram.schemas';
+import { alertSamplesSchema, updateAlertSettingsSchema } from '@/modules/alerts/alerts.schemas';
+import { MAX_RAID_REMINDER_HOURS, MAX_WAR_REMINDER_HOURS } from '@/modules/alerts/alert-settings.service';
 import {
   Announcement,
   AnnouncementDraftsPage,
   AnnouncementHistoryPage,
   AnnouncementsDiscarded,
   AnnouncementSettings,
+  AlertSamplesSent,
+  AlertSettings,
   TelegramChat,
   TelegramStatus,
 } from '../models/telegram';
@@ -106,13 +110,13 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     tag: 'Admin',
     summary: 'Bind a Telegram chat to a town hall, make it the announcements chat, or lock it',
     description:
-      'Binds the chat to a town hall level: the published bases of that level are posted there (those waiting at once, a few seconds apart); posts of the level in another chat move (deleted there, sent here). `null` unbinds it: its posts are deleted and wait for another channel. A base lives in one chat only. A level goes to one chat only. `purpose: announcements` makes it the announcements chat (one only): it never gets a town hall nor bases (`townHallLevel` must be `null`). `locked` locks the chat: its town hall and purpose cannot change (409) and it cannot be removed, until it is unlocked (the same request may unlock it and change its town hall).',
+      'Binds the chat to a town hall level: the published bases of that level are posted there (those waiting at once, a few seconds apart); posts of the level in another chat move (deleted there, sent here). `null` unbinds it: its posts are deleted and wait for another channel. A base lives in one chat only. A level goes to one chat only. `purpose: announcements` makes it the announcements chat, `purpose: alerts` the chat of the live alerts of wars, CWL and Raid Weekends (one only each): neither gets a town hall nor bases (`townHallLevel` must be `null`). `locked` locks the chat: its town hall and purpose cannot change (409) and it cannot be removed, until it is unlocked (the same request may unlock it and change its town hall).',
     access: 'admin',
     rateLimit: ApiName.ADMIN,
     params: chatIdPath,
     body: requestPart(updateChatSchema, {
       townHallLevel: { description: 'Town hall level, or `null` for none. Optional.', example: 18 },
-      purpose: { description: '`bases` or `announcements`. Optional.', example: 'bases' },
+      purpose: { description: '`bases`, `announcements` or `alerts`. Optional.', example: 'bases' },
       locked: { description: 'Locks (`true`) or unlocks (`false`) the chat. Optional; at least one field.', example: true },
     }),
     responses: {
@@ -120,7 +124,7 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     },
     errors: {
       404: [K.TELEGRAM_CHAT_NOT_FOUND],
-      409: [K.TELEGRAM_TOWN_HALL_TAKEN, K.TELEGRAM_CHAT_LOCKED, K.TELEGRAM_CHAT_NOT_FOR_BASES, K.TELEGRAM_ANNOUNCEMENTS_TAKEN],
+      409: [K.TELEGRAM_TOWN_HALL_TAKEN, K.TELEGRAM_CHAT_LOCKED, K.TELEGRAM_CHAT_NOT_FOR_BASES, K.TELEGRAM_ANNOUNCEMENTS_TAKEN, K.TELEGRAM_ALERTS_TAKEN],
     },
   },
   {
@@ -387,5 +391,66 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     }),
     responses: { 200: { description: 'The picture.', result: null, binary: 'image/jpeg' } },
     errors: { 404: [K.ANNOUNCEMENT_NOT_FOUND, K.NOT_FOUND] },
+  },
+  {
+    method: 'GET',
+    path: '/admin/alerts/settings',
+    operationId: 'getAlertSettings',
+    tag: 'Admin',
+    summary: 'Settings of the live alerts',
+    description:
+      'Which live alerts go out to the alerts chat (`TelegramChat.purpose: alerts`) for each active clan, their language and when the reminders go out. The alerts follow wars, CWL and Raid Weekends as they are played (read every minute): scoreboards are one message edited in place, reminders and results reply to them.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    responses: { 200: { description: 'The settings.', result: AlertSettings } },
+  },
+  {
+    method: 'PUT',
+    path: '/admin/alerts/settings',
+    operationId: 'updateAlertSettings',
+    tag: 'Admin',
+    summary: 'Change the settings of the live alerts',
+    description: 'Changes the fields given (at least one); `switches` turns kinds on or off for a clan (the pairs left out stay as they are).',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    body: requestPart(updateAlertSettingsSchema, {
+      language: { description: '`it-IT`, `en-US` or `es-ES`. Optional.', example: 'it-IT' },
+      warReminderHours: { description: `1–${MAX_WAR_REMINDER_HOURS}. Optional.`, example: 3 },
+      raidReminderHours: { description: `1–${MAX_RAID_REMINDER_HOURS}. Optional.`, example: 12 },
+      switches: { description: '`{ kind, clanTag, enabled }`. Optional.', example: [{ kind: 'warPreparation', clanTag: '#2J8JVVCLC', enabled: false }] },
+    }),
+    responses: { 200: { description: 'The settings.', result: AlertSettings, messages: [K.ALERT_SETTINGS_UPDATED] } },
+  },
+  {
+    method: 'POST',
+    path: '/admin/alerts/test',
+    operationId: 'sendTestAlert',
+    tag: 'Admin',
+    summary: 'Send a test alert',
+    description: 'Sends a test message (without sound) to the alerts chat, in the language of the alerts.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    responses: { 200: { description: 'Sent.', result: null, messages: [K.ALERT_TEST_SENT] } },
+    errors: { 409: [K.TELEGRAM_NOT_CONFIGURED, K.TELEGRAM_NO_ALERTS_CHAT], 502: [K.TELEGRAM_API_UNAVAILABLE] },
+  },
+  {
+    method: 'POST',
+    path: '/admin/alerts/samples',
+    operationId: 'sendAlertSamples',
+    tag: 'Admin',
+    summary: 'Send a sample of every live alert (development only)',
+    description:
+      'Sends to the alerts chat, without sound and headed "🧪 TEST", a sample of every kind of live alert in the language of the alerts, built from the latest war, CWL season and Raid Weekend saved for the clan (made-up data where none is saved). The samples are not recorded: they never count as alerts already sent. Only outside production: in production it answers 404.',
+    access: 'admin',
+    rateLimit: ApiName.ADMIN,
+    body: requestPart(alertSamplesSchema, {
+      clanTag: { description: 'Tag of an active clan of the alliance. Optional: the main clan.', example: '#2J8JVVCLC' },
+    }),
+    responses: { 200: { description: 'The samples sent.', result: AlertSamplesSent, messages: [K.ALERT_SAMPLES_SENT] } },
+    errors: {
+      404: [K.NOT_FOUND, K.CLAN_NOT_FOUND],
+      409: [K.TELEGRAM_NOT_CONFIGURED, K.TELEGRAM_NO_ALERTS_CHAT],
+      502: [K.TELEGRAM_API_UNAVAILABLE],
+    },
   },
 ];

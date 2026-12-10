@@ -26,7 +26,12 @@
         }
       </div>
       <figcaption>
-        <span class="war__ribbon">{{ c.warLeague?.name ?? ('welcome.unranked' | translate) }}</span>
+        @let label = leagueLabel();
+        <span class="war__ribbon">{{
+          label
+            ? (label.key | translate: { division: label.division })
+            : (c.warLeague?.name ?? ('welcome.unranked' | translate))
+        }}</span>
       </figcaption>
     </figure>
 

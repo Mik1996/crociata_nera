@@ -1,7 +1,13 @@
 import { ApiError, throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
 import { isTelegramConfigured, TelegramApiError, telegramApi, telegramBot } from '@/lib/telegram/telegram-client';
-import { PublicTelegramChat, TelegramChatModel, TelegramChatPurpose, toPublicTelegramChat } from './telegram-chat.model';
+import {
+  PublicTelegramChat,
+  SINGLE_CHAT_PURPOSES,
+  TelegramChatModel,
+  TelegramChatPurpose,
+  toPublicTelegramChat,
+} from './telegram-chat.model';
 
 /** Chat types the bot can publish in (private chats with users are not kept). */
 const KEPT_TYPES = new Set(['channel', 'supergroup', 'group']);
@@ -118,9 +124,9 @@ export async function addChat(reference: string): Promise<PublicTelegramChat> {
 
 /**
  * Changes a chat (administrators): binds it to a town hall level (or unbinds it with `null`), makes
- * it the announcements chat (or a chat of bases again), and/or locks or unlocks it. A level goes to
- * one chat only, the announcements too; the announcements chat never has a town hall (409). A locked
- * chat keeps its town hall and purpose (409), unless the same request unlocks it.
+ * it the announcements chat or the alerts chat (or a chat of bases again), and/or locks or unlocks it.
+ * A level goes to one chat only, the announcements and the alerts too; those two never have a town
+ * hall (409). A locked chat keeps its town hall and purpose (409), unless the same request unlocks it.
  */
 export async function updateChat(
   chatId: number,
@@ -129,27 +135,32 @@ export async function updateChat(
   const chat = await TelegramChatModel.findOne({ chatId });
   if (!chat) throwException(404, MessageKey.TELEGRAM_CHAT_NOT_FOUND);
   const { townHallLevel, purpose, locked } = changes;
-  const currentPurpose = chat.purpose ?? TelegramChatPurpose.BASES;
+  const currentPurpose = (chat.purpose ?? TelegramChatPurpose.BASES) as TelegramChatPurpose;
   const moves = townHallLevel !== undefined && townHallLevel !== (chat.townHallLevel ?? null);
   const repurposes = purpose !== undefined && purpose !== currentPurpose;
   if ((moves || repurposes) && chat.locked && locked !== false) {
     throwException(409, [{ key: MessageKey.TELEGRAM_CHAT_LOCKED, params: { name: chat.title } }]);
   }
   const level = townHallLevel !== undefined ? townHallLevel : (chat.townHallLevel ?? null);
-  if ((purpose ?? currentPurpose) === TelegramChatPurpose.ANNOUNCEMENTS && level !== null) {
+  if (SINGLE_CHAT_PURPOSES.includes(purpose ?? currentPurpose) && level !== null) {
     throwException(409, [{ key: MessageKey.TELEGRAM_CHAT_NOT_FOR_BASES, params: { name: chat.title }, field: 'townHallLevel' }]);
   }
   if (moves && townHallLevel !== null && (await TelegramChatModel.exists({ townHallLevel, chatId: { $ne: chatId } }))) {
     throwException(409, [{ key: MessageKey.TELEGRAM_TOWN_HALL_TAKEN, params: { level: townHallLevel }, field: 'townHallLevel' }]);
   }
-  const announcementsTaken = () =>
-    throwException(409, [{ key: MessageKey.TELEGRAM_ANNOUNCEMENTS_TAKEN, field: 'purpose' }]);
+  const purposeTaken = (taken: TelegramChatPurpose) =>
+    throwException(409, [
+      {
+        key: taken === TelegramChatPurpose.ALERTS ? MessageKey.TELEGRAM_ALERTS_TAKEN : MessageKey.TELEGRAM_ANNOUNCEMENTS_TAKEN,
+        field: 'purpose',
+      },
+    ]);
   if (
     repurposes &&
-    purpose === TelegramChatPurpose.ANNOUNCEMENTS &&
+    SINGLE_CHAT_PURPOSES.includes(purpose) &&
     (await TelegramChatModel.exists({ purpose, chatId: { $ne: chatId } }))
   ) {
-    announcementsTaken();
+    purposeTaken(purpose);
   }
   if (townHallLevel !== undefined) chat.townHallLevel = townHallLevel;
   if (purpose !== undefined) chat.purpose = purpose;
@@ -157,10 +168,10 @@ export async function updateChat(
   try {
     await chat.save();
   } catch (error) {
-    // The same level, or the announcements, given to two chats at the same time (unique indexes).
+    // The same level, the announcements or the alerts given to two chats at the same time (unique indexes).
     const duplicate = error as { code?: number; keyPattern?: Record<string, unknown> };
     if (duplicate.code === 11000) {
-      if (duplicate.keyPattern && 'purpose' in duplicate.keyPattern) announcementsTaken();
+      if (duplicate.keyPattern && 'purpose' in duplicate.keyPattern) purposeTaken(purpose ?? currentPurpose);
       throwException(409, [{ key: MessageKey.TELEGRAM_TOWN_HALL_TAKEN, params: { level: townHallLevel! }, field: 'townHallLevel' }]);
     }
     throw error;

@@ -95,6 +95,7 @@ export function buildCwlSeason(raw: CocCwlSeasonRecord, clanTag: string): CwlSea
   return {
     season: cwlMonth(raw.season),
     state: cwlState(raw.state),
+    league: raw.league ? { id: raw.league.id, name: raw.league.name } : null,
     standings,
     rounds,
     players: [...players.values()]

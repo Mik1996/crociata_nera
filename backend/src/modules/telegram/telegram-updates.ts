@@ -4,6 +4,7 @@ import { connectToDatabase } from '@/lib/db/mongoose';
 import { isTelegramConfigured, TelegramApiError, telegramApi } from '@/lib/telegram/telegram-client';
 import { publishDueAnnouncements, SCHEDULE_CHECK_EVERY_MS } from '@/modules/announcements/announcement-schedule.service';
 import { handleRsvpUpdate } from '@/modules/announcements/war-call.service';
+import { LIVE_ALERTS_EVERY_MS, runLiveAlerts } from '@/modules/alerts/live-alerts.service';
 import { requestBasePostSync } from './base-posts.service';
 import { handleTelegramUpdate, TELEGRAM_UPDATE_TYPES } from './telegram-chats.service';
 
@@ -20,11 +21,12 @@ interface TelegramState {
   mode: TelegramUpdatesMode | null;
   timer: NodeJS.Timeout | null;
   scheduleTimer: NodeJS.Timeout | null;
+  alertsTimer: NodeJS.Timeout | null;
 }
 
 // One per process, even if the module is evaluated again (dev hot reload).
 const globalState = globalThis as typeof globalThis & { __telegram?: TelegramState };
-const state: TelegramState = (globalState.__telegram ??= { started: false, mode: null, timer: null, scheduleTimer: null });
+const state: TelegramState = (globalState.__telegram ??= { started: false, mode: null, timer: null, scheduleTimer: null, alertsTimer: null });
 
 /** How updates arrive (`null` while Telegram is off). */
 export function telegramUpdatesMode(): TelegramUpdatesMode | null {
@@ -38,7 +40,8 @@ export const TELEGRAM_WEBHOOK_PATH = '/api/v1/telegram/webhook';
  * Starts the Telegram bot once, when the server boots (`src/instrumentation.ts`): with
  * `TELEGRAM_WEBHOOK_SECRET` Telegram sends the updates to the webhook (production), otherwise the
  * backend asks for them (`getUpdates`, local development). Either way the base posts are brought in
- * line now and every few minutes, and the announcements due are published every half a minute.
+ * line now and every few minutes, the announcements due are published every half a minute, and the
+ * live alerts of wars, CWL and Raid Weekends are sent every minute.
  */
 export function startTelegram(): void {
   if (state.started) return;
@@ -74,6 +77,19 @@ export function startTelegram(): void {
   };
   state.scheduleTimer = setInterval(publishDue, SCHEDULE_CHECK_EVERY_MS);
   state.scheduleTimer.unref?.();
+
+  let alerting = false;
+  const sendAlerts = () => {
+    if (alerting || !config.COC_API_TOKEN) return;
+    alerting = true;
+    connectToDatabase()
+      .then(ensureClanRegistry)
+      .then(() => runLiveAlerts())
+      .catch((error: unknown) => console.error('[alerts] run failed:', (error as Error).message))
+      .finally(() => (alerting = false));
+  };
+  state.alertsTimer = setInterval(sendAlerts, LIVE_ALERTS_EVERY_MS);
+  state.alertsTimer.unref?.();
 }
 
 async function registerWebhook(): Promise<void> {

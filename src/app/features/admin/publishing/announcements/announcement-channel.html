@@ -8,8 +8,8 @@
     </crn-alert>
   } @else if (current(); as c) {
     <p class="channel">
-      <crn-icon class="channel__icon" name="campaign" />
-      <span>{{ 'telegramAdmin.announcementsChat.publishedIn' | translate }}</span>
+      <crn-icon class="channel__icon" [name]="purpose() === 'alerts' ? 'bolt' : 'campaign'" />
+      <span>{{ texts() + '.publishedIn' | translate }}</span>
       @if (state.link(c); as href) {
         <a class="channel__name" [href]="href" target="_blank" rel="noopener">{{ c.title }}</a>
       } @else {
@@ -24,13 +24,13 @@
         >
       }
       <a class="channel__manage" routerLink="/admin/telegram">{{
-        'telegramAdmin.announcementsChat.change' | translate
+        texts() + '.change' | translate
       }}</a>
     </p>
   } @else {
     <crn-alert tone="warning">
       <p>
-        {{ 'telegramAdmin.announcementsChat.missing' | translate }}
+        {{ texts() + '.missing' | translate }}
         <a routerLink="/admin/telegram">{{ 'nav.telegram' | translate }}</a>.
       </p>
     </crn-alert>

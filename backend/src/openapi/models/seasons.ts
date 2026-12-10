@@ -11,12 +11,23 @@ const cocDate = (description: string) =>
 
 // ——— Clan War League ———
 
+const cwlLeague = z
+  .strictObject({
+    id: z.number().int().describe('League id of the API, e.g. `48000015`.'),
+    name: z.string().describe('League name as the API writes it (English), e.g. `Master League I`.'),
+  })
+  .nullable()
+  .describe(
+    'League the season is played in: the clan\'s `warLeague` read while the season was in progress. `null` when not recorded (seasons saved before, or first seen already ended).',
+  );
+
 export const CwlSeasonSummary = model(
   'CwlSeasonSummary',
   'A saved Clan War League season.',
   z.strictObject({
     season: month('Season, `YYYY-MM`.'),
     state: z.string().describe('`preparation`, `inWar` or `ended`.'),
+    league: cwlLeague,
     lastSyncedAt: dateTime('Last read from the Clash of Clans API.'),
   }),
 );
@@ -57,6 +68,7 @@ export const CwlSeasonDetail = model(
   z.strictObject({
     season: month('Season, `YYYY-MM`.'),
     state: z.string().describe('`preparation`, `inWar` or `ended`.'),
+    league: cwlLeague,
     lastSyncedAt: dateTime('Last read from the Clash of Clans API.'),
     clanTag: tag('Our clan.'),
     clans: z.array(CwlClan).describe('The 8 clans of the group.'),

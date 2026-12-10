@@ -27,7 +27,7 @@ export async function register(): Promise<void> {
   // Data migrations of the saved documents (no-op once done).
   const { connectToDatabase } = await import('./lib/db/mongoose');
   const { migrateLinkedPlayers } = await import('./modules/auth/user.model');
-  const { migrateCwlSeasonIndex } = await import('./modules/cwl/cwl.model');
+  const { migrateCwlSeasonIndex, migrateKnownSeasonLeagues } = await import('./modules/cwl/cwl.model');
   const { migrateBaseStatus } = await import('./modules/bases/defense-base.model');
   const { migrateSecondaryClanJoins } = await import('./modules/commendations/player.model');
   const { migrateCwlExclusionIndex } = await import('./modules/cwl/cwl-exclusion.model');
@@ -39,7 +39,8 @@ export async function register(): Promise<void> {
     .catch((error: unknown) => console.error('[migrations] linked players:', (error as Error).message));
   connectToDatabase()
     .then(migrateCwlSeasonIndex)
-    .catch((error: unknown) => console.error('[migrations] CWL season index:', (error as Error).message));
+    .then(migrateKnownSeasonLeagues)
+    .catch((error: unknown) => console.error('[migrations] CWL season index and leagues:', (error as Error).message));
   connectToDatabase()
     .then(migrateBaseStatus)
     .catch((error: unknown) => console.error('[migrations] defense base status:', (error as Error).message));

@@ -1,18 +1,362 @@
+// Clan War League page: the league of the season is the hero (its trophy on the altar of the welcome
+// page's Act III, over the war scene of the header), then the season's champions, the rounds, the
+// group standings and the players.
+
+@use 'color-palette' as palette;
 @use 'variables' as *;
 
 .season-selector {
-  min-width: 15rem;
+  min-width: 21rem;
 }
 
-.season-state {
+// ---------------------------------------------------------------------------
+// Hero: trophy on the altar and the league plate (inside the scenic header, its container)
+// ---------------------------------------------------------------------------
+
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 40rem);
+  justify-content: center;
+  align-items: center;
+  gap: $space-xl;
+}
+
+// Without a trophy (league unknown, or Titan and Legend): the plate alone, centred.
+.hero--plain {
+  grid-template-columns: minmax(0, 40rem);
+}
+
+.hero__trophy {
+  margin: 0;
+}
+
+.altar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(12rem, 30cqi, 19rem);
+  aspect-ratio: 1 / 1.1;
+}
+
+.altar__3d {
+  position: absolute;
+  // Wider and taller than the altar's box: room for the light around the trophy.
+  inset: -16% -14% -2%;
+}
+
+// Fallback and accessible picture: hidden (not removed) once the 3D altar is drawn.
+.altar__image {
+  width: 56%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 1.5rem palette.alpha(var(--cn-fire-ember), 60%));
+  transition: opacity 600ms ease;
+}
+
+.altar__image--aside {
+  opacity: 0;
+}
+
+// Swallow-tailed banner with a gold top edge, as the war scoreboard's.
+.hero__plate {
+  box-sizing: border-box;
+  max-width: 40rem;
+  padding: $space-l $space-xl calc(#{$space-l} + 1.5rem);
+  border-top: 3px solid var(--cn-flag-us-edge);
+  background: var(--cn-flag-us);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1.5rem), 0 100%);
+  box-shadow: 0 0.625rem 1.5rem palette.alpha(var(--cn-shadow), 60%);
+}
+
+.hero__season {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: $space-s;
+  margin: 0;
+  font-family: var(--cn-font-heading);
+  font-size: var(--cn-fs-md);
+  color: var(--cn-scene-text);
+}
+
+.hero__kicker {
+  margin: $space-m 0 0;
+  font-size: var(--cn-fs-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--cn-flag-text-muted);
+}
+
+.hero__name {
+  margin: $space-xs 0 0;
+  font-family: var(--cn-font-engraved);
+  font-weight: 900;
+  font-size: max(var(--cn-fs-xl), min(var(--cn-fs-3xl), 7cqi));
+  line-height: 1.1;
+  color: var(--cn-gold-light);
+  text-shadow:
+    0 2px 0 var(--cn-shadow),
+    0 0 1rem palette.alpha(var(--cn-fire-ember), 45%);
+  overflow-wrap: anywhere;
+}
+
+.hero__name--unknown {
+  font-size: var(--cn-fs-xl);
+  color: var(--cn-scene-text);
+}
+
+.hero__hint {
+  margin: $space-xs 0 0;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-flag-text-muted);
+}
+
+// Promoted, demoted or confirmed: a symbol and words, not the colour alone.
+.outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-s;
+  margin: $space-m 0 0;
+  padding: $space-xs $space-m;
+  border: 1px solid currentColor;
+  border-radius: $radius-pill;
+  background: palette.alpha(var(--cn-shadow), 45%);
+  font-weight: 700;
+  font-size: var(--cn-fs-sm);
+  color: var(--cn-gold-light);
+}
+
+.outcome--promoted {
+  color: var(--cn-win);
+}
+
+.outcome--demoted {
+  color: var(--cn-red-text);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: $space-m $space-xl;
+  margin: $space-l 0 0;
+}
+
+// Label above, value below; every part of a value (star, number, "of 8") on the same baseline.
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: $space-xs;
+
+  dt {
+    font-size: var(--cn-fs-2xs);
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--cn-flag-text-muted);
+  }
+
+  dd {
+    display: flex;
+    align-items: baseline;
+    gap: $space-xs;
+    margin: 0;
+    font-family: var(--cn-font-display);
+    font-weight: 700;
+    font-size: var(--cn-fs-xl);
+    line-height: 1;
+    color: var(--cn-light);
+
+    small {
+      font-size: var(--cn-fs-sm);
+      line-height: 1;
+      color: var(--cn-flag-text-muted);
+    }
+  }
+}
+
+.fact--podium dd {
+  color: var(--cn-gold-light);
+}
+
+.fact__star {
+  font-size: 0.8em;
+  line-height: 1;
+  color: var(--cn-gold);
+}
+
+// Narrow header: the trophy above the plate, both centred.
+@container (max-width: 40rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: $space-m;
+  }
+
+  .altar {
+    width: clamp(10rem, 52cqi, 14rem);
+  }
+
+  .hero__plate {
+    width: 100%;
+    padding: $space-m $space-m calc(#{$space-m} + 1rem);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 1rem), 0 100%);
+    text-align: center;
+  }
+
+  .hero__season,
+  .facts {
+    justify-content: center;
+  }
+
+  .fact {
+    align-items: center;
+  }
+
+  .hero__name {
+    font-size: max(var(--cn-fs-lg), min(var(--cn-fs-3xl), 8cqi));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Champions of the season: a podium, the first in the middle
+// ---------------------------------------------------------------------------
+
+.section-title {
   margin: 0 0 $space-m;
   font-family: var(--cn-font-heading);
-  font-size: var(--cn-fs-lg);
   color: var(--cn-heading);
+  text-align: center;
 }
+
+.champions {
+  container-type: inline-size;
+  margin-bottom: $space-l;
+}
+
+.podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: $space-l;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.champion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $space-xs;
+  padding: $space-l $space-m;
+  text-align: center;
+  // Medal colour of the place: gold, silver, bronze.
+  --place: var(--cn-stats-rank-bronze);
+  --on-place: var(--cn-on-gold);
+}
+
+.champion--1 {
+  --place: var(--cn-gold);
+  order: 2;
+  padding-block: $space-xl;
+}
+
+.champion--2 {
+  --place: var(--cn-medal-silver);
+  --on-place: var(--cn-ink);
+  order: 1;
+}
+
+.champion--3 {
+  order: 3;
+}
+
+.champion__place {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--place);
+  box-shadow: 0 0 1rem palette.alpha(var(--cn-fire-ember), 35%);
+  font-family: var(--cn-font-display);
+  font-weight: 700;
+  color: var(--on-place);
+}
+
+.champion--1 .champion__place {
+  width: 3rem;
+  height: 3rem;
+  font-size: var(--cn-fs-lg);
+}
+
+.champion__th {
+  margin-top: $space-xs;
+}
+
+.champion__name {
+  max-width: 100%;
+  font-weight: 700;
+}
+
+.champion__stars {
+  margin: 0;
+  font-family: var(--cn-font-display);
+  font-weight: 700;
+  font-size: var(--cn-fs-2xl);
+  color: var(--cn-gold-light);
+
+  span[aria-hidden] {
+    color: var(--cn-gold);
+  }
+}
+
+.champion__line {
+  margin: 0;
+  font-size: var(--cn-fs-xs);
+  color: var(--cn-text-muted);
+}
+
+// Narrow: one champion per line, in order.
+@container (max-width: 36rem) {
+  .podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $space-s;
+  }
+
+  .champion {
+    order: 0;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: $space-m;
+    padding: $space-s $space-m;
+    text-align: left;
+  }
+
+  .champion--1 {
+    padding-block: $space-s;
+  }
+
+  .champion__th {
+    margin: 0;
+  }
+
+  .champion__stars {
+    font-size: var(--cn-fs-lg);
+  }
+
+  .champion__line {
+    grid-column: 3 / -1;
+    grid-row: 2;
+    margin-top: (-$space-s);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rounds and standings
+// ---------------------------------------------------------------------------
 
 .cwl-grid {
   display: grid;
@@ -86,6 +430,7 @@
 }
 
 .rounds {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: $space-s;
@@ -94,6 +439,7 @@
   list-style: none;
 }
 
+// A round: its number in a shield, the opponent, the score and the result; the edge tells the result.
 .round {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -101,8 +447,24 @@
   gap: $space-m;
   padding: $space-s $space-m;
   border: 1px solid var(--cn-border);
+  border-left: 3px solid var(--cn-border);
   border-radius: $radius-l;
   background: var(--cn-tint-neutral);
+}
+
+.round--victory {
+  border-left-color: var(--cn-win);
+  background: var(--cn-tint-win);
+}
+
+.round--defeat {
+  border-left-color: var(--cn-red-text);
+  background: var(--cn-tint-loss);
+}
+
+.round--live {
+  border-left-color: var(--cn-gold);
+  background: var(--cn-tint-gold);
 }
 
 .round--scheduled {
@@ -110,12 +472,38 @@
 }
 
 .round__number {
-  font-family: var(--cn-font-heading);
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2.25rem;
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+  background: var(--cn-surface-3);
+  font-family: var(--cn-font-display);
+  font-weight: 700;
   color: var(--cn-heading);
-  white-space: nowrap;
+}
+
+.round--victory .round__number,
+.round--live .round__number {
+  background: var(--cn-gold-fill);
+  color: var(--cn-on-gold);
 }
 
 .round__opponent {
+  display: flex;
+  align-items: center;
+  gap: $space-s;
+  min-width: 0;
+
+  img {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+  }
+}
+
+.round__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -126,11 +514,16 @@
   flex-direction: column;
   align-items: flex-end;
   font-weight: 700;
+  white-space: nowrap;
 
   small {
     font-weight: 400;
     color: var(--cn-text-muted);
   }
+}
+
+.round__star {
+  color: var(--cn-gold);
 }
 
 .missing {
@@ -144,16 +537,24 @@
   }
 }
 
-@media (max-width: 37.4988rem) {
+// Narrow list of rounds: score and result under the opponent.
+@container (max-width: 30rem) {
   .round {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
 
-    .round__score,
-    crn-result-badge,
-    crn-tag {
+    .round__score {
       grid-column: 2;
-      justify-self: start;
       align-items: flex-start;
     }
+
+    crn-result-badge,
+    crn-tag {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+    }
+  }
+
+  .round__number {
+    grid-row: 1 / span 2;
   }
 }

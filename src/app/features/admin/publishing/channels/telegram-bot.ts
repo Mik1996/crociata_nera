@@ -14,23 +14,30 @@ import { LanguageService } from '../../../../core/i18n/language.service';
 import { Icon } from '../../../../shared/components/icon/icon';
 import { Select, SelectOption } from '../../../../shared/components/select/select';
 import { Tag } from '../../../../shared/components/tag/tag';
-import { ANNOUNCEMENTS_PURPOSE, TelegramAdminState } from '../telegram-admin-state';
+import { ALERTS_PURPOSE, ANNOUNCEMENTS_PURPOSE, TelegramAdminState } from '../telegram-admin-state';
 
-/** Value of the content choice meaning "nothing": no town hall, not the announcements. */
+/** Value of the content choice meaning "nothing": no town hall, not the announcements nor the alerts. */
 const NO_CONTENT = 0;
-/** What a chat receives: nothing, the announcements, or the bases of a town hall level. */
-type ChatContent = typeof NO_CONTENT | typeof ANNOUNCEMENTS_PURPOSE | number;
+/** What a chat receives: nothing, the announcements, the live alerts, or the bases of a town hall level. */
+type ChatContent =
+  typeof NO_CONTENT | typeof ANNOUNCEMENTS_PURPOSE | typeof ALERTS_PURPOSE | number;
+/** Purposes held by one chat only, which never get bases. */
+const SINGLE_PURPOSES = [
+  { purpose: ANNOUNCEMENTS_PURPOSE, label: 'telegramAdmin.chats.announcements', icon: 'campaign' },
+  { purpose: ALERTS_PURPOSE, label: 'telegramAdmin.chats.alerts', icon: 'bolt' },
+] as const;
 /** Lowest town hall offered: below it there are no war bases worth sharing. */
 const LOWEST_TOWN_HALL = 3;
 
 /**
  * The channels of the Telegram page (administrators), the only place where they are managed: how to
- * add one, every chat the bot was seen in and what it receives (the announcements or the bases of a
- * town hall), to lock, remove or add.
+ * add one, every chat the bot was seen in and what it receives (the announcements, the live alerts or
+ * the bases of a town hall), to lock, remove or add.
  */
 @Component({
   selector: 'crn-telegram-bot',
-  imports: [Busy, 
+  imports: [
+    Busy,
     FormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -58,9 +65,9 @@ export class TelegramBot {
   })();
 
   /**
-   * Choices of a chat: nothing, the announcements (when no other chat has them) and the town halls
-   * not taken by another chat. The announcements chat is offered no town hall: it must go back to
-   * "nothing" first, so that bases never reach it by mistake.
+   * Choices of a chat: nothing, the announcements and the alerts (each when no other chat has it) and
+   * the town halls not taken by another chat. The announcements and alerts chats are offered no town
+   * hall: they must go back to "nothing" first, so that bases never reach them by mistake.
    */
   protected contentOptions(chat: TelegramChat): SelectOption<ChatContent>[] {
     const others = this.state.chats().filter((c) => c.chatId !== chat.chatId);
@@ -68,14 +75,12 @@ export class TelegramBot {
     const options: SelectOption<ChatContent>[] = [
       { value: NO_CONTENT, label: this.language.t('telegramAdmin.chats.noTownHall') },
     ];
-    if (!others.some((c) => c.purpose === ANNOUNCEMENTS_PURPOSE)) {
-      options.push({
-        value: ANNOUNCEMENTS_PURPOSE,
-        label: this.language.t('telegramAdmin.chats.announcements'),
-        icon: 'campaign',
-      });
+    for (const { purpose, label, icon } of SINGLE_PURPOSES) {
+      if (!others.some((c) => c.purpose === purpose)) {
+        options.push({ value: purpose, label: this.language.t(label), icon });
+      }
     }
-    if (chat.purpose === ANNOUNCEMENTS_PURPOSE) return options;
+    if (chat.purpose !== 'bases') return options;
     return [
       ...options,
       ...this.levels
@@ -85,7 +90,7 @@ export class TelegramBot {
   }
 
   protected contentOf(chat: TelegramChat): ChatContent {
-    if (chat.purpose === ANNOUNCEMENTS_PURPOSE) return ANNOUNCEMENTS_PURPOSE;
+    if (chat.purpose !== 'bases') return chat.purpose;
     return chat.townHallLevel ?? NO_CONTENT;
   }
 
@@ -93,8 +98,8 @@ export class TelegramBot {
     if (value === undefined || value === this.contentOf(chat)) return;
     this.state.setContent(
       chat,
-      value === ANNOUNCEMENTS_PURPOSE
-        ? { purpose: ANNOUNCEMENTS_PURPOSE, townHallLevel: null }
+      value === ANNOUNCEMENTS_PURPOSE || value === ALERTS_PURPOSE
+        ? { purpose: value, townHallLevel: null }
         : { purpose: 'bases', townHallLevel: value || null },
     );
   }

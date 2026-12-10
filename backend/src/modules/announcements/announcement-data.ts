@@ -1,4 +1,5 @@
 import { clanName as registryClanName, periodSuffix, untaggedClanTag } from '@/lib/coc/alliance-clans';
+import { raidsCompleted, RaidLogEntry } from '../raids/raids-completed';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
 import {
   COMMENDATION_TYPES,
@@ -529,7 +530,7 @@ export async function buildRaidData(raid: SavedRaid): Promise<RaidData> {
     capitalGold: count('capitalTotalLoot'),
     attacks: count('totalAttacks'),
     districts: count('enemyDistrictsDestroyed'),
-    raids: count('raidsCompleted'),
+    raids: raidsCompleted(season['attackLog'] as RaidLogEntry[] | undefined),
     offensiveReward: count('offensiveReward'),
     defensiveReward: count('defensiveReward'),
     participants: raid.hasMembers ? members.length : null,

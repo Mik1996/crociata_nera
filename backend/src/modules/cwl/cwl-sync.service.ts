@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { env } from '@/lib/config/env';
 import { CocApiError, fetchLeagueGroup, fetchLeagueWar } from '@/lib/coc/coc-client';
+import { liveClan } from '@/lib/coc/live-coc';
 import { CwlSeasonDocument, CwlSeasonModel } from './cwl.model';
 
 /** Outcome of one Clan War League synchronisation. */
@@ -37,6 +38,10 @@ const groupSchema = z.object({
 
 const warSchema = z.object({ state: z.string() }).passthrough();
 
+/** Id the API gives clans that never played a Clan War League (`Unranked`). */
+const UNRANKED_LEAGUE = 48000000;
+const clanLeagueSchema = z.object({ warLeague: z.object({ id: z.number().int(), name: z.string() }).optional() }).passthrough();
+
 /**
  * Saves the current Clan War League group and its wars. Outside the CWL days the API answers
  * 404 (or `notInWar`): then only saved seasons not marked `ended` yet are completed (see
@@ -72,7 +77,18 @@ export async function syncCwl(now = new Date(), clanTag: string | null = env().C
     const state = group.state === 'ended' || allWarsEnded(group.rounds, wars) ? 'ended' : group.state;
     report.state = state;
 
-    season.set({ clanTag, state, clans: group.clans, rounds: group.rounds, wars: [...wars.values()], lastSyncedAt: now });
+    // While the season is played the clan's league is the league of the season; once it ends the
+    // clan may already be promoted or demoted, so the league read during the season is kept.
+    const league = state === 'ended' ? null : await clanWarLeague(clanTag);
+    season.set({
+      clanTag,
+      state,
+      clans: group.clans,
+      rounds: group.rounds,
+      wars: [...wars.values()],
+      lastSyncedAt: now,
+      ...(league ? { league } : {}),
+    });
     season.markModified('clans');
     season.markModified('wars');
     await season.save();
@@ -81,6 +97,20 @@ export async function syncCwl(now = new Date(), clanTag: string | null = env().C
     report.error = { status: error.status, reason: error.reason, message: error.message };
   }
   return report;
+}
+
+/**
+ * The clan's Clan War League (`warLeague` of its profile); `null` when unranked or when the profile
+ * cannot be read (the season is saved anyway: the league is read again at the next sync).
+ */
+async function clanWarLeague(clanTag: string): Promise<{ id: number; name: string } | null> {
+  try {
+    const league = clanLeagueSchema.parse(await liveClan(clanTag)).warLeague;
+    return league && league.id !== UNRANKED_LEAGUE ? { id: league.id, name: league.name } : null;
+  } catch (error) {
+    console.warn(`[cwl-sync] ${clanTag}: league of the season not read (${error instanceof Error ? error.message : error})`);
+    return null;
+  }
 }
 
 type Rounds = { warTags: string[] }[];

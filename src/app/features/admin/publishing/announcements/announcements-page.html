@@ -9,7 +9,7 @@
 
   <div class="page__body">
     <p class="cn-page-lead">{{ 'announcementsAdmin.lead' | translate }}</p>
-    <crn-announcement-channel />
+    <crn-announcement-channel [purpose]="view() === 'alerts' ? 'alerts' : 'announcements'" />
     <crn-telegram-announcements [view]="view()" />
   </div>
 </div>

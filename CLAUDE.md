@@ -228,7 +228,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   "Administration" of the account menu with the count of `PendingPublications`; not in the side navigation): `/admin` "To
   do" (what waits: proposals, drafts, Telegram problems, each a link; then every page), `/admin/users`, `/admin/clans`,
   `/admin/site` (asks before leaving with unsaved changes, `unsavedChangesGuard`), `/admin/bases` (proposals,
-  `?status=`), `/admin/announcements` (`?view=drafts|history|settings`, one level of tabs), `/admin/telegram` (channels,
+  `?status=`), `/admin/announcements` (`?view=drafts|history|settings|alerts`, one level of tabs), `/admin/telegram` (channels,
   base posts, bot details folded). `/admin/publishing?tab=` (the old page with tabs) redirects to them. Admin pages use
   `<crn-page-header compact>` and a `.cn-page-lead` line; actions of a row go in a "⋮" menu with written-out entries
   (`menu-danger` for destructive ones, `matMenuItemIcon` on the icons); a role change is confirmed.
@@ -361,6 +361,15 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   first seen get drafts (`AnnouncementBaselines`). Updates of the bot: webhook `POST /telegram/webhook` with
   `TELEGRAM_WEBHOOK_SECRET` (production), `getUpdates` without it (dev, own dev bot: a bot has one
   webhook). The Bot API cannot create channels: a town hall without one waits. Tests: `mockTelegramApi`.
+  Live alerts (`backend/src/modules/alerts/`, replacing Clash Manager): sent by themselves to the one chat with
+  `purpose: alerts` (`runLiveAlerts`, every minute from `startTelegram`; war, CWL group/wars and raids read for every
+  active clan, no regular war while the CWL is played). Kinds `AlertKind` (war, CWL, raid; no clan member events),
+  switched per kind and clan, language and reminder hours (`AlertSettings`, `/admin/announcements?view=alerts`,
+  `GET|PUT /admin/alerts/settings`, `POST /admin/alerts/test`). War, CWL day and Raid Weekend each have a scoreboard
+  message edited in place; reminders and results reply to it. Each alert is claimed once in `AlertMessages` (unique
+  key, TTL 60 days); an end not followed is announced only if recent. Texts in `alert-texts.ts` (it/en/es).
+  "Send samples" (`POST /admin/alerts/samples`, `alert-samples.service.ts`) is development only: hidden in production
+  builds (`APP_CONFIG.production`), 404 with `NODE_ENV=production`; samples are never recorded in `AlertMessages`.
 - CWL line-up selections (`backend/src/modules/cwl/cwl-selection.*`): one per season (`CwlSelections`), the open
   one live (first month from now whose CWL has not started), closed by an administrator or the leader of Crociata Nera (`chiefAccess`) or by the scheduler when
   the main clan's group of its season is saved: the ranking is frozen, a `lineup` announcement draft is prepared
@@ -377,6 +386,11 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `src/app/core/utils/cwl-selection-rules.ts`, `test/cwl-selection-twins.test.ts`), saved in `CwlSelectionRules` with
   history `CwlSelectionRulesChanges`, `GET|PUT /cwl/selection/rules`, `POST /cwl/selection/rules/preview`. The open
   selection always uses the saved rules; a closed one keeps its own. Members read them as text (`rulesExplanation`).
+- League of a CWL season (`CwlSeasons.league`): the group and wars of the API do not say it, so `syncCwl` saves the clan's
+  `warLeague` while the season is played and keeps it once ended (promotions apply at the end); `null` for seasons saved
+  before. The CWL page shows its trophy on the 3D altar (`Altar3d`, like the welcome's Act III), the name translated
+  (`warLeagueLabel`, `core/game/war-leagues.ts`) and promoted/demoted/confirmed from the next season's league (the clan's
+  live one after the latest).
 - Data migrations run at startup from `backend/src/instrumentation.ts` and must be idempotent.
 - Legend League seasons (`backend/src/modules/legends/`): tournaments of four weeks, ending on Monday at
   05:00 UTC, sometimes followed by a week of break. The one in progress starts at `currentLeagueSeasonId`
