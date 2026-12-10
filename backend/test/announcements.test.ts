@@ -781,7 +781,13 @@ describe('drafts of the wars and Raid Weekends', () => {
         capitalTotalLoot: 812345,
         totalAttacks: 280,
         enemyDistrictsDestroyed: 41,
+        // The API's count (5) is not what the site shows: capitals with every district fallen (2).
         raidsCompleted: 5,
+        attackLog: [
+          { districtCount: 9, districtsDestroyed: 9 },
+          { districtCount: 8, districtsDestroyed: 8 },
+          { districtCount: 9, districtsDestroyed: 7 },
+        ],
         offensiveReward: 1460,
         defensiveReward: 380,
         members: [
@@ -801,7 +807,7 @@ describe('drafts of the wars and Raid Weekends', () => {
     const draft = await AnnouncementModel.findOne({ kind: 'raid' }).lean();
     expect(draft!.subject).toBe('2026-11-13T07:00:00.000Z');
     const data = draft!.data as RaidData;
-    expect(data).toMatchObject({ capitalGold: 812345, attacks: 280, districts: 41, raids: 5, offensiveReward: 1460, defensiveReward: 380, participants: 4 });
+    expect(data).toMatchObject({ capitalGold: 812345, attacks: 280, districts: 41, raids: 2, offensiveReward: 1460, defensiveReward: 380, participants: 4 });
     expect(data.topLooters.map((p) => p.name)).toEqual(['Bruno', 'Anna', 'Carla']);
     expect(data.honours).toHaveLength(1);
 
