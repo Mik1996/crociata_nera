@@ -11,6 +11,7 @@ import { BackendSite, SiteInfo, siteInfo } from '../site/site-info';
 import {
   LatestLegendSeason,
     Clan,
+    ClanLeague,
     ClanRanks,
     ClanRecords,
     CwlPlayerRow,
@@ -248,7 +249,7 @@ export class HttpCocApiService extends CocApiService {
   }
 
   getCwlSeasons(clanTag?: string): Observable<CwlSeasonSummary[]> {
-    return this.get<{ season: string; state: string }[]>('/cwl/seasons', {
+    return this.get<{ season: string; state: string; league?: ClanLeague | null }[]>('/cwl/seasons', {
       params: this.clanParam(clanTag),
       context: CACHE.archive,
     }).pipe(
@@ -261,6 +262,7 @@ export class HttpCocApiService extends CocApiService {
               : s.state === 'preparation'
                 ? ('preparation' as const)
                 : ('inWar' as const),
+          league: s.league ?? null,
         })),
       ),
     );

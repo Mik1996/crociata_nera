@@ -1,3 +1,4 @@
+import { ClanLeague } from './clan.model';
 import { War, WarState } from './war.model';
 
 /** State of a Clan War League season. */
@@ -8,6 +9,8 @@ export interface CwlSeasonSummary {
   /** Season as `YYYY-MM`. */
   season: string;
   state: CwlState;
+  /** League the season was played in; `null` when the backend did not record it. */
+  league: ClanLeague | null;
 }
 
 /** Position of a clan in the group standings. */
@@ -55,6 +58,8 @@ export interface CwlSeason {
   /** `YYYY-MM`. */
   season: string;
   state: CwlState;
+  /** League the season was played in; `null` when the backend did not record it. */
+  league: ClanLeague | null;
   standings: CwlStanding[];
   rounds: CwlRound[];
   /** Sorted by stars, then by average stars. */

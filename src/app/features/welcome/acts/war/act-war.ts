@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { warLeagueIcon } from '../../../../core/game/clan-assets';
+import { warLeagueLabel } from '../../../../core/game/war-leagues';
 import { LocalNumberPipe } from '../../../../core/i18n/locale-pipes';
 import { Clan } from '../../../../core/models';
 import { Altar3d } from '../../../../shared/altar-3d/altar-3d';
@@ -31,6 +32,9 @@ export class ActWar {
   protected readonly act = inject(ScrollyAct);
   /** The 3D altar is on screen: the flat trophy steps aside. */
   protected readonly altarReady = signal(false);
+
+  /** Translation key and division of the league's name (the API writes it in English). */
+  protected readonly leagueLabel = computed(() => warLeagueLabel(this.clan().warLeague?.name));
 
   protected readonly trophy = computed(() => warLeagueIcon(this.clan().warLeague?.name) ?? NO_LEAGUE_IMAGE);
 

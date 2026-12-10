@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GET as getSeason } from '@/app/api/v1/cwl/seasons/[season]/route';
 import { GET as listSeasons } from '@/app/api/v1/cwl/seasons/route';
-import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
+import { CwlSeasonModel, migrateKnownSeasonLeagues } from '@/modules/cwl/cwl.model';
 import { syncCwl } from '@/modules/cwl/cwl-sync.service';
 import { mockCocApi } from './coc-mock';
 import { call, memberToken } from './helpers';
@@ -127,20 +127,89 @@ describe('Clan War League sync', () => {
     expect((await CwlSeasonModel.findOne({ season: '2026-11' }))!.state).toBe('ended');
   });
 
+  it('records the league of the season from the clan profile while it is played, then keeps it', async () => {
+    const master = { id: 48000015, name: 'Master League I' };
+    mockCocApi({
+      '/currentwar/leaguegroup': { body: group([['#W1'], ['#W2']]) },
+      '/clans/%232J8JVVCLC': { body: { tag: '#2J8JVVCLC', name: 'Crociata Nera', warLeague: master } },
+      '/wars/%23W1': { body: leagueWar('warEnded') },
+      '/wars/%23W2': { body: leagueWar('inWar') },
+    });
+    await syncCwl(NOW);
+    expect((await CwlSeasonModel.findOne({ season: '2026-11' }))!.toObject().league).toEqual(master);
+
+    // The season ends and the clan is promoted at once: the league of the season stays.
+    mockCocApi({
+      '/currentwar/leaguegroup': { body: group([['#W1'], ['#W2']], 'ended') },
+      '/clans/%232J8JVVCLC': { body: { tag: '#2J8JVVCLC', warLeague: { id: 48000016, name: 'Champion League III' } } },
+      '/wars/%23W2': { body: leagueWar('warEnded') },
+    });
+    expect((await syncCwl(NOW)).state).toBe('ended');
+    expect((await CwlSeasonModel.findOne({ season: '2026-11' }))!.toObject().league).toEqual(master);
+  });
+
+  it('saves the season without a league when the clan is unranked or its profile cannot be read', async () => {
+    mockCocApi({
+      '/currentwar/leaguegroup': { body: group([['#W1']]) },
+      '/clans/%232J8JVVCLC': { body: { tag: '#2J8JVVCLC', warLeague: { id: 48000000, name: 'Unranked' } } },
+      '/wars/%23W1': { body: leagueWar('inWar') },
+    });
+    await syncCwl(NOW);
+    expect((await CwlSeasonModel.findOne({ season: '2026-11' }))!.league).toBeNull();
+
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockCocApi({
+      '/currentwar/leaguegroup': { body: group([['#W1']]) },
+      '/clans/%232J8JVVCLC': { status: 503, body: { reason: 'inMaintenance' } },
+      '/wars/%23W1': { body: leagueWar('inWar') },
+    });
+    expect(await syncCwl(NOW)).toMatchObject({ state: 'inWar', error: null });
+    expect((await CwlSeasonModel.findOne({ season: '2026-11' }))!.league).toBeNull();
+  });
+
+  it('writes the known leagues of seasons saved before, never over a recorded one', async () => {
+    const champion = { id: 48000016, name: 'Champion League III' };
+    await CwlSeasonModel.create([
+      { clanTag: '#2JU8RPR2G', season: '2026-12', state: 'ended', lastSyncedAt: NOW },
+      { clanTag: '#2JU8RPR2G', season: '2026-11', state: 'ended', lastSyncedAt: NOW },
+      { clanTag: '#2J8JVVCLC', season: '2026-11', state: 'ended', lastSyncedAt: NOW },
+      { clanTag: '#2J8JVVCLC', season: '2026-12', state: 'ended', lastSyncedAt: NOW },
+    ]);
+    await migrateKnownSeasonLeagues();
+    await migrateKnownSeasonLeagues();
+    const league = async (season: string) => (await CwlSeasonModel.findOne({ clanTag: '#2JU8RPR2G', season }))!.toObject().league;
+    expect(await league('2026-12')).toEqual({ id: 48000013, name: 'Master League III' });
+    expect(await league('2026-11')).toBeNull();
+    const main = async (season: string) => (await CwlSeasonModel.findOne({ clanTag: '#2J8JVVCLC', season }))!.toObject().league;
+    expect(await main('2026-11')).toEqual({ id: 48000015, name: 'Master League I' });
+    expect(await main('2026-12')).toEqual({ id: 48000016, name: 'Champion League III' });
+
+    await CwlSeasonModel.updateOne({ clanTag: '#2JU8RPR2G', season: '2026-12' }, { $set: { league: champion } });
+    await migrateKnownSeasonLeagues();
+    expect(await league('2026-12')).toEqual(champion);
+  });
+
   it('exposes the saved seasons to signed-in users', async () => {
     mockCocApi({
       '/currentwar/leaguegroup': { body: group([['#W1']]) },
       '/wars/%23W1': { body: leagueWar('warEnded') },
     });
     await syncCwl(NOW);
+    await CwlSeasonModel.create({ clanTag: '#2J8JVVCLC', season: '2026-10', state: 'ended', league: { id: 48000014, name: 'Master League II' }, lastSyncedAt: NOW });
     const auth = await token();
 
     const list = await call(listSeasons, { token: auth });
-    expect(list.body.result).toEqual([expect.objectContaining({ season: '2026-11', state: 'ended' })]);
+    expect(list.body.result).toEqual([
+      expect.objectContaining({ season: '2026-11', state: 'ended', league: null }),
+      expect.objectContaining({ season: '2026-10', league: { id: 48000014, name: 'Master League II' } }),
+    ]);
 
     const detail = await call(getSeason, { token: auth, params: { season: '2026-11' } });
     expect(detail.body.result.wars).toEqual([expect.objectContaining({ warTag: '#W1', state: 'warEnded' })]);
     expect(detail.body.result.clans[0].name).toBe('Crociata Nera');
+    expect(detail.body.result.league).toBeNull();
+    const october = await call(getSeason, { token: auth, params: { season: '2026-10' } });
+    expect(october.body.result.league).toEqual({ id: 48000014, name: 'Master League II' });
 
     const missing = await call(getSeason, { token: auth, params: { season: '2020-01' } });
     expect(missing.status).toBe(404);

@@ -1375,7 +1375,7 @@
     "language": "Language"
   },
   "cwl": {
-    "subtitle": "Group standings, rounds and player performance in the Clan War League",
+    "subtitle": "The league fought in, the place in the group, the seven rounds and the champions of the Clan War League",
     "season": "Season",
     "state": {
       "preparation": "In preparation",
@@ -1401,7 +1401,38 @@
     "attacks": "Attacks",
     "averageStars": "Average stars",
     "threeStars": "3★ attacks",
-    "averageDestruction": "Average destruction"
+    "averageDestruction": "Average destruction",
+    "league": {
+      "kicker": "League of the season",
+      "unknown": "League not recorded",
+      "unknownHint": "The site records the league of each season while it is played: it is not available for this one.",
+      "tier": {
+        "bronze": "Bronze League {{division}}",
+        "silver": "Silver League {{division}}",
+        "gold": "Gold League {{division}}",
+        "crystal": "Crystal League {{division}}",
+        "master": "Master League {{division}}",
+        "champion": "Champion League {{division}}",
+        "titan": "Titan League {{division}}",
+        "legend": "Legend League {{division}}"
+      }
+    },
+    "outcome": {
+      "promoted": "Promoted to {{league}}",
+      "demoted": "Demoted to {{league}}",
+      "stayed": "Stayed in {{league}}"
+    },
+    "facts": {
+      "rank": "Place",
+      "rankValue": "#{{rank}}",
+      "ofClans": "of {{n}}",
+      "attacksUsed": "Attacks used"
+    },
+    "champions": {
+      "title": "Champions of the season",
+      "place": "Place {{n}}",
+      "line": "{{attacks}}/{{wars}} attacks · {{triples}} × 3★ · {{destruction}}% average"
+    }
   },
   "raids": {
     "subtitle": "Capital Gold and attacks of every member, weekend by weekend",

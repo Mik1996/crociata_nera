@@ -1,5 +1,6 @@
 import { CocCapitalRaidSeason, CocCwlSeasonRecord, CocWar, CocWarAttack, CocWarClan, CocWarMember } from '../api/coc-api.types';
-import { ClanMember, DonationSeason } from '../models';
+import { warLeagueStep } from '../game/war-leagues';
+import { ClanLeague, ClanMember, DonationSeason } from '../models';
 import { Random } from './random';
 
 /**
@@ -134,7 +135,16 @@ function leagueWar(rnd: Random, a: GroupClan, b: GroupClan, times: { prep: numbe
  * the first days of the month, as in the game) and the `count - 1` previous ones, ended.
  */
 export function generateMockCwlSeasons(
-  options: { clanTag: string; clanName: string; members: ClanMember[]; now: Date; seed?: number; count?: number },
+  options: {
+    clanTag: string;
+    clanName: string;
+    members: ClanMember[];
+    now: Date;
+    seed?: number;
+    count?: number;
+    /** The clan's league now: the newest season's, each older one a division lower (a clan climbing). */
+    league?: ClanLeague;
+  },
 ): CocCwlSeasonRecord[] {
   const rnd = new Random(options.seed ?? 77);
   const now = options.now.getTime();
@@ -184,6 +194,7 @@ export function generateMockCwlSeasons(
     seasons.push({
       season,
       state: ended ? 'ended' : 'inWar',
+      league: options.league ? warLeagueStep(options.league, -s) : null,
       clanTag: options.clanTag,
       clans: clans.map((c) => ({
         tag: c.tag,

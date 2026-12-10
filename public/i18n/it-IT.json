@@ -1375,7 +1375,7 @@
     "language": "Lingua"
   },
   "cwl": {
-    "subtitle": "Classifica del girone, giornate e rendimento dei giocatori nella Lega delle guerre tra clan",
+    "subtitle": "La lega in cui si combatte, il piazzamento nel girone, le sette giornate e i campioni della Lega delle guerre tra clan",
     "season": "Stagione",
     "state": {
       "preparation": "In preparazione",
@@ -1401,7 +1401,38 @@
     "attacks": "Attacchi",
     "averageStars": "Media stelle",
     "threeStars": "Attacchi a 3★",
-    "averageDestruction": "Distruzione media"
+    "averageDestruction": "Distruzione media",
+    "league": {
+      "kicker": "Lega della stagione",
+      "unknown": "Lega non registrata",
+      "unknownHint": "Il sito registra la lega di ogni stagione mentre si gioca: per questa non è disponibile.",
+      "tier": {
+        "bronze": "Lega Bronzo {{division}}",
+        "silver": "Lega Argento {{division}}",
+        "gold": "Lega Oro {{division}}",
+        "crystal": "Lega Cristallo {{division}}",
+        "master": "Lega Master {{division}}",
+        "champion": "Lega Campioni {{division}}",
+        "titan": "Lega Titani {{division}}",
+        "legend": "Lega Leggende {{division}}"
+      }
+    },
+    "outcome": {
+      "promoted": "Promossi in {{league}}",
+      "demoted": "Retrocessi in {{league}}",
+      "stayed": "Confermati in {{league}}"
+    },
+    "facts": {
+      "rank": "Posizione",
+      "rankValue": "{{rank}}°",
+      "ofClans": "su {{n}}",
+      "attacksUsed": "Attacchi usati"
+    },
+    "champions": {
+      "title": "I campioni della stagione",
+      "place": "{{n}}° posto",
+      "line": "{{attacks}}/{{wars}} attacchi · {{triples}} a 3★ · {{destruction}}% di media"
+    }
   },
   "raids": {
     "subtitle": "Oro della capitale e attacchi di ogni membro, weekend per weekend",

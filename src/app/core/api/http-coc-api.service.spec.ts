@@ -195,17 +195,24 @@ describe('HttpCocApiService', () => {
     http
       .expectOne('/api/v1/cwl/seasons')
       .flush({
-        result: [{ season: '2026-11', state: 'ended' }],
+        result: [
+          { season: '2026-11', state: 'ended', league: { id: 48000015, name: 'Master League I' } },
+          { season: '2026-10', state: 'ended', league: null },
+        ],
         messages: [],
         status: { code: 200 },
       });
-    expect(await list).toEqual([{ season: '2026-11', state: 'ended' }]);
+    expect(await list).toEqual([
+      { season: '2026-11', state: 'ended', league: { id: 48000015, name: 'Master League I' } },
+      { season: '2026-10', state: 'ended', league: null },
+    ]);
 
     const detail = firstValueFrom(api.getCwlSeason('2026-11'));
     http.expectOne('/api/v1/cwl/seasons/2026-11').flush({
       result: {
         season: '2026-11',
         state: 'ended',
+        league: { id: 48000015, name: 'Master League I' },
         clanTag: '#2J8JVVCLC',
         clans: [
           { tag: '#2J8JVVCLC', name: 'Crociata Nera', clanLevel: 18, members: [] },
@@ -225,6 +232,7 @@ describe('HttpCocApiService', () => {
       isOwn: true,
     });
     expect(season!.players[0]).toMatchObject({ tag: '#A' });
+    expect(season!.league).toEqual({ id: 48000015, name: 'Master League I' });
   });
 
   it('asks the data of an allied clan with `clan`, none for the main clan', async () => {

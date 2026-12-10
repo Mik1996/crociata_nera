@@ -460,6 +460,8 @@ export type CocUntypedResponse = Record<string, unknown>;
 export interface CocCwlSeasonRecord {
   season: string;
   state: string;
+  /** League the season was played in (recorded by the backend); `null` when unknown. */
+  league?: { id: number; name: string } | null;
   clanTag: string;
   clans: CocClanWarLeagueGroup['clans'];
   rounds: { warTags: string[] }[];

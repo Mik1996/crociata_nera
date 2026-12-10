@@ -219,7 +219,7 @@ describe('WelcomePage', () => {
     expect(el.querySelector<HTMLImageElement>('.war__trophy-image')!.getAttribute('src')).toBe(
       'game/war-leagues/master-1.webp',
     );
-    expect(el.querySelector('.war__ribbon')!.textContent).toContain('Master League I');
+    expect(el.querySelector('.war__ribbon')!.textContent).toContain('Lega Master I');
     expect(el.querySelector('.label-chip')!.textContent).toContain('Clan Wars');
   });
 
