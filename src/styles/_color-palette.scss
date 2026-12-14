@@ -359,6 +359,14 @@
   --cn-pdf-starter-tint: #142438;
   --cn-pdf-reserve: #4ed97a; // CWL reserves
   --cn-pdf-reserve-tint: #13291b;
+  // CWL line-ups in the colours of their clan (black clan in iron grey: black would not show on iron):
+  // accent of the rows and dark tint of the group heading.
+  --cn-pdf-clan-black: #a3a6ae;
+  --cn-pdf-clan-black-tint: #2b2c31;
+  --cn-pdf-clan-red: #e2483c;
+  --cn-pdf-clan-red-tint: #3d1517;
+  --cn-pdf-clan-gold: #e2b24c;
+  --cn-pdf-clan-gold-tint: #3a2d10;
 
   // --- Medal metals (flat medals and the 3D medal dialog): light, base, dark ---
   --cn-medal-gold-light: #fff6c2;
@@ -431,6 +439,7 @@
     #4a4c53 100%
   );
   --cn-clan-black-depth: #5c410c; // 3D base of the CTA
+  --cn-clan-black-shade: #6d7079; // solid colour of the clan on tinted surfaces (line-up rows): iron grey, black would not show on the dark tables
   --cn-clan-black-flame-1: #ffc43d; // flames over the name, inner to outer
   --cn-clan-black-flame-2: #ff8014;
   --cn-clan-black-flame-3: #ff4800;
@@ -454,6 +463,7 @@
   );
   --cn-clan-red-edge: var(--cn-clan-gold-leaf);
   --cn-clan-red-depth: #4a0606; // 3D base and text shadow of the CTA
+  --cn-clan-red-shade: #b31b1b; // solid colour of the clan on tinted surfaces (line-up rows)
   --cn-clan-red-pulse: #e6463c; // halo of the pulsing CTA
   --cn-clan-red-sky: linear-gradient(180deg, #{alpha(#5a0000, 40%)}, #{alpha(#960c0c, 30%)});
   --cn-clan-red-flame-1: #ff6e50;
@@ -695,6 +705,7 @@
     --cn-look-on-fill: var(--cn-gold);
     --cn-look-fill-edge: var(--cn-crest-rim);
     --cn-look-depth: var(--cn-clan-black-depth);
+    --cn-look-shade: var(--cn-clan-black-shade); // solid colour for tinted surfaces
     --cn-look-ink-shadow: var(--cn-shadow);
     --cn-look-pulse: var(--cn-gold);
     --cn-look-card-edge: var(--cn-ink);
@@ -729,6 +740,7 @@
     --cn-look-on-fill: var(--cn-light);
     --cn-look-fill-edge: var(--cn-clan-red-edge);
     --cn-look-depth: var(--cn-clan-red-depth);
+    --cn-look-shade: var(--cn-clan-red-shade);
     --cn-look-ink-shadow: var(--cn-clan-red-depth);
     --cn-look-pulse: var(--cn-clan-red-pulse);
     --cn-look-card-edge: var(--cn-recruit-red-border);
@@ -761,6 +773,7 @@
     --cn-look-on-fill: var(--cn-clan-gold-ink);
     --cn-look-fill-edge: var(--cn-clan-gold-border);
     --cn-look-depth: var(--cn-clan-gold-depth);
+    --cn-look-shade: var(--cn-clan-gold-leaf);
     --cn-look-ink-shadow: #{alpha(var(--cn-light), 55%)};
     --cn-look-pulse: var(--cn-clan-gold-glow);
     --cn-look-card-edge: var(--cn-clan-gold-leaf);
@@ -800,6 +813,7 @@
     --cn-look-on-fill: var(--cn-light);
     --cn-look-fill-edge: var(--cn-look-accent);
     --cn-look-depth: color-mix(in srgb, var(--cn-look-base) 35%, #000);
+    --cn-look-shade: var(--cn-look-base);
     --cn-look-ink-shadow: color-mix(in srgb, var(--cn-look-base) 35%, #000);
     --cn-look-pulse: color-mix(in srgb, var(--cn-look-base) 75%, #fff);
     --cn-look-card-edge: color-mix(in srgb, var(--cn-look-base) 70%, #000);

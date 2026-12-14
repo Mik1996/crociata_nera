@@ -587,6 +587,8 @@ describe('CWL line-ups', () => {
     const home = generatedCaption(buildLineupData(MAIN, '2026-12', rows.slice(1)));
     expect(home).not.toContain('tra i titolari e le riserve');
     expect(home).toContain('si spostino in Crociata Rossa');
+    // The overflow clan's own line-up does not send the others to itself.
+    expect(generatedCaption(buildLineupData(RED, '2026-12', rows))).not.toContain('si spostino in Crociata Rossa');
   });
 
   it('send the others to the clan with the `cwlOverflow` role, and nowhere without one', async () => {

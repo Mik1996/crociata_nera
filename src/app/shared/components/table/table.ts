@@ -133,6 +133,7 @@ let nextId = 0;
   host: {
     class: 'crn-table',
     '[class.crn-table--filters-open]': 'filtersOpen()',
+    '[class.crn-table--grow]': 'grow()',
     '[class.crn-table--loading]': 'isLoading()',
     '[attr.aria-busy]': 'isLoading()',
     '[style.--crn-table-area.px]': 'area()',
@@ -173,6 +174,12 @@ export class Table<T> implements AfterContentChecked, OnInit {
    * scroll, fewer leave empty room below the last one.
    */
   readonly visibleRows = input(VISIBLE_ROWS);
+  /**
+   * As tall as its rows, never scrolling up and down by itself (`visibleRows` is ignored): for pages
+   * showing several tables one under the other, where only the page scrolls. Wide tables still
+   * scroll sideways.
+   */
+  readonly grow = input(false);
   /**
    * Rows per page, for tables that keep growing (e.g. every war ever fought); `null` (default)
    * shows every row. Pages come after the filters and the page's sorting.
@@ -548,8 +555,9 @@ export class Table<T> implements AfterContentChecked, OnInit {
     const box = this.element.querySelector<HTMLElement>('.crn-table__scroll');
     if (!box) return;
     const onWheel = (event: WheelEvent) => {
-      // Pinch zoom, and sideways movements (the table scrolls them itself).
-      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      // Pinch zoom, sideways movements (the table scrolls them itself), and a table that does not
+      // scroll up and down (`grow`: the page scrolls by itself).
+      if (event.ctrlKey || this.grow() || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
       const scroller = scrollingAncestor(this.element);
       const page = scroller ?? document.scrollingElement;
       if (!page) return;

@@ -505,6 +505,7 @@ function line(
 }
 
 function accentColors(accent: PdfAccent, theme: PdfTheme): { color: string; tint: string } {
+  if (typeof accent === 'object') return accent;
   return accent === 'starter'
     ? { color: theme.starter, tint: theme.starterTint }
     : { color: theme.reserve, tint: theme.reserveTint };

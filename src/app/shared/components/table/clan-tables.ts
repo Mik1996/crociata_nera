@@ -243,7 +243,7 @@ export const RAID_MEMBER_FILTERS: TableFilters<RaidMemberRow> = {
   looted: { type: 'number' },
 };
 
-const SELECTION_STATUSES: readonly CwlSelectionStatus[] = [
+export const SELECTION_STATUSES: readonly CwlSelectionStatus[] = [
   'starter',
   'reserve',
   'bench',
@@ -251,9 +251,13 @@ const SELECTION_STATUSES: readonly CwlSelectionStatus[] = [
   'excluded',
 ];
 
-/** The text filter also finds the name of the player's clan. */
+/**
+ * The text filter also finds the name of the player's clan; `statuses` are the places offered by the
+ * filter of the place (a table of one line-up offers only starters and reserves).
+ */
 export function selectionFilters(
   clanName: (tag: string) => string,
+  statuses: readonly CwlSelectionStatus[] = SELECTION_STATUSES,
 ): TableFilters<CwlSelectionPlayer> {
   return {
     townHall: { type: 'number', value: (p) => p.townHallLevel },
@@ -264,7 +268,7 @@ export function selectionFilters(
     },
     status: {
       type: 'select',
-      options: SELECTION_STATUSES.map((s) => ({ value: s, label: `cwlSelection.statuses.${s}` })),
+      options: statuses.map((s) => ({ value: s, label: `cwlSelection.statuses.${s}` })),
     },
     score: { type: 'number' },
     cwl: { type: 'boolean', value: (p) => p.cwl !== null },

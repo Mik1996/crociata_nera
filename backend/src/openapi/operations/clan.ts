@@ -9,10 +9,12 @@ import { CwlSeasonDetail, CwlSeasonSummary, DonationSeason, LatestLegendSeason, 
 import {
   closeSelectionSchema,
   excludePlayerSchema,
+  placePlayerSchema,
   saveRulesSchema,
   selectionQuerySchema,
+  updateLineupSchema,
 } from '@/modules/cwl/cwl-selection.schemas';
-import { CwlExclusionResult, CwlRankingPreview, CwlSelection, CwlSelectionRules, CwlSelectionRulesState, CwlSelectionView } from '../models/selection';
+import { CwlExclusionResult, CwlForcedPlaceResult, CwlRankingPreview, CwlSelection, CwlSelectionRules, CwlSelectionRulesState, CwlSelectionView } from '../models/selection';
 import { ApiOperation, requestPart, withClanQuery } from '../operation';
 
 const seasonPath = requestPart(z.object({ season: z.string() }), {
@@ -31,7 +33,7 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Get the selection of the Clan War League line-up',
     description:
-      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of the main clan exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): as many starters (15 or 30) and reserves as the rules say (`rules.lineup`) among the eligible players (not excluded, meeting the eligibility of the rules). The score (0–100) follows the rules set by administrators and the leader of the main clan (`rules`, see `GET /cwl/selection/rules`): last CWL, other commendations, regular wars, heroes, town hall, league, minus the penalties. Excluded players keep their place and take no slot.',
+      'The selection of a season (the open one by default): one per CWL season, open (live ranking, administrators and the leader of the main clan exclude players) until one of them closes it or the CWL of its season starts, then frozen; closing it opens the next season. Current members of every clan of the alliance ranked to pick the Clan War League line-up (on equal score: higher town hall, then higher league, then higher role): as many starters (15 or 30) and reserves as the rules say (`rules.lineup`) among the eligible players (not excluded, meeting the eligibility of the rules); when the overflow line-up is on (`rules.overflow`, a clan with the `cwlOverflow` role: `overflow`), its starters and reserves come from the best players left among those of its own town halls (after the main clan\'s starters; the main clan\'s reserves before or after its starters as `rules.overflow.priority` says). Each player is in one line-up at most (`squad`). The score (0–100) follows the rules set by administrators and the leader of the main clan (`rules`, see `GET /cwl/selection/rules`): last CWL, other commendations, regular wars, heroes, town hall, league, minus the penalties. Excluded players keep their place and take no slot.',
     access: 'clan',
     rateLimit: ApiName.WARS_READ,
     query: requestPart(selectionQuerySchema, { season: { description: 'Season of the selection, `YYYY-MM` (default: the open one).', example: '2026-12' } }),
@@ -45,19 +47,24 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     tag: 'CWL',
     summary: 'Close the selection of the CWL line-up',
     description:
-      'Closes the open selection: its ranking is frozen as it is now, a draft of the line-up announcement is prepared (when that kind is on) and the selection of the next season opens. The body is optional: with a `lineup`, the given players become the starters and reserves and the other eligible players go to the bench (ranks and scores do not change; each moved player keeps the ranking\'s place in `automaticStatus`); reopening the selection drops these changes with the frozen ranking. The backend closes it by itself when the CWL of the season starts.',
+      'Closes the open selection: its ranking is frozen as it is now, a draft of the line-up announcement of each clan is prepared (when that kind is on) and the selection of the next season opens. The body is optional: with a `lineup` (main clan) or an `overflowLineup` (overflow clan), the given players become the starters and reserves of that line-up, a line-up left out is filled from the ranking with the players left, and the other eligible players go to the bench (ranks and scores do not change; each moved player keeps the ranking\'s place in `automaticStatus` and `automaticSquad`); reopening the selection drops these changes with the frozen ranking. Every line-up must end up with as many starters as the rules say (15 or 30 each), else `ERROR.CWL_LINEUP_INCOMPLETE` (too few eligible players: change the rules first). The backend closes it by itself, as it is, when the CWL of the season starts.',
     access: 'chief',
     rateLimit: ApiName.ADMIN,
     params: seasonPath,
     body: requestPart(closeSelectionSchema, {
       lineup: {
         description:
-          'The line-up picked by hand: `starters` (as many as the rules of the selection say, 15 or 30: `rules.lineup.starters`) and `reserves` (any number, none too), player tags among the eligible players of the ranking (not excluded, town hall high enough), each once. The closed selection\'s `reserves` become the number picked. Left out or `null`: the ranking\'s.',
+          'The line-up picked by hand: `starters` (as many as the rules of the selection say, 15 or 30: `rules.lineup.starters`) and `reserves` (any number, none too), player tags among the players of the ranking that take a slot (not excluded nor ineligible; any line-up, whatever its town halls), each once. The closed selection\'s `reserves` become the number picked. Left out or `null`: the ranking\'s.',
         example: { starters: ['#2PP', '#8QJ0'], reserves: ['#9YL2'] },
+      },
+      overflowLineup: {
+        description:
+          'The overflow clan\'s line-up picked by hand, like `lineup`: as many starters as `rules.overflow.starters`, among the players not excluded nor ineligible (any town hall: a player of the main clan\'s town halls may be moved here too) and not in the main clan\'s line-up. Left out or `null`: the ranking\'s, from the players the main clan\'s line-up leaves.',
+        example: { starters: ['#QL0'], reserves: [] },
       },
     }),
     responses: { 200: { description: 'The closed selection.', result: CwlSelection, messages: [K.CWL_SELECTION_CLOSED] } },
-    errors: { 400: [K.PERIOD_IS_NOT_VALID, K.PLAYER_TAG_IS_NOT_VALID, K.CWL_LINEUP_NOT_VALID], 404: [K.CWL_SELECTION_NOT_FOUND], 409: [K.CWL_SELECTION_NOT_OPEN] },
+    errors: { 400: [K.PERIOD_IS_NOT_VALID, K.PLAYER_TAG_IS_NOT_VALID, K.CWL_LINEUP_NOT_VALID, K.CWL_LINEUP_INCOMPLETE], 404: [K.CWL_SELECTION_NOT_FOUND], 409: [K.CWL_SELECTION_NOT_OPEN] },
   },
   {
     method: 'GET',
@@ -100,6 +107,30 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     body: requestPart(z.object({ rules: CwlSelectionRules }), { rules: { description: 'The rules to try (see the `CwlSelectionRules` model).' } }),
     responses: { 200: { description: 'The ranking with those rules.', result: CwlRankingPreview } },
     errors: { 400: [K.CWL_RULES_TOTAL_NOT_100, K.CWL_RULES_TOWN_HALL_REQUIRED, K.CWL_RULES_PENALTY_CAP_TOO_LOW, K.CWL_LINEUP_SIZE_NOT_VALID, K.CWL_RULES_TOO_MANY_RESERVES] },
+  },
+  {
+    method: 'PUT',
+    path: '/cwl/selection/{season}/lineup',
+    operationId: 'updateCwlLineup',
+    tag: 'CWL',
+    summary: 'Pick again a line-up of a closed CWL selection',
+    description:
+      'Changes one line-up of a closed selection while its clan\'s CWL has not started (`editableLineups`): the given players become its starters and reserves, the players left out go to the bench, the other line-up stays as it is. The draft of its announcement not published yet is prepared again. The main clan\'s line-up: administrators and the leader of the main clan; the overflow clan\'s: them and the leader of the overflow clan (`permissions.lineups` of `GET /cwl/selection`).',
+    access: 'clan',
+    rateLimit: ApiName.ADMIN,
+    params: seasonPath,
+    body: requestPart(updateLineupSchema, {
+      squad: '`main`: the main clan\'s line-up; `overflow`: the overflow clan\'s.',
+      starters: { description: 'Tags of the starters: as many as the line-up has (`starters`, `overflow.starters`), among the players eligible for it and not in the other line-up.', example: ['#2PP', '#8QJ0'] },
+      reserves: { description: 'Tags of the reserves, any number (none too), with the same conditions.', example: ['#9YL2'] },
+    }),
+    responses: { 200: { description: 'The selection with the line-up changed.', result: CwlSelection, messages: [K.CWL_LINEUP_SAVED] } },
+    errors: {
+      400: [K.PERIOD_IS_NOT_VALID, K.PLAYER_TAG_IS_NOT_VALID, K.CWL_LINEUP_NOT_VALID],
+      403: [K.CWL_LINEUP_ACCESS_REQUIRED],
+      404: [K.CWL_SELECTION_NOT_FOUND],
+      409: [K.CWL_SELECTION_NOT_CLOSED, K.CWL_LINEUP_LOCKED],
+    },
   },
   {
     method: 'POST',
@@ -148,6 +179,44 @@ export const CLAN_OPERATIONS: ApiOperation[] = [
     rateLimit: ApiName.ADMIN,
     params: exclusionPath,
     responses: { 200: { description: 'The player is no longer excluded.', result: null, messages: [K.PLAYER_READMITTED] } },
+    errors: { 400: [K.PLAYER_TAG_IS_NOT_VALID] },
+  },
+  {
+    method: 'PUT',
+    path: '/cwl/selection/placements/{tag}',
+    operationId: 'placeCwlPlayer',
+    tag: 'CWL',
+    summary: 'Force a player into a place of a CWL line-up',
+    description:
+      'Forces a current member of a clan of the alliance into a place of a line-up of the open selection (starter or reserve of the main or the overflow clan, whatever their town halls), or of every season until revoked, with an optional reason. The ranking gives forced players their place before filling the others (in the order of the ranking, as many as the place has). Replaces an exclusion or another forced place of the player. 400 `CWL_PLACE_NOT_VALID` for a line-up or place the rules do not have (overflow line-up off, no reserves) or an ineligible player; 409 `CWL_PLACE_FULL` when other players are already forced into every slot of that place.',
+    access: 'chief',
+    rateLimit: ApiName.ADMIN,
+    params: exclusionPath,
+    body: requestPart(placePlayerSchema, {
+      squad: { description: "Line-up: the main clan's (`main`) or the overflow clan's (`overflow`).", example: 'main' },
+      status: { description: 'Starter or reserve.', example: 'starter' },
+      reason: { description: 'Why the player is forced there (at most 200 characters).', example: 'Needed for the hardest bases' },
+      untilRevoked: '`true`: in every season until taken back; `false` (default): in the open selection only.',
+    }),
+    responses: { 200: { description: 'The forced place.', result: CwlForcedPlaceResult, messages: [K.PLAYER_PLACED] } },
+    errors: {
+      400: [K.PLAYER_TAG_IS_NOT_VALID, K.EXCLUSION_REASON_IS_TOO_LONG, K.CWL_PLACE_NOT_VALID],
+      404: [K.PLAYER_NOT_FOUND],
+      409: [K.CWL_PLACE_FULL],
+    },
+  },
+  {
+    method: 'DELETE',
+    path: '/cwl/selection/placements/{tag}',
+    operationId: 'unplaceCwlPlayer',
+    tag: 'CWL',
+    summary: 'Let the ranking place a player again',
+    description:
+      'Removes the forced place (or the exclusion) of a player from the open selection and the one until revoked: the ranking decides their place again. Nothing changes for a player without either.',
+    access: 'chief',
+    rateLimit: ApiName.ADMIN,
+    params: exclusionPath,
+    responses: { 200: { description: 'The ranking places the player again.', result: null, messages: [K.PLAYER_PLACEMENT_REMOVED] } },
     errors: { 400: [K.PLAYER_TAG_IS_NOT_VALID] },
   },
   {

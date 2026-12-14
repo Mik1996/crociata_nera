@@ -23,6 +23,8 @@ interface Members {
   leaderTags: Set<string>;
   /** The leader (role `leader`, not co-leaders) of the main clan (upper case). */
   chiefTags: Set<string>;
+  /** The leader of each clan of the alliance (upper case), by clan tag. */
+  chiefsByClan: Map<string, Set<string>>;
 }
 
 interface MemberCache extends Members {
@@ -90,6 +92,18 @@ export async function hasChiefAccess(user: { roles: readonly string[]; playerTag
   if (user.roles.includes(UserRole.ADMIN)) return true;
   if (!user.playerTags.length) return false;
   const chiefs = await allianceChiefTags();
+  return user.playerTags.some((tag) => chiefs.has(tag.toUpperCase()));
+}
+
+/**
+ * Signed-in user who leads a given clan of the alliance (the overflow clan's leader changes its CWL
+ * line-up): administrator, or owner of the verified account that is that clan's leader.
+ */
+export async function userLeadsClan(userId: string, clanTag: string): Promise<boolean> {
+  const user = await findAccessUser(userId);
+  if (!user) return false;
+  if (user.roles.includes(UserRole.ADMIN)) return true;
+  const chiefs = (await allianceMembers()).chiefsByClan.get(clanTag) ?? new Set<string>();
   return user.playerTags.some((tag) => chiefs.has(tag.toUpperCase()));
 }
 
@@ -165,6 +179,7 @@ async function loadMembers(): Promise<Members> {
     tags: upper(lists.flatMap((l) => l.memberTags)),
     leaderTags: upper(lists.flatMap((l) => l.leaderTags)),
     chiefTags: upper(lists.flatMap((l, i) => (clanTags[i] === primaryClanTag() ? l.chiefTags : []))),
+    chiefsByClan: new Map(lists.map((l, i) => [clanTags[i]!, upper(l.chiefTags)])),
   };
   cache = { ...members, expiresAt: Date.now() + (failed ? RETRY_AFTER_FAILURE_MS : ROSTER_TTL_MS) };
   return members;

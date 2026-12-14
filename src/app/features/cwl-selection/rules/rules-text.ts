@@ -46,6 +46,14 @@ export interface LineupSize {
   reserves: number;
 }
 
+/** The overflow clan's line-up of a selection, for the texts: the clans by name and its size. */
+export interface OverflowLineupText extends LineupSize {
+  /** Name of the overflow clan. */
+  clan: string;
+  /** Name of the main clan. */
+  mainClan: string;
+}
+
 /**
  * "How the ranking is computed" with the rules given (every member reads it, the PDF prints it):
  * one section per part, its values as a list; the parts worth no points are left out. Exclusions,
@@ -55,6 +63,7 @@ export function rulesExplanation(
   rules: CwlSelectionRules,
   lineup: LineupSize,
   t: Translate,
+  overflow: OverflowLineupText | null = null,
 ): RuleSection[] {
   const max = maxPointsByPart(rules);
   const sections: RuleSection[] = [];
@@ -71,7 +80,14 @@ export function rulesExplanation(
     title: k('eligibility.title'),
     text: k('eligibility.text'),
     items: [
-      k('eligibility.townHall', { townHalls: townHallList(rules.eligibility.townHalls) }),
+      overflow
+        ? k('eligibility.townHallTwo', {
+            townHalls: townHallList(rules.eligibility.townHalls),
+            main: overflow.mainClan,
+            overflowTownHalls: townHallList(rules.overflow.townHalls),
+            clan: overflow.clan,
+          })
+        : k('eligibility.townHall', { townHalls: townHallList(rules.eligibility.townHalls) }),
       minWarAttacks > 0
         ? k(minWarAttacks > 1 ? 'eligibility.attacksBoth' : 'eligibility.attacksOne', {
             days: rules.war.windowDays,
@@ -227,10 +243,22 @@ export function rulesExplanation(
     items: [k('order.townHall'), k('order.league'), k('order.role')],
   });
   sections.push({
-    title: k('lineup.title'),
+    title: overflow ? k('lineup.titleOf', { clan: overflow.mainClan }) : k('lineup.title'),
     text: lineupText(lineup, t, 'cwlSelection.rules.lineup.text'),
     items: [],
   });
+  if (overflow) {
+    sections.push({
+      title: k('lineup.titleOf', { clan: overflow.clan }),
+      text: k(`overflow.${rules.overflow.priority}`, {
+        clan: overflow.clan,
+        main: overflow.mainClan,
+        lineup: lineupSummary(overflow, t),
+        townHalls: townHallList(rules.overflow.townHalls),
+      }),
+      items: [k('overflow.onlyOne'), k('overflow.move', { clan: overflow.clan, main: overflow.mainClan })],
+    });
+  }
 
   return sections;
 }
@@ -270,8 +298,9 @@ export function pathLabel(path: string, t: Translate): string {
 function valueText(path: string, value: unknown, t: Translate): string {
   if (value === null || value === undefined) return t('cwlRules.history.none');
   if (typeof value === 'boolean') return t(value ? 'cwlRules.history.yes' : 'cwlRules.history.no');
-  if (path === 'eligibility.townHalls' && Array.isArray(value))
+  if ((path === 'eligibility.townHalls' || path === 'overflow.townHalls') && Array.isArray(value))
     return townHallList(value as number[]);
+  if (path === 'overflow.priority') return t(`cwlRules.history.priority.${String(value)}`);
   if (path === 'penalties.newcomerRoles' && Array.isArray(value)) {
     return value.length
       ? (value as CwlApiRole[]).map((role) => t(ROLE_KEYS[role])).join(', ')

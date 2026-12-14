@@ -1,4 +1,5 @@
 import {
+  CwlOverflowPriority,
   CwlApiRole,
   CwlGradedBonus,
   CwlGradedBonusType,
@@ -29,6 +30,9 @@ export function maxReserves(starters: CwlLineupStarters): number {
 
 /** Highest town hall level of the game. */
 export const MAX_TOWN_HALL_LEVEL = 19;
+
+/** Which slots come first after the main clan's starters (backend `OVERFLOW_PRIORITIES`). */
+export const OVERFLOW_PRIORITIES: readonly CwlOverflowPriority[] = ['mainReserves', 'overflowStarters'];
 
 /** Leagues with points of their own, lowest first, with their `leagueTier` id (`lower`: none). */
 export const LEAGUE_BANDS: readonly { band: CwlLeagueBand; id: number | null }[] = [
@@ -85,6 +89,13 @@ const noSingleBonus = (): CwlSingleBonus => ({ points: 0, maxCount: 1 });
 /** The original rules (the backend's `DEFAULT_RULES`); the backend sends them too, the demo uses these. */
 export const DEFAULT_CWL_RULES: CwlSelectionRules = {
   lineup: { starters: 15, reserves: DEFAULT_RESERVES[15] },
+  overflow: {
+    enabled: false,
+    starters: 15,
+    reserves: DEFAULT_RESERVES[15],
+    townHalls: [MAX_TOWN_HALL_LEVEL - 3, MAX_TOWN_HALL_LEVEL - 2],
+    priority: 'mainReserves',
+  },
   eligibility: {
     townHalls: [MAX_TOWN_HALL_LEVEL - 1, MAX_TOWN_HALL_LEVEL],
     minWarAttacks: 0,

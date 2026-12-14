@@ -166,6 +166,15 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     access: 'chief',
     probe: { path: `/cwl/selection/exclusions/${NO_TAG}`, status: 200 },
   },
+  'PUT /cwl/selection/placements/{tag}': {
+    access: 'chief',
+    probe: { path: `/cwl/selection/placements/${NO_TAG}`, body: INVALID_BODY, status: 400 },
+  },
+  // Idempotent: a player the ranking already places changes nothing.
+  'DELETE /cwl/selection/placements/{tag}': {
+    access: 'chief',
+    probe: { path: `/cwl/selection/placements/${NO_TAG}`, status: 200 },
+  },
 
   // Administration.
   'GET /admin/users': { access: 'admin', probe: ok },

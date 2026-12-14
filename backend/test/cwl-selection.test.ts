@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET as me } from '@/app/api/v1/auth/me/route';
 import { POST as closeRoute } from '@/app/api/v1/cwl/selection/[season]/close/route';
+import { PUT as lineupRoute } from '@/app/api/v1/cwl/selection/[season]/lineup/route';
 import { POST as reopenRoute } from '@/app/api/v1/cwl/selection/[season]/reopen/route';
 import { DELETE as readmit, PUT as exclude } from '@/app/api/v1/cwl/selection/exclusions/[tag]/route';
+import { DELETE as unplace, PUT as place } from '@/app/api/v1/cwl/selection/placements/[tag]/route';
 import { GET as selectionPlayers } from '@/app/api/v1/cwl/selection/players/route';
 import { GET as getSelection } from '@/app/api/v1/cwl/selection/route';
 import { POST as previewRules } from '@/app/api/v1/cwl/selection/rules/preview/route';
@@ -32,7 +34,9 @@ import { COMMENDATION_IDS } from '@/modules/commendations/commendation-rules';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { PROFILE_RETRY_MS, PROFILE_TTL_MS, PROFILES_PER_RUN, syncPlayerProfiles } from '@/modules/commendations/player-profile-sync.service';
 import {
-  applyLineup,
+  applyLineups,
+  assignLineups,
+  incompleteLineups,
   commendationScore,
   cwlCommendationScore,
   cwlPerformanceScore,
@@ -41,10 +45,13 @@ import {
   ineligibleReason,
   leagueScore,
   LastCwl,
+  LineupPlan,
+  ManualLineup,
   missedAttacksPenalty,
   rankCandidates,
   SelectionCandidate,
   SelectionContext,
+  SelectionRow,
   warPointsFor,
   warScore,
 } from '@/modules/cwl/cwl-selection.rules';
@@ -53,6 +60,9 @@ import { CwlSelectionRulesModel } from '@/modules/cwl/cwl-selection-rules.model'
 import { migrateLineupIntoRules } from '@/modules/cwl/cwl-selection-rules.service';
 import { CwlSeasonModel } from '@/modules/cwl/cwl.model';
 import { syncWars } from '@/modules/wars/war-sync.service';
+import { WarModel } from '@/modules/wars/war.model';
+import { getPeriod, KNOWN_MEMBER_ATTACKS, missesMemberAttacks } from '@/modules/wars/history.service';
+import { statsWindowWars } from '@/modules/wars/member-stats.table';
 import { mockCocApi } from './coc-mock';
 import { call, cocWar, seedAllianceRosters } from './helpers';
 
@@ -67,7 +77,12 @@ const NERA = '#2J8JVVCLC';
 const ROSSA = '#2JU8RPR2G';
 const NO_WAR = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars: 0, totalDestruction: 0, fewestAttacks: 0 };
 const FLAWLESS_WAR = { wars: 4, attacksUsed: 8, attacksAvailable: 8, stars: 24, totalDestruction: 800, fewestAttacks: 2 };
-const CONTEXT: SelectionContext = { now: NOW, heroMaxLevels: new Map() };
+const CONTEXT: SelectionContext = { now: NOW, heroMaxLevels: new Map(), overflowClanTag: null };
+
+/** The main clan's line-up picked by hand, without an overflow line-up. */
+function applyLineup(rows: SelectionRow[], lineup: ManualLineup, starters: number): SelectionRow[] | null {
+  return applyLineups(rows, { main: { starters, reserves: 0 }, overflow: null, priority: 'mainReserves' }, { manual: { main: lineup } });
+}
 
 /** The original rules with other values (`eligibility.townHalls` of the players of these tests: 16 and 17). */
 function rulesWith(overrides: { [K in keyof SelectionRules]?: Partial<SelectionRules[K]> } = {}): SelectionRules {
@@ -103,6 +118,7 @@ function candidate(tag: string, townHallLevel: number | null, overrides: Partial
     equipment: null,
     joinedAt: null,
     exclusion: null,
+    forced: null,
     ...overrides,
   };
 }
@@ -482,6 +498,162 @@ describe('line-up picked by hand', () => {
   });
 });
 
+describe('overflow line-up', () => {
+  const OVERFLOW_CONTEXT: SelectionContext = { ...CONTEXT, overflowClanTag: ROSSA };
+  /** Main clan: town hall 17, 15 + 3; overflow clan: town halls 16 and 17, 15 + 3. */
+  const overflowRules = (overflow: Partial<SelectionRules['overflow']> = {}) =>
+    rulesWith({
+      eligibility: { townHalls: [17], warPreferenceIn: true },
+      overflow: { enabled: true, starters: 15, reserves: 3, townHalls: [16, 17], priority: 'mainReserves', ...overflow },
+    });
+  // 22 of town hall 17 (#A00 best), 20 of town hall 16 (#B00 best, all below the 17s), one 15, one "out".
+  const candidates = [
+    ...Array.from({ length: 22 }, (_, i) => candidate(`#A${String(i).padStart(2, '0')}`, 17, { war: { ...FLAWLESS_WAR, totalDestruction: 800 - i } })),
+    ...Array.from({ length: 20 }, (_, i) => candidate(`#B${String(i).padStart(2, '0')}`, 16, { war: { ...FLAWLESS_WAR, stars: 12, totalDestruction: 700 - i } })),
+    candidate('#LOW', 15, { war: FLAWLESS_WAR }),
+    candidate('#NOPE', 17, { war: FLAWLESS_WAR, warPreference: 'out' }),
+  ];
+  const range = (prefix: string, from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => `${prefix}${String(from + i).padStart(2, '0')}`);
+  const lineup = (rows: SelectionRow[], squad: 'main' | 'overflow', status: 'starter' | 'reserve') =>
+    rows.filter((r) => r.squad === squad && r.status === status).map((r) => r.tag).sort();
+
+  it('fills the main line-up first, its reserves, then the overflow one with the players left', () => {
+    const rows = rankCandidates(candidates, OVERFLOW_CONTEXT, overflowRules());
+    expect(lineup(rows, 'main', 'starter')).toEqual(range('#A', 0, 14));
+    expect(lineup(rows, 'main', 'reserve')).toEqual(range('#A', 15, 17));
+    // The town hall 17s left go to the overflow clan, then the best 16s.
+    expect(lineup(rows, 'overflow', 'starter')).toEqual([...range('#A', 18, 21), ...range('#B', 0, 10)]);
+    expect(lineup(rows, 'overflow', 'reserve')).toEqual(range('#B', 11, 13));
+    const row = (tag: string) => rows.find((r) => r.tag === tag)!;
+    expect(row('#B14')).toMatchObject({ status: 'bench', squad: null, squads: ['overflow'], eligible: true });
+    expect(row('#A00').squads).toEqual(['main', 'overflow']);
+    // Ineligible for both: a town hall picked by neither, and a condition that holds for both.
+    expect(row('#LOW')).toMatchObject({ status: 'ineligible', ineligibleReason: 'townHall', squads: [], squad: null });
+    expect(row('#NOPE')).toMatchObject({ status: 'ineligible', ineligibleReason: 'warPreference', squads: [] });
+  });
+
+  it('puts the overflow starters before the main reserves when the rules say so', () => {
+    const rows = rankCandidates(candidates, OVERFLOW_CONTEXT, overflowRules({ priority: 'overflowStarters' }));
+    expect(lineup(rows, 'main', 'starter')).toEqual(range('#A', 0, 14));
+    expect(lineup(rows, 'overflow', 'starter')).toEqual([...range('#A', 15, 21), ...range('#B', 0, 7)]);
+    // No town hall 17 left for the main reserves.
+    expect(lineup(rows, 'main', 'reserve')).toEqual([]);
+    expect(lineup(rows, 'overflow', 'reserve')).toEqual(range('#B', 8, 10));
+  });
+
+  it('leaves on the bench who is eligible for the main line-up only and not picked', () => {
+    const rows = rankCandidates(candidates, OVERFLOW_CONTEXT, overflowRules({ townHalls: [16] }));
+    expect(lineup(rows, 'main', 'reserve')).toEqual(range('#A', 15, 17));
+    expect(rows.find((r) => r.tag === '#A18')).toMatchObject({ status: 'bench', squads: ['main'] });
+    expect(lineup(rows, 'overflow', 'starter')).toEqual(range('#B', 0, 14));
+    expect(lineup(rows, 'overflow', 'reserve')).toEqual(range('#B', 15, 17));
+  });
+
+  it('is not used while switched off or without a clan with the `cwlOverflow` role', () => {
+    for (const rows of [
+      rankCandidates(candidates, CONTEXT, overflowRules()),
+      rankCandidates(candidates, OVERFLOW_CONTEXT, overflowRules({ enabled: false })),
+    ]) {
+      expect(rows.some((r) => r.squad === 'overflow' || r.squads.includes('overflow'))).toBe(false);
+      expect(rows.find((r) => r.tag === '#B00')).toMatchObject({ status: 'ineligible', ineligibleReason: 'townHall' });
+      expect(lineup(rows, 'main', 'starter')).toHaveLength(15);
+    }
+  });
+
+  it('gives forced players their place first, as many as it has, whatever their town halls', () => {
+    const force = (squad: 'main' | 'overflow', status: 'starter' | 'reserve') => ({
+      squad,
+      status,
+      reason: null,
+      untilRevoked: false,
+      excludedBy: 'boss',
+      excludedAt: '2026-12-01T00:00:00.000Z',
+    });
+    const places: Record<string, ReturnType<typeof force>> = {
+      // A town hall 16 (overflow only) starts for the main clan; the best player is an overflow reserve.
+      '#B19': force('main', 'starter'),
+      '#A00': force('overflow', 'reserve'),
+      '#A01': force('main', 'reserve'),
+      // The only overflow reserve is taken: the ranking places #B18 as it would.
+      '#B18': force('overflow', 'reserve'),
+      // An excluded player is not placed.
+      '#A02': force('main', 'starter'),
+    };
+    const forced = candidates.map((c) => ({
+      ...c,
+      forced: places[c.tag] ?? null,
+      exclusion: c.tag === '#A02' ? { reason: null, untilRevoked: false, excludedBy: 'boss', excludedAt: '2026-12-01T00:00:00.000Z' } : null,
+    }));
+    const rows = rankCandidates(forced, OVERFLOW_CONTEXT, overflowRules({ reserves: 1 }));
+    expect(lineup(rows, 'main', 'starter')).toEqual([...range('#A', 3, 16), '#B19']);
+    expect(lineup(rows, 'main', 'reserve')).toEqual(['#A01', '#A17', '#A18']);
+    expect(lineup(rows, 'overflow', 'starter')).toEqual([...range('#A', 19, 21), ...range('#B', 0, 11)]);
+    expect(lineup(rows, 'overflow', 'reserve')).toEqual(['#A00']);
+    const row = (tag: string) => rows.find((r) => r.tag === tag)!;
+    expect(row('#B18')).toMatchObject({ status: 'bench', forced: { squad: 'overflow', status: 'reserve' } });
+    expect(row('#A02')).toMatchObject({ status: 'excluded', forced: null });
+  });
+
+  describe('picked by hand', () => {
+    const rows = rankCandidates(candidates, OVERFLOW_CONTEXT, overflowRules());
+    const plan: LineupPlan = { main: { starters: 15, reserves: 3 }, overflow: { starters: 15, reserves: 3 }, priority: 'mainReserves' };
+
+    it('fills the line-up left out with the players the other leaves', () => {
+      // #A18 (an overflow starter) moves to the main clan in place of #A14.
+      const main = { starters: [...range('#A', 0, 13), '#A18'], reserves: range('#A', 15, 17) };
+      const moved = applyLineups(rows, plan, { manual: { main } })!;
+      const row = (tag: string) => moved.find((r) => r.tag === tag)!;
+      expect(row('#A18')).toMatchObject({ status: 'starter', squad: 'main', automaticStatus: 'starter', automaticSquad: 'overflow' });
+      expect(row('#A14')).toMatchObject({ status: 'starter', squad: 'overflow', automaticStatus: 'starter', automaticSquad: 'main' });
+      expect(row('#A00')).toMatchObject({ automaticStatus: null, automaticSquad: null });
+      expect(lineup(moved, 'overflow', 'starter')).toEqual([...range('#A', 14, 14), ...range('#A', 19, 21), ...range('#B', 0, 10)]);
+    });
+
+    it('refuses a player in both line-ups, ineligible, or an overflow line-up without one', () => {
+      const main = lineupOfRows(rows, 'main');
+      const overflow = lineupOfRows(rows, 'overflow');
+      expect(assignLineups(rows, plan, { manual: { main, overflow } })).not.toBeNull();
+      const swap = (list: string[], tag: string) => [...list.slice(1), tag];
+      expect(assignLineups(rows, plan, { manual: { main, overflow: { ...overflow, starters: swap(overflow.starters, '#A00') } } })).toBeNull();
+      expect(assignLineups(rows, plan, { manual: { overflow: { ...overflow, starters: swap(overflow.starters, '#LOW') } } })).toBeNull();
+      expect(assignLineups(rows, plan, { manual: { overflow: { ...overflow, starters: overflow.starters.slice(1) } } })).toBeNull();
+      expect(assignLineups(rows, { ...plan, overflow: null }, { manual: { overflow } })).toBeNull();
+    });
+
+    it('moves by hand any player to either clan, whatever its town halls', () => {
+      // #B00 (a town hall 16, the overflow clan's only) starts for the main clan; #A00 (17) for the overflow one.
+      const main = lineupOfRows(rows, 'main');
+      const overflow = lineupOfRows(rows, 'overflow');
+      const moved = applyLineups(rows, plan, {
+        manual: {
+          main: { ...main, starters: [...main.starters.filter((t) => t !== '#A00'), '#B00'] },
+          overflow: { ...overflow, starters: [...overflow.starters.filter((t) => t !== '#B00'), '#A00'] },
+        },
+      })!;
+      expect(moved.find((r) => r.tag === '#B00')).toMatchObject({ status: 'starter', squad: 'main', automaticSquad: 'overflow' });
+      expect(moved.find((r) => r.tag === '#A00')).toMatchObject({ status: 'starter', squad: 'overflow', automaticSquad: 'main' });
+    });
+
+    it('never takes fewer starters by hand, and tells which line-ups the ranking leaves short', () => {
+      // The overflow clan takes town hall 16 only, and six are left of them for its 15 starters.
+      const few = rankCandidates(candidates.filter((c) => !c.tag.startsWith('#B') || c.tag < '#B06'), OVERFLOW_CONTEXT, overflowRules({ townHalls: [16] }));
+      const all = range('#B', 0, 5);
+      expect(lineup(few, 'overflow', 'starter')).toEqual(all);
+      expect(incompleteLineups(few, plan)).toEqual(['overflow']);
+      expect(incompleteLineups(rows, plan)).toEqual([]);
+      expect(assignLineups(few, plan, { manual: { overflow: { starters: all, reserves: [] } } })).toBeNull();
+    });
+  });
+
+  function lineupOfRows(rows: SelectionRow[], squad: 'main' | 'overflow'): ManualLineup {
+    return {
+      starters: rows.filter((r) => r.squad === squad && r.status === 'starter').map((r) => r.tag),
+      reserves: rows.filter((r) => r.squad === squad && r.status === 'reserve').map((r) => r.tag),
+    };
+  }
+});
+
 describe('GET /cwl/selection', () => {
   it('is read by every member of the clans of the alliance, with what each may do besides reading', async () => {
     await seedAllianceRosters(['#MEMBER'], ['#LEADER'], ['#CHIEF']);
@@ -499,11 +671,19 @@ describe('GET /cwl/selection', () => {
       expect(reply.status).toBe(200);
       return reply.body.result.permissions;
     };
-    // Members read only; leaders and co-leaders also export; the leader of Crociata Nera decides.
-    expect(await permissions(member)).toEqual({ manage: false, export: false });
-    expect(await permissions(leader)).toEqual({ manage: false, export: true });
-    expect(await permissions(chief)).toEqual({ manage: true, export: true });
-    expect(await permissions(await admin())).toEqual({ manage: true, export: true });
+    // Members read only; leaders and co-leaders also export; the leader of Crociata Nera decides
+    // and picks both line-ups, the leader of Crociata Rossa (the overflow clan) only its own.
+    await ClanRosterModel.updateOne(
+      { clanTag: ROSSA },
+      { $set: { memberTags: ['#REDCHIEF'], leaderTags: ['#REDCHIEF'], chiefTags: ['#REDCHIEF'], syncedAt: new Date() } },
+    );
+    resetClanAccessCache();
+    const redChief = await register('redchief', ['#REDCHIEF']);
+    expect(await permissions(member)).toEqual({ manage: false, export: false, lineups: [] });
+    expect(await permissions(leader)).toEqual({ manage: false, export: true, lineups: [] });
+    expect(await permissions(chief)).toEqual({ manage: true, export: true, lineups: ['main', 'overflow'] });
+    expect(await permissions(redChief)).toEqual({ manage: false, export: true, lineups: ['overflow'] });
+    expect(await permissions(await admin())).toEqual({ manage: true, export: true, lineups: ['main', 'overflow'] });
 
     expect((await call(me, { token: member })).body.result.leaderAccess).toBe(false);
     expect((await call(me, { token: leader })).body.result.leaderAccess).toBe(true);
@@ -701,6 +881,157 @@ describe('GET /cwl/selection', () => {
   });
 });
 
+describe('attacks in every regular war', () => {
+  it('count only ended wars: one in preparation or in progress has no attacks yet', async () => {
+    const token = await admin();
+    await CwlSelectionRulesModel.updateOne({}, { $set: { 'rules.eligibility.minWarAttacks': 1 } });
+    await PlayerModel.create([
+      { tag: '#AAA111', name: 'Alice', clanTag: NERA, townHallLevel: 16, inClan: true },
+      { tag: '#AAA222', name: 'Bob', clanTag: NERA, townHallLevel: 16, inClan: true },
+    ]);
+    const now = new Date();
+    const coc = (date: Date) => date.toISOString().replace(/[-:]/g, '');
+    const war = (state: string, daysAgo: number, attacks: boolean) => {
+      const base = cocWar();
+      const members = base.clan.members.map((m) => (attacks ? m : { ...m, attacks: undefined }));
+      return cocWar({
+        state,
+        preparationStartTime: coc(new Date(now.getTime() - (daysAgo + 2) * DAY)),
+        startTime: coc(new Date(now.getTime() - (daysAgo + 1) * DAY)),
+        endTime: coc(new Date(now.getTime() - daysAgo * DAY)),
+        clan: { ...base.clan, members, attacks: attacks ? 1 : 0 },
+      });
+    };
+    // Ended two days ago: Alice attacked, Bob did not.
+    mockCocApi({ '/currentwar': { body: war('warEnded', 2, true) }, '/warlog': { status: 403, body: { reason: 'accessDenied' } } });
+    await syncWars(now);
+    // The next one is in preparation: nobody attacked yet.
+    mockCocApi({ '/currentwar': { body: war('preparation', -2, false) }, '/warlog': { status: 403, body: { reason: 'accessDenied' } } });
+    await syncWars(now);
+    expect(await WarModel.countDocuments({ state: 'preparation' })).toBe(1);
+
+    const result = (await call(getSelection, { token })).body.result;
+    expect(result.warWindow.wars).toBe(1);
+    const of = (tag: string) => result.players.find((p: { tag: string }) => p.tag === tag);
+    expect(of('#AAA111')).toMatchObject({ ineligibleReason: null, status: 'starter', war: { wars: 1, attacksUsed: 1 } });
+    expect(of('#AAA222')).toMatchObject({ ineligibleReason: 'warAttacks' });
+  });
+
+  it('know when the attacks of the members of an ended war are missing', () => {
+    const start = new Date('2026-12-12T20:00:00Z');
+    const members = (attacks: number[]) => attacks.map((n) => ({ attacks: Array.from({ length: n }, () => ({})) }));
+    const war = (finalizedFrom: string | null, lastSyncedAt: Date, attacks: number[], total: number) =>
+      ({ finalizedFrom, lastSyncedAt, startTime: start, clan: { members: members(attacks), attacks: total } }) as unknown as Parameters<typeof missesMemberAttacks>[0];
+    const late = new Date('2026-12-13T19:00:00Z');
+    // Read when it ended: complete.
+    expect(missesMemberAttacks(war('currentWar', late, [0, 1], 30))).toBe(false);
+    // Closed from a read of the preparation day, or with fewer attacks than the war log says.
+    expect(missesMemberAttacks(war('lastSnapshot', new Date('2026-12-12T01:00:00Z'), [], 0))).toBe(true);
+    expect(missesMemberAttacks(war('lastSnapshot', late, [2, 1], 30))).toBe(true);
+    // Closed from a battle-day read that has every attack.
+    expect(missesMemberAttacks(war('lastSnapshot', late, [2, 2], 4))).toBe(false);
+  });
+
+  it('leave out an ended war whose attacks were never read, instead of counting them all as missed', async () => {
+    const token = await admin();
+    await CwlSelectionRulesModel.updateOne({}, { $set: { 'rules.eligibility.minWarAttacks': 2 } });
+    await PlayerModel.create({ tag: '#AAA111', name: 'Alice', clanTag: NERA, townHallLevel: 16, inClan: true });
+    const now = new Date();
+    const coc = (date: Date) => date.toISOString().replace(/[-:]/g, '');
+    const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000);
+    const war = (state: string, hours: [number, number, number], attacks: number) => {
+      const base = cocWar();
+      const alice = base.clan.members[0]!;
+      const attack = alice.attacks![0]!;
+      const both = { ...alice, attacks: [attack, { ...attack, order: 2 }] };
+      return cocWar({
+        state,
+        preparationStartTime: coc(at(hours[0])),
+        startTime: coc(at(hours[1])),
+        endTime: coc(at(hours[2])),
+        clan: { ...base.clan, members: [attacks === 2 ? both : { ...alice, attacks: [] }], attacks },
+      });
+    };
+    const warlog = { '/warlog': { status: 403, body: { reason: 'accessDenied' } } };
+    // An ended war where Alice used both attacks.
+    mockCocApi({ '/currentwar': { body: war('warEnded', [100, 90, 80], 2) }, ...warlog });
+    await syncWars(now);
+    // The next one read in preparation only, then never again until it ended: closed from that read.
+    mockCocApi({ '/currentwar': { body: war('preparation', [30, 20, 2], 0) }, ...warlog });
+    await syncWars(at(25));
+    mockCocApi({ '/currentwar': { body: { state: 'notInWar' } }, ...warlog });
+    await syncWars(now);
+    expect(await WarModel.countDocuments({ state: 'warEnded', finalizedFrom: 'lastSnapshot' })).toBe(1);
+
+    const result = (await call(getSelection, { token })).body.result;
+    expect(result.warWindow.wars).toBe(1);
+    expect(result.players[0]).toMatchObject({ tag: '#AAA111', ineligibleReason: null, war: { wars: 1, attacksUsed: 2, attacksAvailable: 2 } });
+
+    // Same rule for the statistics (the war keeps its result, without players) and the player pages.
+    const period = await getPeriod('all', NERA);
+    expect(period.wars).toHaveLength(2);
+    expect(period.wars.map((w) => w.players.length)).toEqual([0, 1]);
+    expect(period.players).toEqual([expect.objectContaining({ tag: '#AAA111', wars: 1, attacksUsed: 2, attacksAvailable: 2 })]);
+    expect(await statsWindowWars(now, NERA)).toHaveLength(1);
+    expect(await WarModel.countDocuments(KNOWN_MEMBER_ATTACKS)).toBe(1);
+  });
+});
+
+describe('forced places in the CWL line-up', () => {
+  it('are for administrators and the leader of Crociata Nera, one decision per player, with room', async () => {
+    await seedAllianceRosters([], ['#LEADER'], ['#CHIEF']);
+    const leader = await register('leader', ['#LEADER']);
+    const token = await register('chief', ['#CHIEF']);
+    await CwlSelectionRulesModel.updateOne({}, { $set: { 'rules.lineup.reserves': 1 } });
+    await PlayerModel.create([
+      { tag: '#AAA111', name: 'Alice', clanTag: NERA, townHallLevel: 17, inClan: true },
+      { tag: '#BBB222', name: 'Bob', clanTag: NERA, townHallLevel: 17, inClan: true },
+      { tag: '#CCC333', name: 'Carl', clanTag: NERA, townHallLevel: 17, inClan: true },
+      { tag: '#LOW111', name: 'Low', clanTag: NERA, townHallLevel: 12, inClan: true },
+    ]);
+    const players = async () => (await call(getSelection, { token: leader })).body.result.players as { tag: string; status: string; squad: string | null; forced: unknown; exclusion: unknown }[];
+    const of = async (tag: string) => (await players()).find((p) => p.tag === tag)!;
+    const body = { squad: 'main', status: 'reserve', reason: '  Late in the month  ' };
+
+    expect((await call(place, { token: leader, params: { tag: 'CCC333' }, body })).status).toBe(403);
+    expect((await call(unplace, { token: leader, params: { tag: 'CCC333' } })).status).toBe(403);
+
+    const placed = await call(place, { token, params: { tag: 'ccc333' }, body });
+    expect(placed.status).toBe(200);
+    expect(placed.body.messages).toEqual([{ key: 'SUCCESS.PLAYER_PLACED' }]);
+    expect(placed.body.result).toMatchObject({ tag: '#CCC333', squad: 'main', status: 'reserve', reason: 'Late in the month', untilRevoked: false, excludedBy: 'chief' });
+    // Without the forced place Carl would start (15 starters for 3 players).
+    expect(await of('#CCC333')).toMatchObject({ status: 'reserve', squad: 'main', forced: { squad: 'main', status: 'reserve', reason: 'Late in the month' } });
+    expect(await of('#BBB222')).toMatchObject({ status: 'starter', forced: null });
+
+    // The only reserve is taken; no overflow line-up; an ineligible player takes no slot.
+    const full = await call(place, { token, params: { tag: 'BBB222' }, body });
+    expect(full.status).toBe(409);
+    expect(full.body.messages).toEqual([{ key: 'ERROR.CWL_PLACE_FULL' }]);
+    for (const [tag, wrong] of [['BBB222', { ...body, squad: 'overflow' }], ['LOW111', { ...body, status: 'starter' }], ['BBB222', { ...body, status: 'bench' }]] as const) {
+      const refused = await call(place, { token, params: { tag }, body: wrong });
+      expect(refused.status).toBe(400);
+      expect(refused.body.messages).toContainEqual(expect.objectContaining({ key: 'ERROR.CWL_PLACE_NOT_VALID' }));
+    }
+    expect((await call(place, { token, params: { tag: 'NOPE11' }, body })).status).toBe(404);
+
+    // Forced again until revoked: still one decision. Excluding replaces it, and the other way round.
+    await call(place, { token, params: { tag: 'CCC333' }, body: { ...body, untilRevoked: true } });
+    expect(await CwlExclusionModel.find({ playerTag: '#CCC333' }).lean()).toEqual([expect.objectContaining({ season: null, place: { squad: 'main', status: 'reserve' } })]);
+    await call(exclude, { token, params: { tag: 'CCC333' }, body: {} });
+    expect(await of('#CCC333')).toMatchObject({ status: 'excluded', forced: null });
+    await call(place, { token, params: { tag: 'CCC333' }, body: { ...body, status: 'starter' } });
+    expect(await of('#CCC333')).toMatchObject({ status: 'starter', exclusion: null, forced: { status: 'starter' } });
+    expect(await CwlExclusionModel.countDocuments({ playerTag: '#CCC333' })).toBe(1);
+
+    // Back to the ranking.
+    const back = await call(unplace, { token, params: { tag: 'CCC333' } });
+    expect(back.status).toBe(200);
+    expect(back.body.messages).toEqual([{ key: 'SUCCESS.PLAYER_PLACEMENT_REMOVED' }]);
+    expect(await of('#CCC333')).toMatchObject({ status: 'starter', forced: null, exclusion: null });
+  });
+});
+
 describe('exclusions from the CWL line-up', () => {
   it('are for administrators and the leader of Crociata Nera, and show in the ranking', async () => {
     await seedAllianceRosters([], ['#LEADER'], ['#CHIEF']);
@@ -852,6 +1183,17 @@ describe('selections by season', () => {
     const reserves = await call(selectionPlayers, { token: member, path: `/api/v1/cwl/selection/players?season=${season}&status=reserve` });
     expect(reserves.status).toBe(200);
     expect(reserves.body.result.items).toHaveLength(3);
+    // The main line-up as a table of its own: the 15 starters, then the 3 reserves, even sorted by score upwards.
+    const main = await call(selectionPlayers, {
+      token: member,
+      path: `/api/v1/cwl/selection/players?season=${season}&group=main&sort=score&order=asc`,
+    });
+    const statuses = main.body.result.items.map((p: { status: string }) => p.status);
+    expect(statuses).toEqual([...Array(15).fill('starter'), ...Array(3).fill('reserve')]);
+    const scores = main.body.result.items.slice(0, 15).map((p: { score: number }) => p.score);
+    expect(scores).toEqual([...scores].sort((a, b) => a - b));
+    const out = await call(selectionPlayers, { token: member, path: `/api/v1/cwl/selection/players?season=${season}&group=out` });
+    expect(out.body.result.total).toBe(1);
     expect((await call(getSelection, { token: leader, path: '/api/v1/cwl/selection?season=2020-01' })).status).toBe(404);
 
     // The draft of the announcement: the 15 starters and 3 reserves, Red from Crociata Rossa among them.
@@ -862,6 +1204,24 @@ describe('selections by season', () => {
     expect(data.starters).toHaveLength(15);
     expect(data.reserves).toHaveLength(3);
     expect(data.starters[0]).toEqual({ name: 'Red', townHallLevel: 17, clanTag: ROSSA });
+  });
+
+  it('is closed by hand only with every line-up complete, by the scheduler as it is', async () => {
+    await seedAllianceRosters([], [], ['#CHIEF']);
+    const token = await register('chief', ['#CHIEF']);
+    // 10 eligible players for 15 starters.
+    await PlayerModel.create(
+      Array.from({ length: 10 }, (_, i) => ({ tag: `#F${String(i).padStart(3, '0')}`, name: `Few ${i}`, clanTag: NERA, townHallLevel: 17, inClan: true })),
+    );
+    const now = new Date();
+    const season = await ensureOpenSelection(now);
+    const reply = await call(closeRoute, { token, params: { season } });
+    expect(reply.status).toBe(400);
+    expect(reply.body.messages.map((m: { key: string }) => m.key)).toEqual(['ERROR.CWL_LINEUP_INCOMPLETE']);
+    expect(await CwlSelectionModel.exists({ season, state: 'open' })).not.toBeNull();
+    // Its CWL started: closed anyway, with the starters there are.
+    await CwlSeasonModel.create({ season, clanTag: NERA, state: 'inWar', lastSyncedAt: now });
+    expect(await syncCwlSelections(now)).toEqual([season]);
   });
 
   it('closes with a line-up picked by hand, dropped when the selection is opened again', async () => {
@@ -910,6 +1270,85 @@ describe('selections by season', () => {
     const again = (await getCwlSelection(season)).players;
     expect(again.find((p) => p.tag === bench)).toMatchObject({ status: 'bench', automaticStatus: null });
     expect(again.every((p) => p.automaticStatus === null)).toBe(true);
+  });
+
+  it('closes both line-ups, and lets the leader of the overflow clan pick its own until its CWL starts', async () => {
+    await seedAllianceRosters(['#MEMBER'], [], ['#CHIEF']);
+    await ClanRosterModel.updateOne(
+      { clanTag: ROSSA },
+      { $set: { memberTags: ['#REDCHIEF'], leaderTags: ['#REDCHIEF'], chiefTags: ['#REDCHIEF'], syncedAt: new Date() } },
+    );
+    resetClanAccessCache();
+    const [member, chief, redChief] = [await register('member', ['#MEMBER']), await register('chief', ['#CHIEF']), await register('redchief', ['#REDCHIEF'])];
+    await CwlSelectionRulesModel.updateOne(
+      {},
+      { $set: { rules: { ...RULES, eligibility: { ...RULES.eligibility, townHalls: [17, 18] }, overflow: { enabled: true, starters: 15, reserves: 3, townHalls: [16], priority: 'mainReserves' } } } },
+    );
+    await seedPlayers();
+    await PlayerModel.create(
+      Array.from({ length: 16 }, (_, i) => ({ tag: `#R${String(i).padStart(3, '0')}`, name: `Red ${i}`, clanTag: ROSSA, townHallLevel: 16, inClan: true })),
+    );
+    const now = new Date();
+    const season = await ensureOpenSelection(now);
+    const put = (token: string, body: unknown, at = season) => call(lineupRoute, { token, params: { season: at }, body });
+    const tagsOf = (players: { tag: string; status: string; squad: string | null }[], squad: string, status: string) =>
+      players.filter((p) => p.squad === squad && p.status === status).map((p) => p.tag);
+
+    // Open: nothing to change yet.
+    const early = await put(chief, { squad: 'main', starters: [], reserves: [] });
+    expect(early.status).toBe(409);
+    expect(early.body.messages).toEqual([{ key: 'ERROR.CWL_SELECTION_NOT_CLOSED' }]);
+
+    const closed = await call(closeRoute, { token: chief, params: { season } });
+    expect(closed.status).toBe(200);
+    const result = closed.body.result;
+    expect(result).toMatchObject({ starters: 15, reserves: 3, overflow: { clanTag: ROSSA, starters: 15, reserves: 3 }, editableLineups: ['main', 'overflow'] });
+    // One draft per clan.
+    const drafts = await AnnouncementModel.find({ kind: 'lineup', subject: season }).lean();
+    expect(drafts.map((d) => d.clanTag).sort()).toEqual([NERA, ROSSA].sort());
+    const redDraft = drafts.find((d) => d.clanTag === ROSSA)!.data as { starters: unknown[]; reserves: unknown[] };
+    expect([redDraft.starters.length, redDraft.reserves.length]).toEqual([15, 1]);
+
+    const redStarters = tagsOf(result.players, 'overflow', 'starter');
+    const [redReserve] = tagsOf(result.players, 'overflow', 'reserve');
+    const mainReserve = tagsOf(result.players, 'main', 'reserve')[0]!;
+    // The leader of Rossa picks Rossa's line-up only; members pick none.
+    for (const [token, squad] of [[member, 'overflow'], [redChief, 'main']] as const) {
+      const denied = await put(token, { squad, starters: redStarters, reserves: [] });
+      expect(denied.status).toBe(403);
+      expect(denied.body.messages).toEqual([{ key: 'ERROR.CWL_LINEUP_ACCESS_REQUIRED' }]);
+    }
+    // A player of the other line-up, or of a town hall it does not take, is refused.
+    for (const starters of [[...redStarters.slice(1), mainReserve], redStarters.slice(1)]) {
+      const refused = await put(redChief, { squad: 'overflow', starters, reserves: [] });
+      expect(refused.status).toBe(400);
+      expect(refused.body.messages).toEqual([{ key: 'ERROR.CWL_LINEUP_NOT_VALID' }]);
+    }
+
+    // The reserve starts in place of the first starter, who goes to the bench.
+    const saved = await put(redChief, { squad: 'overflow', starters: [...redStarters.slice(1), redReserve], reserves: [] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.messages).toEqual([{ key: 'SUCCESS.CWL_LINEUP_SAVED' }]);
+    const byTag = new Map((saved.body.result.players as { tag: string }[]).map((p) => [p.tag, p]));
+    expect(byTag.get(redReserve!)).toMatchObject({ status: 'starter', squad: 'overflow', automaticStatus: 'reserve', automaticSquad: 'overflow' });
+    expect(byTag.get(redStarters[0]!)).toMatchObject({ status: 'bench', squad: null, automaticStatus: 'starter', automaticSquad: 'overflow' });
+    // The main line-up stays as it was.
+    expect(tagsOf(saved.body.result.players, 'main', 'starter')).toEqual(tagsOf(result.players, 'main', 'starter'));
+    expect(saved.body.result.overflow).toMatchObject({ reserves: 0 });
+    // Rossa's draft is prepared again; Nera's is kept.
+    const after = await AnnouncementModel.find({ kind: 'lineup', subject: season, state: 'draft' }).lean();
+    expect(after.filter((d) => d.clanTag === ROSSA)).toHaveLength(1);
+    expect((after.find((d) => d.clanTag === ROSSA)!.data as { starters: { name: string }[] }).starters.map((p) => p.name)).toContain(
+      result.players.find((p: { tag: string }) => p.tag === redReserve).name,
+    );
+    expect(after.find((d) => d.clanTag === NERA)!.key).toBe(drafts.find((d) => d.clanTag === NERA)!.key);
+
+    // Rossa's CWL started: its line-up is locked, Nera's can still change.
+    await CwlSeasonModel.create({ season, clanTag: ROSSA, state: 'preparation', lastSyncedAt: now });
+    const locked = await put(chief, { squad: 'overflow', starters: redStarters, reserves: [] });
+    expect(locked.status).toBe(409);
+    expect(locked.body.messages).toEqual([{ key: 'ERROR.CWL_LINEUP_LOCKED' }]);
+    expect((await getCwlSelection(season)).editableLineups).toEqual(['main']);
   });
 
   it('reads a ranking frozen before manual line-ups as moved by nobody', async () => {
@@ -1219,6 +1658,24 @@ describe('rules of the ranking', () => {
     expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, minWarAttacks: 3 } })).status).toBe(400);
     expect((await put({ ...DEFAULT_RULES, eligibility: { ...DEFAULT_RULES.eligibility, minWarAttacks: 2 } })).status).toBe(200);
     expect((await put({ ...DEFAULT_RULES, league: { ...DEFAULT_RULES.league, extra: 1 } })).status).toBe(400);
+    // The overflow line-up needs a town hall only while on, and at most 50 players.
+    const overflow = (o: Partial<SelectionRules['overflow']>) => put({ ...DEFAULT_RULES, overflow: { ...DEFAULT_RULES.overflow, ...o } });
+    expect((await overflow({ enabled: true, townHalls: [] })).body.messages).toContainEqual({
+      key: 'ERROR.CWL_RULES_TOWN_HALL_REQUIRED',
+      field: 'rules.overflow.townHalls',
+    });
+    expect((await overflow({ enabled: false, townHalls: [] })).status).toBe(200);
+    expect((await overflow({ starters: 30, reserves: 21 })).body.messages).toContainEqual({
+      key: 'ERROR.CWL_RULES_TOO_MANY_RESERVES',
+      field: 'rules.overflow.reserves',
+    });
+    expect((await overflow({ priority: 'random' as never })).status).toBe(400);
+    expect((await overflow({ enabled: true, townHalls: [17, 16, 17], priority: 'overflowStarters' })).body.result.rules.overflow).toEqual({
+      ...DEFAULT_RULES.overflow,
+      enabled: true,
+      townHalls: [16, 17],
+      priority: 'overflowStarters',
+    });
   });
 
   it('take 15 or 30 starters and reserves up to 50 players together', async () => {

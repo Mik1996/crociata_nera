@@ -87,8 +87,17 @@ export interface PdfCell {
 /** `strong`: bold; `danger`: bold red (something missing); `muted`: grey. */
 export type PdfEmphasis = 'strong' | 'danger' | 'muted';
 
-/** Colour of a group: a band on the left of its rows and its heading. */
-export type PdfAccent = 'starter' | 'reserve';
+/** Colours of a group given by the page: the band and heading text, the heading's dark fill. */
+export interface PdfAccentColors {
+  color: string;
+  tint: string;
+}
+
+/**
+ * Colour of a group: a band on the left of its rows and its heading (`starter`/`reserve`: the
+ * theme's, or colours of the page's own, e.g. those of a clan).
+ */
+export type PdfAccent = 'starter' | 'reserve' | PdfAccentColors;
 
 export interface PdfRowGroup<T> {
   title?: string;

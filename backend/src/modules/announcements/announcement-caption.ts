@@ -167,9 +167,9 @@ function lineupLayout(t: AnnouncementTexts, data: LineupData, layout: LineupLayo
   lines.push('');
   if ([...data.starters, ...data.reserves].some((p) => p.clanTag !== data.clanTag))
     lines.push(c.move);
-  // Who was not picked plays the CWL in the clan with that role, when there is one.
+  // Who was not picked plays the CWL in the clan with that role, when there is one (not in its own line-up).
   const others = clanWithRole(ClanRole.CWL_OVERFLOW);
-  if (others) lines.push(c.others(clanName(others)), '');
+  if (others && others !== data.clanTag) lines.push(c.others(clanName(others)), '');
   lines.push(withSite(c.footer));
   return lines.join('\n');
 }

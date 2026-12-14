@@ -551,7 +551,10 @@
     "ANNOUNCEMENT_UNSCHEDULED": "Programmazione annullata: lo pubblicherai tu.",
     "RSVP_BUTTONS_ADDED": "Pulsanti di adesione aggiunti.",
     "RSVP_BUTTONS_REMOVED": "Pulsanti di adesione tolti.",
-    "CWL_RULES_SAVED": "Regole salvate: la classifica della selezione aperta le segue già."
+    "CWL_RULES_SAVED": "Regole salvate: la classifica della selezione aperta le segue già.",
+    "CWL_LINEUP_SAVED": "Formazione salvata: la bozza dell'annuncio è stata preparata di nuovo.",
+    "PLAYER_PLACED": "Giocatore spostato nello schieramento CWL.",
+    "PLAYER_PLACEMENT_REMOVED": "Il giocatore torna al posto dato dalla classifica."
   },
   "ERROR": {
     "UNAUTHORIZED": "Devi accedere per continuare.",
@@ -655,13 +658,18 @@
     "CWL_SELECTION_NOT_CLOSED": "Le selezioni di questa stagione sono già aperte.",
     "CWL_SELECTION_CANNOT_REOPEN": "Non si possono più riaprire: la lega è già iniziata o è stata chiusa una stagione successiva.",
     "CWL_LINEUP_NOT_VALID": "La formazione non è valida: controlla titolari e riserve (al massimo 15 e 3, solo giocatori idonei) e riprova.",
+    "CWL_LINEUP_INCOMPLETE": "Ogni formazione deve avere tutti i suoi titolari (15 o 30) per chiudere le selezioni: non ci sono abbastanza giocatori idonei. Cambia i municipi o le condizioni nelle impostazioni.",
     "CWL_LINEUP_SIZE_NOT_VALID": "La formazione può avere solo 15 o 30 titolari.",
     "CWL_RULES_TOO_MANY_RESERVES": "Titolari e riserve possono essere al massimo 50.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "Questo annuncio non è un annuncio di guerra.",
     "SCHEDULE_IN_THE_PAST": "L'ora di pubblicazione deve essere nel futuro.",
     "CWL_RULES_TOTAL_NOT_100": "I punti massimi delle regole devono sommare esattamente 100.",
     "CWL_RULES_TOWN_HALL_REQUIRED": "Scegli almeno un municipio idoneo.",
-    "CWL_RULES_PENALTY_CAP_TOO_LOW": "Il massimo della penalità non può essere inferiore ai punti tolti per un attacco."
+    "CWL_RULES_PENALTY_CAP_TOO_LOW": "Il massimo della penalità non può essere inferiore ai punti tolti per un attacco.",
+    "CWL_LINEUP_LOCKED": "Non si può più cambiare: la lega di questo clan è già iniziata.",
+    "CWL_LINEUP_ACCESS_REQUIRED": "Questa formazione la cambiano solo gli amministratori, il capo del clan principale e il capo del suo clan.",
+    "CWL_PLACE_NOT_VALID": "Questo posto non esiste nello schieramento (seconda formazione spenta o nessuna riserva), oppure il giocatore non è idoneo.",
+    "CWL_PLACE_FULL": "Tutti i posti di questo tipo sono già presi da giocatori spostati a mano: rimettine prima uno in classifica."
   },
   "welcome": {
     "clanLevel": "Livello {{n}}",
@@ -1544,8 +1552,7 @@
     "summary": "Riepilogo",
     "legend": {
       "starter": "Titolari: {{n}}/{{max}}",
-      "reserve": "Riserve: {{n}}/{{max}}",
-      "excluded": "Esclusi: {{n}}"
+      "reserve": "Riserve: {{n}}/{{max}}"
     },
     "facts": {
       "townHall": "Municipi idonei",
@@ -1564,11 +1571,12 @@
         "title": "Chi è idoneo",
         "text": "I giocatori di {{clans}} che rispettano tutte queste condizioni; gli altri restano in fondo alla classifica.",
         "townHall": "Municipio {{townHalls}}",
-        "attacksOne": "Almeno un attacco in ogni guerra normale giocata negli ultimi {{days}} giorni",
-        "attacksBoth": "Entrambi gli attacchi in ogni guerra normale giocata negli ultimi {{days}} giorni",
+        "attacksOne": "Almeno un attacco in ogni guerra normale finita negli ultimi {{days}} giorni (quella in corso non conta)",
+        "attacksBoth": "Entrambi gli attacchi in ogni guerra normale finita negli ultimi {{days}} giorni (quella in corso non conta)",
         "preference": "Preferenza guerra «dentro»",
         "missed": "Attacchi saltati nell'ultima CWL: al massimo {{n}}",
-        "notExcluded": "Non esclusi"
+        "notExcluded": "Non esclusi",
+        "townHallTwo": "Municipio {{townHalls}} per {{main}}, {{overflowTownHalls}} per {{clan}}"
       },
       "cwl": {
         "title": "Ultima CWL",
@@ -1629,13 +1637,19 @@
         "title": "Squadra",
         "text": "I primi {{starters}} idonei sono i titolari (blu), i {{reserves}} successivi sono le riserve (verde).",
         "textOne": "I primi {{starters}} idonei sono i titolari (blu), il successivo è la riserva (verde).",
-        "textNone": "I primi {{starters}} idonei sono i titolari (blu); nessuna riserva."
+        "textNone": "I primi {{starters}} idonei sono i titolari (blu); nessuna riserva.",
+        "titleOf": "Squadra di {{clan}}"
       },
       "updatedAt": "Regole aggiornate il {{date}}.",
-      "original": "Regole originali del sito."
+      "original": "Regole originali del sito.",
+      "overflow": {
+        "mainReserves": "Dopo i titolari e le riserve di {{main}}, i migliori rimasti tra i municipi {{townHalls}} formano la squadra di {{clan}}: {{lineup}}. Se un municipio vale per entrambe, i migliori vanno in {{main}} e i successivi in {{clan}}.",
+        "overflowStarters": "Dopo i titolari di {{main}}, i migliori rimasti tra i municipi {{townHalls}} sono i titolari di {{clan}}; poi vengono le riserve di {{main}} e quelle di {{clan}} ({{lineup}}). Se un municipio vale per entrambe, i migliori vanno in {{main}} e i successivi in {{clan}}.",
+        "onlyOne": "Ogni giocatore sta in una sola formazione: in Lega si gioca con un solo clan per stagione.",
+        "move": "Chi è in formazione deve stare nel clan della sua squadra prima dell'iscrizione alla Lega."
+      }
     },
     "generatedAt": "Calcolata il {{date}}",
-    "ranking": "Classifica ({{n}})",
     "status": "Ruolo in Lega",
     "statuses": {
       "starter": "Titolare",
@@ -1652,7 +1666,11 @@
     "excludedBy": "Escluso da {{name}}",
     "flags": {
       "newcomer": "Nuovo",
-      "newcomerHint": "Nel clan dal {{date}}"
+      "newcomerHint": "Nel clan dal {{date}}",
+      "move": "Da spostare in {{clan}}",
+      "wouldStart": "Sarebbe titolare in {{clan}}",
+      "wouldStartHint": "È tra le riserve di {{main}} ma ha più punti dell'ultimo titolare di {{clan}}: con una sola formazione per stagione, da riserva di {{main}} non gioca in {{clan}}.",
+      "onlyMain": "Idoneo solo per {{clan}}, posti esauriti"
     },
     "parts": {
       "cwlCommendations": "Encomi ultima CWL",
@@ -1703,7 +1721,9 @@
       "cwl": "Media CWL",
       "cwlAttacks": "{{attacks}} attacchi in {{wars}} guerre",
       "war": "Media guerre",
-      "subtitleNoReserves": "I {{starters}} giocatori da schierare in Lega, dalla classifica dei clan {{allianceOf}}."
+      "subtitleNoReserves": "I {{starters}} giocatori da schierare in Lega, dalla classifica dei clan {{allianceOf}}.",
+      "squadStartersTitle": "Formazione CWL - Titolari {{clan}}",
+      "squadReservesTitle": "Formazione CWL - Riserve {{clan}}"
     },
     "season": "Stagione",
     "state": {
@@ -1721,7 +1741,8 @@
       "closedNote": "Questa è la classifica com'era alla chiusura: non cambia più.",
       "close": "Chiudi selezioni",
       "reopen": "Riapri",
-      "movedByHand": "Formazione ritoccata a mano alla chiusura · giocatori spostati: {{n}}."
+      "movedByHand": "Formazione ritoccata a mano alla chiusura · giocatori spostati: {{n}}.",
+      "editLineup": "Formazione {{clan}}"
     },
     "decision": {
       "close": {
@@ -1733,18 +1754,33 @@
         "title": "Riaprire le selezioni di {{season}}?",
         "intro": "La classifica torna a seguire i dati di ogni giorno. La bozza dell'annuncio non ancora pubblicata verrà eliminata e le selezioni del mese successivo aspetteranno la nuova chiusura.",
         "confirm": "Riapri"
+      },
+      "lineup": {
+        "title": "Cambiare la formazione di {{clan}}?",
+        "intro": "Sposta i giocatori tra titolari, riserve e fuori: qui ci sono quelli della formazione di {{clan}} e chi è libero di entrarci. L'altra formazione non cambia; la bozza dell'annuncio non ancora pubblicata verrà preparata di nuovo.",
+        "confirm": "Salva formazione"
       }
     },
     "untilRevoked": "Fino a revoca",
     "thisSeason": "Solo per questa stagione",
     "lineupEditor": {
       "title": "Formazione",
-      "hint": "È la classifica di adesso: puoi spostare i giocatori tra titolari, riserve e fuori prima di chiudere. I titolari devono essere {{starters}}, come scelto nella formazione; le riserve quante vuoi (anche nessuna). Le modifiche valgono solo per questa chiusura: se riapri le selezioni torna la classifica.",
       "reset": "Ripristina classifica",
       "was": "era: {{place}}",
-      "starters": "Titolari: {{n}}",
-      "reserves": "Riserve: {{n}}",
-      "wrongStarters": "Hai selezionato {{n}} titolari: devono essere {{required}}."
+      "hintDrag": "Trascina i giocatori da una colonna all'altra, oppure usa ⋮ su un giocatore: puoi spostare chiunque in qualsiasi formazione, titolare o riserva. Ogni formazione deve avere esattamente i suoi titolari; le riserve quante vuoi, anche nessuna. Le modifiche valgono solo per questa chiusura.",
+      "notEnough": "Non ci sono abbastanza giocatori idonei: servono {{required}} titolari, ce ne sono {{n}}. Cambia i municipi o le condizioni nelle impostazioni.",
+      "incomplete": "{{clan}}: {{n}} titolari su {{required}}.",
+      "missing": "mancano {{n}}",
+      "tooMany": "{{n}} di troppo",
+      "dropHere": "Trascina qui",
+      "moveTo": "Sposta in…",
+      "moveMenu": "Sposta {{name}}",
+      "lane": {
+        "starter": "Titolari",
+        "reserve": "Riserve",
+        "bench": "Idonei non schierati",
+        "benchTitle": "Fuori"
+      }
     },
     "movedByHand": "Spostato a mano alla chiusura (in classifica: {{place}}).",
     "byHand": "A mano",
@@ -1759,6 +1795,35 @@
       "warAttacks": "Attacchi mancati in guerra",
       "warPreference": "Preferenza guerra «fuori»",
       "cwlMissed": "Troppi attacchi saltati nell'ultima CWL"
+    },
+    "lineupTwo": "{{main}}: {{mainLineup}} · {{clan}}: {{lineup}}",
+    "reason": "Motivo",
+    "benchReason": "Idoneo, posti esauriti",
+    "tables": {
+      "lineup": "{{clan}} · Titolari {{starter}}/{{starters}} · Riserve {{reserve}}/{{reserves}}",
+      "out": "Fuori formazione ({{n}})"
+    },
+    "moveAction": "Sposta",
+    "backToRanking": "Rimetti in classifica",
+    "forced": "Spostato a mano",
+    "forcedBy": "Spostato da {{name}}",
+    "forcedIdle": "Spostato come {{place}}: posto non disponibile",
+    "places": {
+      "starter": "Titolare in {{clan}}",
+      "reserve": "Riserva in {{clan}}"
+    },
+    "placeText": {
+      "starter": "titolare in {{clan}}",
+      "reserve": "riserva in {{clan}}"
+    },
+    "place": {
+      "title": "Sposta {{name}}",
+      "intro": "{{name}} sarà {{place}}: prende il posto prima degli altri, che restano alla classifica. Il punteggio e la posizione in classifica non cambiano.",
+      "confirm": "Sposta",
+      "reasonHint": "Ad esempio: serve per le basi più difficili",
+      "untilRevoked": "Sposta fino a revoca",
+      "seasonHint": "Vale solo per le selezioni di questa stagione: dal mese dopo il posto lo decide di nuovo la classifica.",
+      "untilRevokedHint": "Vale anche per le stagioni successive, finché non lo rimetti in classifica."
     }
   },
   "publishing": {
@@ -2220,6 +2285,7 @@
     },
     "sections": {
       "lineup": "Formazione",
+      "lineupEligibility": "Formazione e idoneità",
       "eligibility": "Chi può essere schierato",
       "attackQuality": "Qualità di un attacco",
       "cwl": "Ultima CWL",
@@ -2228,7 +2294,8 @@
       "heroes": "Eroi",
       "townHall": "Municipio",
       "league": "Lega",
-      "penalties": "Penalità"
+      "penalties": "Penalità",
+      "overflow": "Seconda formazione"
     },
     "lineup": {
       "intro": "Quanti giocatori schierare in Lega e quante riserve tenere pronte, al massimo 50 in tutto. Non conta nei 100 punti.",
@@ -2240,7 +2307,7 @@
       "pickTop": "I {{n}} più alti",
       "townHallRequired": "Scegli almeno un municipio.",
       "minWarAttacks": "Attacchi in ogni guerra normale",
-      "minWarAttacksHint": "Ogni guerra della finestra a cui il giocatore ha partecipato (almeno una).",
+      "minWarAttacksHint": "Ogni guerra finita della finestra a cui il giocatore ha partecipato (almeno una); quella in preparazione o in corso non conta.",
       "attacksPerWar": {
         "0": "Nessun minimo",
         "1": "Almeno 1",
@@ -2333,7 +2400,11 @@
       "changes": "{{n}} valori cambiati",
       "none": "nessuno",
       "yes": "sì",
-      "no": "no"
+      "no": "no",
+      "priority": {
+        "mainReserves": "prima le riserve",
+        "overflowStarters": "prima i titolari"
+      }
     },
     "fields": {
       "lineup": {
@@ -2385,6 +2456,31 @@
         "bronze": "bronzo",
         "silver": "argento",
         "gold": "oro"
+      },
+      "overflow": {
+        "enabled": "Attiva",
+        "starters": "Titolari",
+        "reserves": "Riserve",
+        "townHalls": "Municipi idonei",
+        "priority": "Dopo i titolari del clan principale"
+      }
+    },
+    "overflow": {
+      "off": "Spenta",
+      "intro": "Una formazione per il clan della «Lega degli esclusi», con i migliori giocatori che restano fuori da quella di {{main}}. Non conta nei 100 punti: il punteggio è lo stesso per tutti.",
+      "noClan": "Nessun clan ha il ruolo «Lega degli esclusi»: assegnalo in Amministrazione › Clan, altrimenti questa formazione non viene usata.",
+      "enabled": "Prepara anche la formazione di {{clan}}",
+      "someClan": "un secondo clan",
+      "townHalls": "Municipi idonei per questa formazione",
+      "shared": "TH {{levels}} vale per entrambe: i migliori vanno in {{main}}, i successivi in {{clan}}.",
+      "priorityLabel": "Dopo i titolari di {{main}}",
+      "priority": {
+        "mainReserves": "Prima le riserve",
+        "overflowStarters": "Prima i titolari"
+      },
+      "priorityHint": {
+        "mainReserves": "Le riserve di {{main}} si scelgono prima dei titolari di {{clan}}: riserve più forti, ma {{clan}} schiera chi resta.",
+        "overflowStarters": "I titolari di {{clan}} si scelgono prima delle riserve di {{main}}: {{clan}} più forte, riserve di {{main}} più deboli."
       }
     }
   },

@@ -9,12 +9,17 @@ import {
   BaseResult,
   CwlExclusion,
   CwlLineup,
+  CwlLineups,
   CwlRanking,
   CwlRulesState,
   CwlSelection,
+  CwlForcedPlace,
+  CwlLineupPlace,
+  CwlSelectionGroup,
   CwlSelectionPlayer,
   CwlSelectionRules,
   CwlSelectionView,
+  CwlSquad,
 } from './backend-api.types';
 
 /**
@@ -27,10 +32,14 @@ import {
 export abstract class CwlSelectionService {
   /** The selection of a season, with the caller's permissions; the open one when `season` is left out. */
   abstract get(season?: string): Observable<CwlSelectionView>;
-  /** The players of a selection as a table, filtered, sorted and paged by the backend. */
+  /**
+   * The players of a selection as a table, filtered, sorted and paged by the backend; one `group` only
+   * when given (a line-up lists its starters before its reserves).
+   */
   abstract getPlayersTable(
     query: TableQuery,
     season?: string,
+    group?: CwlSelectionGroup,
   ): Observable<TablePage<CwlSelectionPlayer>>;
   /**
    * Excludes a player from the open selection, or from every season `untilRevoked`
@@ -44,11 +53,28 @@ export abstract class CwlSelectionService {
   /** Takes an excluded player back into the line-up (`permissions.manage`). */
   abstract readmit(tag: string): Observable<void>;
   /**
-   * Closes the open selection: its ranking is frozen, the next season opens (`permissions.manage`).
-   * `lineup`: starters and reserves picked by hand (the other eligible players go to the bench);
-   * `null`: the ranking's. Reopening the selection drops them.
+   * Forces a player into a place of a line-up of the open selection, or of every season
+   * `untilRevoked` (`permissions.manage`); replaces an exclusion or another forced place.
    */
-  abstract close(season: string, lineup?: CwlLineup | null): Observable<CwlSelection>;
+  abstract place(
+    tag: string,
+    place: CwlLineupPlace,
+    reason: string | null,
+    untilRevoked: boolean,
+  ): Observable<CwlForcedPlace>;
+  /** The ranking places the player again: their forced place (or exclusion) goes. */
+  abstract unplace(tag: string): Observable<void>;
+  /**
+   * Closes the open selection: its ranking is frozen, the next season opens (`permissions.manage`).
+   * `lineups`: the main clan's and the overflow clan's line-ups picked by hand (the other eligible
+   * players go to the bench); one left out is filled from the ranking. Reopening drops them.
+   */
+  abstract close(season: string, lineups?: CwlLineups): Observable<CwlSelection>;
+  /**
+   * Picks again one line-up of a closed selection while its clan's CWL has not started
+   * (`permissions.lineups`, `editableLineups`); the other line-up stays as it is.
+   */
+  abstract updateLineup(season: string, squad: CwlSquad, lineup: CwlLineup): Observable<CwlSelection>;
   /** Opens a closed selection again, while its CWL has not started (`permissions.manage`). */
   abstract reopen(season: string): Observable<CwlSelection>;
   /** The rules of the ranking, the original ones and their history (`permissions.manage`). */
@@ -80,11 +106,18 @@ export class HttpCwlSelectionService extends CwlSelectionService {
       .pipe(map((response) => response.result!));
   }
 
-  getPlayersTable(query: TableQuery, season?: string): Observable<TablePage<CwlSelectionPlayer>> {
-    const params = tableQueryParams(query);
+  getPlayersTable(
+    query: TableQuery,
+    season?: string,
+    group?: CwlSelectionGroup,
+  ): Observable<TablePage<CwlSelectionPlayer>> {
     return this.http
       .get<BaseResult<TablePage<CwlSelectionPlayer>>>(`${this.url}/players`, {
-        params: season ? { ...params, season } : params,
+        params: {
+          ...tableQueryParams(query),
+          ...(season ? { season } : {}),
+          ...(group ? { group } : {}),
+        },
         context: noCache(),
       })
       .pipe(map((response) => response.result!));
@@ -96,9 +129,21 @@ export class HttpCwlSelectionService extends CwlSelectionService {
       .pipe(map((response) => response.result!));
   }
 
-  close(season: string, lineup: CwlLineup | null = null): Observable<CwlSelection> {
+  close(season: string, lineups: CwlLineups = {}): Observable<CwlSelection> {
     return this.http
-      .post<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/close`, { lineup })
+      .post<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/close`, {
+        lineup: lineups.main ?? null,
+        overflowLineup: lineups.overflow ?? null,
+      })
+      .pipe(map((response) => response.result!));
+  }
+
+  updateLineup(season: string, squad: CwlSquad, lineup: CwlLineup): Observable<CwlSelection> {
+    return this.http
+      .put<BaseResult<CwlSelection>>(`${this.url}/${encodeURIComponent(season)}/lineup`, {
+        squad,
+        ...lineup,
+      })
       .pipe(map((response) => response.result!));
   }
 
@@ -131,8 +176,27 @@ export class HttpCwlSelectionService extends CwlSelectionService {
     return this.http.delete<BaseResult<null>>(this.exclusionUrl(tag)).pipe(map(() => undefined));
   }
 
+  place(
+    tag: string,
+    place: CwlLineupPlace,
+    reason: string | null,
+    untilRevoked: boolean,
+  ): Observable<CwlForcedPlace> {
+    return this.http
+      .put<BaseResult<CwlForcedPlace>>(this.placementUrl(tag), { ...place, reason, untilRevoked })
+      .pipe(map((response) => response.result!));
+  }
+
+  unplace(tag: string): Observable<void> {
+    return this.http.delete<BaseResult<null>>(this.placementUrl(tag)).pipe(map(() => undefined));
+  }
+
   /** The tag goes in the path without `#`. */
   private exclusionUrl(tag: string): string {
     return `${this.url}/exclusions/${encodeURIComponent(tag.replace(/^#/, ''))}`;
+  }
+
+  private placementUrl(tag: string): string {
+    return `${this.url}/placements/${encodeURIComponent(tag.replace(/^#/, ''))}`;
   }
 }

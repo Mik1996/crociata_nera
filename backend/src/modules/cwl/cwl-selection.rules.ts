@@ -4,6 +4,7 @@ import {
   cwlMaxPoints,
   GradedBonus,
   leagueBandOf,
+  OverflowPriority,
   SelectionRules,
   SingleBonus,
   topTownHall,
@@ -32,11 +33,20 @@ import {
  * (leader, co-leader, elder, member).
  *
  * Candidates: the current members of every clan of the alliance.
- * Eligible: a town hall picked, the other conditions of the rules met, and not excluded by an
- * administrator. Excluded players keep their place in the ranking but take no slot.
+ * Eligible: a town hall picked (for the main clan's line-up or the overflow clan's), the other
+ * conditions of the rules met, and not excluded by an administrator. Excluded players keep their
+ * place in the ranking but take no slot.
+ *
+ * Line-ups ({@link assignLineups}): the main clan's starters are the best players eligible for it,
+ * then come its reserves and the overflow clan's starters (in the order of `overflow.priority`), then
+ * the overflow clan's reserves, each from the best players not picked yet among those eligible for
+ * that line-up. A player is in one line-up at most (the game allows one CWL per season).
  */
 
 export type SelectionStatus = 'starter' | 'reserve' | 'bench' | 'ineligible' | 'excluded';
+
+/** The two line-ups of a selection: the main clan's and the overflow clan's (`cwlOverflow` role). */
+export type LineupSquad = 'main' | 'overflow';
 
 /** Why a player cannot take a slot (exclusions aside). */
 export type IneligibleReason = 'townHall' | 'warAttacks' | 'warPreference' | 'cwlMissed';
@@ -77,6 +87,18 @@ export interface Exclusion {
   excludedAt: string;
 }
 
+/** A place of a line-up: starter or reserve of the main or the overflow clan. */
+export interface LineupPlace {
+  squad: LineupSquad;
+  status: 'starter' | 'reserve';
+}
+
+/**
+ * A player forced by an administrator into a place of a line-up, with the reason and duration of an
+ * {@link Exclusion} (`excludedBy`/`excludedAt`: who decided it, when).
+ */
+export interface ForcedPlace extends Exclusion, LineupPlace {}
+
 /** Home village league (`leagueTier`): the id orders the leagues from lowest to highest. */
 export interface League {
   id: number;
@@ -114,11 +136,15 @@ export interface SelectionCandidate {
   /** When the player (last) joined the clans of the alliance; `null` when unknown. */
   joinedAt: Date | null;
   exclusion: Exclusion | null;
+  /** Place forced by an administrator; `null`: the ranking decides. */
+  forced: ForcedPlace | null;
 }
 
 /** What the clan looks like, for the parts that compare players. */
 export interface SelectionContext {
   now: Date;
+  /** The clan with the `cwlOverflow` role; `null`: no overflow line-up, whatever the rules say. */
+  overflowClanTag: string | null;
   /** Highest level of each home village hero (from the game), for the heroes nobody has yet too. */
   heroMaxLevels: Map<string, number>;
 }
@@ -150,7 +176,11 @@ export interface SelectionRow {
   townHallLevel: number | null;
   eligible: boolean;
   status: SelectionStatus;
-  /** Why the player cannot take a slot; `null` when eligible (or only excluded). */
+  /** Line-up of a starter or reserve; `null` for the others. */
+  squad: LineupSquad | null;
+  /** Line-ups the player may take a slot in (none when ineligible; excluded players keep theirs). */
+  squads: LineupSquad[];
+  /** Why the player cannot take a slot in any line-up; `null` when eligible for one (or only excluded). */
   ineligibleReason: IneligibleReason | null;
   score: number;
   breakdown: ScoreBreakdown;
@@ -179,10 +209,17 @@ export interface SelectionRow {
   activity: { joinedAt: string | null; newcomer: boolean };
   exclusion: Exclusion | null;
   /**
+   * Place forced by an administrator (taken before the ranking fills the others, when its line-up is in
+   * the plan and has room); `null`: the ranking decides.
+   */
+  forced: ForcedPlace | null;
+  /**
    * The place the ranking gave, when whoever closed the selection changed it by hand
    * ({@link applyLineup}); `null` otherwise.
    */
   automaticStatus: SelectionStatus | null;
+  /** The line-up the ranking gave, with {@link automaticStatus}; `null` when not moved or when it gave none. */
+  automaticSquad: LineupSquad | null;
 }
 
 const DAY_MS = 86_400_000;
@@ -308,10 +345,32 @@ export function isNewcomer(c: SelectionCandidate, now: Date, rules: SelectionRul
   return !!c.joinedAt && now.getTime() - c.joinedAt.getTime() < newcomerDays * DAY_MS;
 }
 
-/** Why a candidate cannot take a slot; `null` when eligible (exclusions aside). */
-export function ineligibleReason(c: SelectionCandidate, rules: SelectionRules): IneligibleReason | null {
-  const { townHalls, minWarAttacks, warPreferenceIn, maxCwlMissedAttacks } = rules.eligibility;
-  if (c.townHallLevel === null || !townHalls.includes(c.townHallLevel)) return 'townHall';
+/** The overflow line-up is in use: switched on in the rules and a clan has the `cwlOverflow` role. */
+export function overflowInUse(rules: SelectionRules, overflowClanTag: string | null): boolean {
+  return !!overflowClanTag && rules.overflow.enabled;
+}
+
+/** Line-ups whose town halls include the candidate's (the other conditions aside). */
+export function townHallSquads(townHallLevel: number | null, rules: SelectionRules, overflow: boolean): LineupSquad[] {
+  if (townHallLevel === null) return [];
+  const squads: LineupSquad[] = [];
+  if (rules.eligibility.townHalls.includes(townHallLevel)) squads.push('main');
+  if (overflow && rules.overflow.townHalls.includes(townHallLevel)) squads.push('overflow');
+  return squads;
+}
+
+/**
+ * Why a candidate cannot take a slot in any line-up; `null` when eligible for one (exclusions aside).
+ * The conditions other than the town hall hold for both line-ups.
+ */
+export function ineligibleReason(c: SelectionCandidate, rules: SelectionRules, overflow = false): IneligibleReason | null {
+  if (!townHallSquads(c.townHallLevel, rules, overflow).length) return 'townHall';
+  return conditionsReason(c, rules);
+}
+
+/** The conditions of the rules besides the town hall, the same for both line-ups. */
+function conditionsReason(c: SelectionCandidate, rules: SelectionRules): IneligibleReason | null {
+  const { minWarAttacks, warPreferenceIn, maxCwlMissedAttacks } = rules.eligibility;
   // At least `minWarAttacks` in every regular war of the window played (and at least one war played).
   if (minWarAttacks > 0 && (c.war.wars === 0 || c.war.fewestAttacks < minWarAttacks)) return 'warAttacks';
   if (warPreferenceIn && c.warPreference === 'out') return 'warPreference';
@@ -345,15 +404,16 @@ function roleRank(role: string | null): number {
 
 /**
  * Ranks the candidates: eligible players first, by score, then town hall, then league, then role
- * (leader, co-leader, elder, member), then name; the first eligible ones are starters and the next
- * reserves, as many as the line-up of the rules (`rules.lineup`).
+ * (leader, co-leader, elder, member), then name; then fills the line-ups ({@link assignLineups}).
  */
 export function rankCandidates(candidates: SelectionCandidate[], context: SelectionContext, rules: SelectionRules): SelectionRow[] {
-  const { starters, reserves } = rules.lineup;
+  const overflow = overflowInUse(rules, context.overflowClanTag);
   const scored = candidates.map((c) => {
     const breakdown = scoreBreakdown(c, context, rules);
     const total = Object.values(breakdown).reduce((sum, part) => sum + part, 0);
-    return { candidate: c, reason: ineligibleReason(c, rules), breakdown, score: Math.max(0, Math.min(100, total)) };
+    const reason = ineligibleReason(c, rules, overflow);
+    const squads = reason ? [] : townHallSquads(c.townHallLevel, rules, overflow);
+    return { candidate: c, reason, squads, breakdown, score: Math.max(0, Math.min(100, total)) };
   });
   scored.sort(
     (a, b) =>
@@ -364,15 +424,8 @@ export function rankCandidates(candidates: SelectionCandidate[], context: Select
       roleRank(a.candidate.role) - roleRank(b.candidate.role) ||
       a.candidate.name.localeCompare(b.candidate.name),
   );
-  let slotsTaken = 0;
-  return scored.map(({ candidate: c, reason, breakdown, score }, index): SelectionRow => {
-    let status: SelectionStatus;
-    if (c.exclusion) status = 'excluded';
-    else if (reason) status = 'ineligible';
-    else {
-      slotsTaken += 1;
-      status = slotsTaken <= starters ? 'starter' : slotsTaken <= starters + reserves ? 'reserve' : 'bench';
-    }
+  const rows = scored.map(({ candidate: c, reason, squads, breakdown, score }, index): SelectionRow => {
+    const status: SelectionStatus = c.exclusion ? 'excluded' : reason ? 'ineligible' : 'bench';
     const ratios = heroRatios(c.heroes, c.equipment, context.heroMaxLevels);
     return {
       rank: index + 1,
@@ -384,6 +437,8 @@ export function rankCandidates(candidates: SelectionCandidate[], context: Select
       townHallLevel: c.townHallLevel,
       eligible: !reason && !c.exclusion,
       status,
+      squad: null,
+      squads,
       ineligibleReason: reason,
       score: round(score),
       breakdown: {
@@ -420,41 +475,153 @@ export function rankCandidates(candidates: SelectionCandidate[], context: Select
       heroes: ratios ? { levels: round(ratios.levels * 100), equipment: round(ratios.equipment * 100) } : null,
       activity: { joinedAt: c.joinedAt?.toISOString() ?? null, newcomer: isNewcomer(c, context.now, rules) },
       exclusion: c.exclusion,
+      forced: c.exclusion ? null : c.forced,
       automaticStatus: null,
+      automaticSquad: null,
     };
   });
+  return assignLineups(rows, lineupPlan(rules, context.overflowClanTag)) ?? rows;
 }
 
-/** Starters and reserves picked by hand at the closing of a selection (player tags). */
+/** Starters and reserves picked by hand (player tags). */
 export interface ManualLineup {
   starters: string[];
   reserves: string[];
 }
 
-/** Statuses that take or may take a slot: the only ones a manual line-up moves between. */
+/** How many slots each line-up has, and which is filled first after the main clan's starters. */
+export interface LineupPlan {
+  main: { starters: number; reserves: number };
+  /** `null`: no overflow line-up. */
+  overflow: { starters: number; reserves: number } | null;
+  priority: OverflowPriority;
+}
+
+/** The plan of the line-ups of the rules ({@link overflowInUse} decides the overflow one). */
+export function lineupPlan(rules: SelectionRules, overflowClanTag: string | null): LineupPlan {
+  const { starters, reserves, priority } = rules.overflow;
+  return {
+    main: { ...rules.lineup },
+    overflow: overflowInUse(rules, overflowClanTag) ? { starters, reserves } : null,
+    priority,
+  };
+}
+
+/** Statuses that take or may take a slot: the only ones the line-ups move between. */
 const SLOT_STATUSES: readonly SelectionStatus[] = ['starter', 'reserve', 'bench'];
 
+/** The line-ups picked by hand: `manual` checked against the plan, `pinned` taken as they are. */
+export interface LineupPicks {
+  manual?: Partial<Record<LineupSquad, ManualLineup>>;
+  pinned?: Partial<Record<LineupSquad, ManualLineup>>;
+}
+
 /**
- * The ranking with the line-up picked by hand: the given players become starters and reserves, the
- * other eligible players go to the bench; ranks and scores do not change, and every moved row keeps
- * the place the ranking gave it in `automaticStatus`. `null` when the line-up is not valid: starters
- * not as many as the starters of the rules (`starterCount`: 15 or 30), a player listed twice, or a
- * player who is not in the ranking or not eligible (town hall too low, excluded). Reserves are as many
- * as wanted, none too.
+ * Fills the line-ups of ranked rows (best first): the line-ups picked by hand take their players,
+ * the others first their forced players (`forced`, in the order of the ranking, as many as the place
+ * has), then the best players not picked yet among those eligible for them — main starters, then main
+ * reserves and overflow starters in the order of `plan.priority`, then overflow reserves. Every other
+ * eligible player goes to the bench; ranks, scores and the order do not change.
+ *
+ * `null` when a line-up picked by hand is not valid: starters not as many as its plan says (pinned
+ * ones are not counted), an overflow line-up without one in the plan, a player listed twice (in either
+ * line-up), or a player who takes no slot (excluded, ineligible). A player picked by hand may join
+ * either line-up, even one whose town halls do not take them (`squads` only guides the ranking's own
+ * filling). Reserves are as many as wanted, none too.
  */
-export function applyLineup(rows: SelectionRow[], lineup: ManualLineup, starterCount: number): SelectionRow[] | null {
-  const { starters, reserves } = lineup;
-  if (starters.length !== starterCount) return null;
-  const picked = new Map<string, SelectionStatus>([
-    ...starters.map((tag) => [tag, 'starter'] as const),
-    ...reserves.map((tag) => [tag, 'reserve'] as const),
-  ]);
-  if (picked.size !== starters.length + reserves.length) return null;
-  const eligible = new Set(rows.filter((r) => SLOT_STATUSES.includes(r.status)).map((r) => r.tag));
-  if ([...picked.keys()].some((tag) => !eligible.has(tag))) return null;
+export function assignLineups(rows: SelectionRow[], plan: LineupPlan, picks: LineupPicks = {}): SelectionRow[] | null {
+  const byTag = new Map(rows.map((row) => [row.tag, row]));
+  const taken = new Map<string, { squad: LineupSquad; status: 'starter' | 'reserve' }>();
+  const fixed = new Set<LineupSquad>();
+  const pick = (squad: LineupSquad, lineup: ManualLineup, checkCount: boolean): boolean => {
+    const slots = plan[squad];
+    if (!slots || (checkCount && lineup.starters.length !== slots.starters)) return false;
+    for (const [tags, status] of [[lineup.starters, 'starter'], [lineup.reserves, 'reserve']] as const) {
+      for (const tag of tags) {
+        const row = byTag.get(tag);
+        // By hand any line-up: whoever picks may move a player to the other clan, whatever its town halls.
+        if (taken.has(tag) || !row || !SLOT_STATUSES.includes(row.status)) return false;
+        taken.set(tag, { squad, status });
+      }
+    }
+    fixed.add(squad);
+    return true;
+  };
+  for (const [squad, lineup] of Object.entries(picks.pinned ?? {}) as [LineupSquad, ManualLineup][]) {
+    if (!pick(squad, lineup, false)) return null;
+  }
+  for (const [squad, lineup] of Object.entries(picks.manual ?? {}) as [LineupSquad, ManualLineup][]) {
+    if (!pick(squad, lineup, true)) return null;
+  }
+
+  // Forced places, before the ranking's own filling (a line-up picked by hand ignores them).
+  const used = new Map<string, number>();
+  const room = (squad: LineupSquad, status: 'starter' | 'reserve') => {
+    const slots = plan[squad];
+    const most = !slots ? 0 : status === 'starter' ? slots.starters : slots.reserves;
+    return most - (used.get(`${squad}:${status}`) ?? 0);
+  };
+  for (const row of rows) {
+    const forced = row.forced;
+    if (!forced || taken.has(row.tag) || fixed.has(forced.squad) || !SLOT_STATUSES.includes(row.status)) continue;
+    if (room(forced.squad, forced.status) <= 0) continue;
+    used.set(`${forced.squad}:${forced.status}`, (used.get(`${forced.squad}:${forced.status}`) ?? 0) + 1);
+    taken.set(row.tag, { squad: forced.squad, status: forced.status });
+  }
+
+  type Phase = [LineupSquad, 'starter' | 'reserve'];
+  const middle: Phase[] = [['main', 'reserve'], ['overflow', 'starter']];
+  if (plan.priority === 'overflowStarters') middle.reverse();
+  const phases: Phase[] = [['main', 'starter'], ...middle, ['overflow', 'reserve']];
+  for (const [squad, status] of phases) {
+    const slots = plan[squad];
+    if (!slots || fixed.has(squad)) continue;
+    let left = room(squad, status);
+    for (const row of rows) {
+      if (left <= 0) break;
+      if (taken.has(row.tag) || !SLOT_STATUSES.includes(row.status) || !row.squads.includes(squad)) continue;
+      taken.set(row.tag, { squad, status });
+      left -= 1;
+    }
+  }
+
   return rows.map((row) => {
-    if (!eligible.has(row.tag)) return row;
-    const status = picked.get(row.tag) ?? 'bench';
-    return status === row.status ? row : { ...row, status, automaticStatus: row.status };
+    if (!SLOT_STATUSES.includes(row.status)) return row;
+    const place = taken.get(row.tag);
+    return { ...row, status: place?.status ?? 'bench', squad: place?.squad ?? null };
+  });
+}
+
+/**
+ * The line-ups of the plan with fewer starters than it says (too few eligible players): a selection
+ * is closed by hand only when every line-up is complete.
+ */
+export function incompleteLineups(rows: SelectionRow[], plan: LineupPlan): LineupSquad[] {
+  return (['main', 'overflow'] as const).filter((squad) => {
+    const slots = plan[squad];
+    return !!slots && rows.filter((r) => r.squad === squad && r.status === 'starter').length < slots.starters;
+  });
+}
+
+/** The starters and reserves of a line-up of ranked rows, in the order of the ranking. */
+export function lineupOf(rows: SelectionRow[], squad: LineupSquad): ManualLineup {
+  const tags = (status: SelectionStatus) => rows.filter((r) => r.squad === squad && r.status === status).map((r) => r.tag);
+  return { starters: tags('starter'), reserves: tags('reserve') };
+}
+
+/**
+ * The ranking with line-ups picked by hand ({@link assignLineups}): every row whose place changed
+ * keeps the place the ranking gave it in `automaticStatus` / `automaticSquad` (a row moved back to it
+ * loses them). `null` when a line-up is not valid.
+ */
+export function applyLineups(rows: SelectionRow[], plan: LineupPlan, picks: LineupPicks): SelectionRow[] | null {
+  const assigned = assignLineups(rows, plan, picks);
+  if (!assigned) return null;
+  return assigned.map((row, index) => {
+    const before = rows[index]!;
+    const autoStatus = before.automaticStatus ?? before.status;
+    const autoSquad = before.automaticStatus ? before.automaticSquad : before.squad;
+    const moved = row.status !== autoStatus || row.squad !== autoSquad;
+    return { ...row, automaticStatus: moved ? autoStatus : null, automaticSquad: moved ? autoSquad : null };
   });
 }

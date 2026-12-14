@@ -32,6 +32,7 @@ const STATE: CwlRulesState = {
       changes: [{ path: 'war.points', from: 40, to: 35 }],
     },
   ],
+  overflowClanTag: null,
 };
 
 const RANKING = { players: [], rules: SAVED } as unknown as CwlRanking;
@@ -91,6 +92,35 @@ describe('CwlRulesPage', () => {
     expect(button('Salva').disabled).toBe(false);
   });
 
+  it("sets the overflow clan's line-up: town halls needed only while it is on", async () => {
+    const { page, el, service, button, settle } = await render();
+    const card = el.querySelector<HTMLElement>('crn-collapsible-card.overflow')!;
+    expect(card.textContent).toContain('ruolo «Lega degli esclusi»');
+    card.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click();
+    await settle();
+    expect(page['model']()!.overflow.enabled).toBe(true);
+    // Its town halls: picking none is not valid while it is on.
+    for (const level of DEFAULT_CWL_RULES.overflow.townHalls) page['toggleOverflowTownHall'](level);
+    await settle();
+    expect(page['valid']()).toBe(false);
+    expect(card.querySelector('.error-text')).not.toBeNull();
+    page['toggleOverflowTownHall'](18);
+    page['setOverflowStarters'](30);
+    page['setOverflowPriority']('overflowStarters');
+    await settle();
+    // TH 18 is the main clan's too: the best go there.
+    expect(card.textContent).toContain('TH 18 vale per entrambe');
+    expect(page['valid']()).toBe(true);
+    button('Salva').click();
+    expect(service.saveRules.mock.calls[0]![0].overflow).toEqual({
+      enabled: true,
+      starters: 30,
+      reserves: 5,
+      townHalls: [18],
+      priority: 'overflowStarters',
+    });
+  });
+
   it('drops the town hall points with a single town hall picked', async () => {
     const { page, settle } = await render();
     page['pickTopTownHalls'](1);
@@ -132,10 +162,12 @@ describe('CwlRulesPage', () => {
 
   it('picks 15 or 30 starters and up to 50 players with the reserves, outside the 100 points', async () => {
     const { page, el, settle } = await render();
-    const options = [...el.querySelectorAll('crn-collapsible-card')][0]!.textContent!;
-    expect(
-      [...el.querySelectorAll('crn-collapsible-card')][0]!.querySelectorAll('[role=radio]'),
-    ).toHaveLength(2);
+    // The first card: the line-up, then who can be fielded.
+    const card = [...el.querySelectorAll('crn-collapsible-card')][0]!;
+    const options = card.querySelector('.fields')!.textContent!;
+    expect(card.querySelector('.fields')!.querySelectorAll('[role=radio]')).toHaveLength(2);
+    expect(card.querySelector('.card__sub')!.textContent).toContain('Chi può essere schierato');
+    expect(card.querySelector('.town-halls')).not.toBeNull();
     expect(options).toMatch(/15\s*30/);
     expect(options).toContain('Da 0 a 35.');
     // The default reserves follow the size: 3 ↔ 5.

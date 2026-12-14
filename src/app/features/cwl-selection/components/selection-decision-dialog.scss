@@ -5,16 +5,16 @@
   margin: 0;
 }
 
-// --- Line-up picked by hand (closing only) ---
-.lineup {
+// --- The line-ups changed by hand (closing, or one line-up again) ---
+.editor {
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: $space-s;
+  gap: $space-m;
   margin-top: $space-l;
 }
 
-.lineup__head {
+.editor__head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -22,175 +22,298 @@
   gap: $space-s;
 }
 
-.lineup__heading {
-  flex: 1 1 16rem;
+.editor__heading {
+  flex: 1 1 20rem;
   min-width: 0;
 }
 
-.lineup__title {
+.editor__title {
   margin: 0;
   color: var(--cn-gold-light);
   font-family: var(--cn-font-display);
   font-size: var(--cn-fs-md);
 }
 
-.lineup__hint {
+.editor__hint {
   margin: $space-xs 0 0;
   font-size: var(--cn-fs-xs);
+  line-height: 1.5;
 }
 
-.lineup__reset {
+.editor__reset {
   flex: none;
 }
 
-.lineup__counts {
-  font-family: var(--cn-font-display);
-}
-
-.count--wrong {
+// A line-up that cannot be completed (fewer eligible players than starters).
+.editor__short {
+  display: flex;
+  align-items: flex-start;
+  gap: $space-s;
+  margin: 0;
+  padding: $space-s $space-m;
+  border-radius: $radius-s;
+  background: palette.alpha(var(--cn-red-mid), 14%);
   color: var(--cn-red-text);
+  font-size: var(--cn-fs-sm);
 }
 
-.lineup__list {
+// --- The board: each line-up (starters and reserves) and the players left out, side by side ---
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+  gap: $space-m;
+  align-items: start;
+}
+
+.board--two {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 2fr);
+}
+
+// A line-up, in its clan's colours (`[crnClanLook]`); the players left out in neutral ones.
+.squad {
+  display: flex;
+  flex-direction: column;
+  gap: $space-s;
+  min-width: 0;
+  padding: $space-s;
+  border: 1px solid var(--cn-border);
+  border-radius: $radius-m;
+  background: var(--cn-surface-2);
+  box-shadow: inset 0 0.2rem 0 var(--cn-look-edge);
+}
+
+.squad--bench {
+  box-shadow: inset 0 0.2rem 0 var(--cn-border);
+}
+
+.squad__name {
+  margin: 0;
+  color: var(--cn-look-ink);
+  font-family: var(--cn-font-heading);
+  font-size: var(--cn-fs-sm);
+  font-weight: var(--cn-heading-weight);
+  letter-spacing: var(--cn-heading-tracking);
+}
+
+.squad--bench .squad__name {
+  color: var(--cn-text-muted);
+}
+
+.squad__lanes {
+  display: grid;
+  // The starters are many, the reserves few: more room to the first.
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: $space-s;
+}
+
+// --- A column: title and count, then its players ---
+.lane {
   display: flex;
   flex-direction: column;
   gap: $space-xs;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  min-width: 0;
 }
 
-.pick {
-  --lineup: transparent;
-  display: grid;
-  grid-template-columns: 1.75rem 2rem minmax(0, 1fr) auto;
+.lane__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $space-xs $space-s;
+  font-size: var(--cn-fs-xs);
+}
+
+.lane__title {
+  color: var(--cn-field-label);
+  font-weight: 600;
+}
+
+.lane__count {
+  display: inline-flex;
   align-items: center;
-  gap: $space-s;
-  padding: $space-xs $space-s;
+  gap: 0.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lane__count--ok {
+  color: var(--cn-win);
+}
+
+.lane__count--wrong,
+.lane__state {
+  color: var(--cn-red-text);
+}
+
+.lane__list {
+  display: flex;
+  flex-direction: column;
+  gap: $space-xs;
+  min-height: 4rem;
+  max-height: 24rem;
+  margin: 0;
+  padding: $space-xs;
+  overflow-y: auto;
+  border: 1px dashed var(--cn-border);
   border-radius: $radius-s;
-  background: var(--cn-surface-2);
-  box-shadow: inset 0.2rem 0 0 var(--lineup);
+  list-style: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+
+  // A player is dragged over it.
+  &.cdk-drop-list-dragging {
+    border-color: var(--cn-gold);
+    background: palette.alpha(var(--cn-gold), 6%);
+  }
 }
 
-.pick--starter {
-  --lineup: var(--cn-lineup-starter);
-  background: palette.alpha(var(--cn-lineup-starter), 14%);
-}
-
-.pick--reserve {
-  --lineup: var(--cn-lineup-reserve);
-  background: palette.alpha(var(--cn-lineup-reserve), 14%);
-}
-
-.pick__rank {
+.lane__empty {
+  margin: auto;
+  padding: $space-s;
   color: var(--cn-text-muted);
+  font-size: var(--cn-fs-xs);
+  text-align: center;
+}
+
+// --- A player: shaded from the left in the colours of its line-up's clan (starters deeper,
+//     reserves lighter and dashed, the players left out plain), as the rows of the page ---
+.card {
+  --card-shade: 70%;
+  display: grid;
+  grid-template-columns: 1.25rem 1.75rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $space-xs;
+  padding: $space-xs;
+  padding-left: $space-s;
+  border: 1px solid transparent;
+  border-radius: $radius-s;
+  background:
+    linear-gradient(
+      110deg,
+      palette.alpha(var(--cn-look-shade), var(--card-shade)) 0%,
+      palette.alpha(var(--cn-look-shade), calc(var(--card-shade) / 3)) 55%,
+      transparent 95%
+    ),
+    var(--cn-surface-3);
+  box-shadow: inset 0.2rem 0 0 var(--cn-look-edge);
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.card--reserve {
+  --card-shade: 35%;
+  border: 1px dashed palette.alpha(var(--cn-look-edge), 60%);
+}
+
+.card--bench {
+  background: var(--cn-surface-3);
+  box-shadow: none;
+  border-color: var(--cn-border);
+}
+
+.card--moved {
+  outline: 1px solid palette.alpha(var(--cn-gold-light), 55%);
+  outline-offset: -1px;
+}
+
+.card__rank {
+  color: var(--cn-text-muted);
+  font-size: var(--cn-fs-xs);
   font-weight: 600;
   text-align: center;
 }
 
-.pick__th {
-  width: 2rem;
-  height: 2rem;
+.card__th {
+  width: 1.75rem;
+  height: 1.75rem;
   text-align: center;
 }
 
-.pick__who {
+.card__who {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  line-height: 1.25;
 }
 
-.pick__name {
+.card__name {
   overflow: hidden;
+  font-size: var(--cn-fs-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pick__meta {
-  font-size: var(--cn-fs-xs);
+.card__meta,
+.card__was {
+  overflow: hidden;
+  color: var(--cn-text-muted);
+  font-size: var(--cn-fs-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pick__was {
+.card__was {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   color: var(--cn-gold-light);
   font-weight: 600;
 }
 
-// Three places side by side, the chosen one filled with its colour.
-.pick__places {
-  display: inline-flex;
-  border: 1px solid var(--cn-border);
-  border-radius: $radius-pill;
-  overflow: hidden;
-}
-
-.place {
-  --place: var(--cn-text-muted);
-  --on-place: var(--cn-bg);
-  min-width: 4.5rem;
-  padding: $space-xs $space-s;
-  border: 0;
-  background: transparent;
+.card__menu {
+  --mat-icon-button-state-layer-size: 2rem;
+  padding: $space-xs;
   color: var(--cn-text-muted);
-  font-family: var(--cn-font-display);
-  font-size: var(--cn-fs-2xs);
-  letter-spacing: 0.03em;
   cursor: pointer;
 
-  & + & {
-    border-left: 1px solid var(--cn-border);
-  }
-
-  &:hover:not(:disabled) {
-    background: palette.alpha(var(--place), 18%);
-    color: var(--cn-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--cn-gold);
-    outline-offset: -2px;
-  }
-
-  &:disabled {
-    cursor: default;
+  crn-icon {
+    font-size: 1.125rem;
   }
 }
 
-.place--starter {
-  --place: var(--cn-lineup-starter);
-  --on-place: var(--cn-on-lineup);
+// Where the dragged player would land; the dragged copy follows the pointer above the dialog.
+.card__placeholder {
+  min-height: 2.75rem;
+  border: 1px dashed var(--cn-gold);
+  border-radius: $radius-s;
+  background: palette.alpha(var(--cn-gold), 8%);
 }
 
-.place--reserve {
-  --place: var(--cn-lineup-reserve);
-  --on-place: var(--cn-on-lineup);
+.card.cdk-drag-preview {
+  box-shadow:
+    inset 0.2rem 0 0 var(--cn-look-edge),
+    0 0.5rem 1.5rem palette.alpha(var(--cn-shadow), 60%);
+  cursor: grabbing;
 }
 
-.place--bench {
-  --place: var(--cn-text-muted);
-  --on-place: var(--cn-bg);
+.card.cdk-drag-animating {
+  transition: transform 200ms ease;
 }
 
-.place--on,
-.place--on:hover:not(:disabled) {
-  background: var(--place);
-  color: var(--on-place);
-  font-weight: 700;
+.move-menu__title {
+  display: block;
+  padding: $space-xs $space-l;
+  color: var(--cn-text-muted);
+  font-size: var(--cn-fs-xs);
 }
 
-// Narrow dialog (phones): the places go under the name, as wide as the row.
+// Narrower dialog: the line-ups one under the other, their two columns still side by side.
+@container (max-width: 52rem) {
+  .board,
+  .board--two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lane__list {
+    max-height: 16rem;
+  }
+}
+
+// Phones: every column under the other.
 @container (max-width: 30rem) {
-  .pick {
-    grid-template-columns: 1.75rem 2rem minmax(0, 1fr);
-  }
-
-  .pick__places {
-    grid-column: 1 / -1;
-    display: flex;
-
-    .place {
-      flex: 1;
-      min-width: 0;
-    }
+  .squad__lanes {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

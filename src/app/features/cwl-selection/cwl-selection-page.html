@@ -91,30 +91,43 @@
               <p class="cn-muted season__note">{{ 'cwlSelection.state.closedNote' | translate }}</p>
             }
           </div>
-          @if (canManage()) {
-            @if (s.state === 'open') {
-              <div class="season__actions">
-                <button
-                  mat-flat-button
-                  type="button"
-                  class="season__action"
-                  (click)="decide(s, 'close')"
-                >
-                  <crn-icon name="lock" matButtonIcon />
-                  {{ 'cwlSelection.state.close' | translate }}
-                </button>
-              </div>
-            } @else if (s.canReopen) {
+          @if (canManage() && s.state === 'open') {
+            <div class="season__actions">
               <button
-                mat-stroked-button
+                mat-flat-button
                 type="button"
                 class="season__action"
-                (click)="decide(s, 'reopen')"
+                (click)="decide(s, 'close')"
               >
-                <crn-icon name="lock_reset" matButtonIcon />
-                {{ 'cwlSelection.state.reopen' | translate }}
+                <crn-icon name="lock" matButtonIcon />
+                {{ 'cwlSelection.state.close' | translate }}
               </button>
-            }
+            </div>
+          } @else if (s.state === 'closed' && (editableLineups().length || (canManage() && s.canReopen))) {
+            <div class="season__actions">
+              @for (squad of editableLineups(); track squad) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="season__action"
+                  (click)="editLineup(s, squad)"
+                >
+                  <crn-icon name="edit" matButtonIcon />
+                  {{ 'cwlSelection.state.editLineup' | translate: { clan: squadName(squad) } }}
+                </button>
+              }
+              @if (canManage() && s.canReopen) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  class="season__action"
+                  (click)="decide(s, 'reopen')"
+                >
+                  <crn-icon name="lock_reset" matButtonIcon />
+                  {{ 'cwlSelection.state.reopen' | translate }}
+                </button>
+              }
+            </div>
           }
         </section>
 
@@ -122,23 +135,6 @@
           <h2 id="summary-title" class="cn-visually-hidden">
             {{ 'cwlSelection.summary' | translate }}
           </h2>
-          <crn-legend class="legend">
-            <crn-legend-item color="var(--cn-lineup-starter)" glow>
-              {{
-                'cwlSelection.legend.starter' | translate: { n: counts().starter, max: s.starters }
-              }}
-            </crn-legend-item>
-            <crn-legend-item color="var(--cn-lineup-reserve)" glow>
-              {{
-                'cwlSelection.legend.reserve' | translate: { n: counts().reserve, max: s.reserves }
-              }}
-            </crn-legend-item>
-            @if (counts().excluded) {
-              <crn-legend-item color="var(--cn-red-text)" glow>
-                {{ 'cwlSelection.legend.excluded' | translate: { n: counts().excluded } }}
-              </crn-legend-item>
-            }
-          </crn-legend>
           <dl class="facts">
             <div>
               <dt>{{ 'cwlSelection.facts.townHall' | translate }}</dt>
@@ -208,12 +204,20 @@
           </p>
         </section>
 
-        <section class="cn-card cn-section">
+        <!-- A table per line-up, in its clan's colours (starters, then reserves), then the players out:
+             each as tall as its rows, only the page scrolls. -->
+        @for (t of tables(); track t.group) {
+        <section
+          class="cn-card cn-section group"
+          [class.group--lineup]="t.group !== 'out'"
+          [crnClanLook]="t.look"
+        >
           <crn-table
-            [source]="players"
+            [source]="t.source"
             [columns]="columns()"
-            [caption]="'cwlSelection.ranking' | translate: { n: rows().length }"
-            [filters]="filters()"
+            [caption]="t.caption"
+            [filters]="t.filters"
+            [grow]="true"
           >
             <ng-container matColumnDef="rank">
               <th mat-header-cell *matHeaderCellDef class="cn-rank-cell">#</th>
@@ -263,7 +267,9 @@
             </ng-container>
 
             <ng-container matColumnDef="status">
-              <th mat-header-cell *matHeaderCellDef>{{ 'cwlSelection.status' | translate }}</th>
+              <th mat-header-cell *matHeaderCellDef>
+                {{ (t.group === 'out' ? 'cwlSelection.reason' : 'cwlSelection.status') | translate }}
+              </th>
               <td mat-cell *matCellDef="let p">
                 @if (p.exclusion; as exclusion) {
                   <crn-tag
@@ -281,6 +287,14 @@
                       {{ 'cwlSelection.untilRevoked' | translate }}
                     </div>
                   }
+                } @else if (p.squad && (p.status === 'starter' || p.status === 'reserve')) {
+                  <!-- In the colours of the table's clan: starters filled, reserves outlined. -->
+                  <crn-tag
+                    tone="clan"
+                    [class.tag-reserve]="p.status === 'reserve'"
+                    [appearance]="p.status === 'starter' ? 'solid' : 'outline'"
+                    >{{ 'cwlSelection.statuses.' + p.status | translate }}</crn-tag
+                  >
                 } @else {
                   <crn-tag
                     [tone]="statusTone(p.status)"
@@ -293,10 +307,55 @@
                     [attr.tabindex]="p.ineligibleReason ? 0 : null"
                     >{{ 'cwlSelection.statuses.' + p.status | translate }}</crn-tag
                   >
+                }
+                @if (!p.exclusion) {
+                  @if (mustMove(p)) {
+                    <div class="meta move">
+                      {{ 'cwlSelection.flags.move' | translate: { clan: squadName(p.squad) } }}
+                    </div>
+                  }
+                  @if (wouldStartInOverflow(p)) {
+                    <div
+                      class="cn-muted meta"
+                      [matTooltip]="
+                        'cwlSelection.flags.wouldStartHint'
+                          | translate: { clan: squadName('overflow'), main: squadName('main') }
+                      "
+                      tabindex="0"
+                    >
+                      {{ 'cwlSelection.flags.wouldStart' | translate: { clan: squadName('overflow') } }}
+                    </div>
+                  }
+                  @if (onlyMainOnBench(p)) {
+                    <div class="cn-muted meta">
+                      {{ 'cwlSelection.flags.onlyMain' | translate: { clan: squadName('main') } }}
+                    </div>
+                  } @else if (p.status === 'bench') {
+                    <div class="cn-muted meta">{{ 'cwlSelection.benchReason' | translate }}</div>
+                  }
                   @if (p.ineligibleReason) {
                     <div class="cn-muted meta reason">
                       {{ 'cwlSelection.ineligible.' + p.ineligibleReason | translate }}
                     </div>
+                  }
+                  @if (p.forced) {
+                    <div
+                      class="meta forced"
+                      [class.forced--idle]="!forcedHeld(p)"
+                      [matTooltip]="forcedText(p)"
+                      matTooltipClass="cn-tooltip-lines"
+                      tabindex="0"
+                    >
+                      <crn-icon name="push_pin" />
+                      @if (forcedHeld(p)) {
+                        {{ 'cwlSelection.forced' | translate }}
+                      } @else {
+                        {{ 'cwlSelection.forcedIdle' | translate: { place: placeLabel(p.forced, true) } }}
+                      }
+                    </div>
+                    @if (p.forced.reason) {
+                      <div class="cn-muted meta reason">{{ p.forced.reason }}</div>
+                    }
                   }
                   @if (p.automaticStatus) {
                     <div class="meta moved" [matTooltip]="movedText(p)" tabindex="0">
@@ -471,34 +530,60 @@
                 <span class="cn-visually-hidden">{{ 'cwlSelection.actions' | translate }}</span>
               </th>
               <td mat-cell *matCellDef="let p" class="actions">
-                @if (p.exclusion) {
-                  <button
-                    mat-button
-                    type="button"
-                    [disabled]="readmitting() === p.tag"
-                    (click)="readmit(p)"
-                  >
-                    {{ 'cwlSelection.readmit' | translate }}
-                  </button>
-                } @else {
-                  <button mat-button type="button" class="exclude" (click)="exclude(p)">
-                    {{ 'cwlSelection.excludeAction' | translate }}
-                  </button>
-                }
+                <!-- "Move": to a place of a line-up, out (exclusion), or back to the ranking. -->
+                <button
+                  mat-button
+                  type="button"
+                  class="move-action"
+                  [matMenuTriggerFor]="moveMenu"
+                  [matMenuTriggerData]="{ p: p }"
+                  [disabled]="readmitting() === p.tag"
+                  [crnBusy]="readmitting() === p.tag"
+                >
+                  {{ 'cwlSelection.moveAction' | translate }}
+                </button>
               </td>
             </ng-container>
 
             <tr
               mat-row
               *matRowDef="let p; columns: columns()"
-              [class.cn-row-me]="isMine(p.tag)"
-              [class.row--starter]="p.status === 'starter'"
               [class.row--reserve]="p.status === 'reserve'"
+              [class.row--first-reserve]="p.tag === firstReserve(t)"
               [class.row--ineligible]="p.status === 'ineligible'"
               [class.row--excluded]="p.status === 'excluded'"
             ></tr>
           </crn-table>
         </section>
+        }
+
+        <mat-menu #moveMenu="matMenu" xPosition="before">
+          <ng-template matMenuContent let-p="p">
+            @for (place of placesFor(p); track place.squad + place.status) {
+              <button mat-menu-item type="button" class="move-to" (click)="force(p, place)">
+                <crn-icon name="push_pin" matMenuItemIcon />
+                {{ placeLabel(place) }}
+              </button>
+            }
+            @if (p.exclusion) {
+              <button mat-menu-item type="button" class="readmit" (click)="readmit(p)">
+                <crn-icon name="restart_alt" matMenuItemIcon />
+                {{ 'cwlSelection.readmit' | translate }}
+              </button>
+            } @else {
+              @if (p.forced) {
+                <button mat-menu-item type="button" class="readmit" (click)="readmit(p)">
+                  <crn-icon name="restart_alt" matMenuItemIcon />
+                  {{ 'cwlSelection.backToRanking' | translate }}
+                </button>
+              }
+              <button mat-menu-item type="button" class="menu-danger exclude" (click)="exclude(p)">
+                <crn-icon name="person_off" matMenuItemIcon />
+                {{ 'cwlSelection.excludeAction' | translate }}
+              </button>
+            }
+          </ng-template>
+        </mat-menu>
       }
     </crn-load-state>
   </div>

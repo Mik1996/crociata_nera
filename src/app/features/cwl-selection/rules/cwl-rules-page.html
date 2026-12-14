@@ -128,8 +128,8 @@
 
         <div class="layout">
           <div class="cards">
-            <!-- Line-up: how many play; not part of the 100 points. -->
-            <crn-collapsible-card [heading]="'cwlRules.sections.lineup' | translate">
+            <!-- Line-up (how many play; not part of the 100 points) and who can be fielded. -->
+            <crn-collapsible-card [heading]="'cwlRules.sections.lineupEligibility' | translate">
               <p class="cn-muted card__intro">{{ 'cwlRules.lineup.intro' | translate }}</p>
               <div class="fields">
                 <div class="choice">
@@ -152,12 +152,8 @@
                   "
                 />
               </div>
-            </crn-collapsible-card>
 
-            <!-- Eligibility -->
-            <crn-collapsible-card
-              [heading]="'cwlRules.sections.eligibility' | translate"
-            >
+              <h3 class="card__sub">{{ 'cwlRules.sections.eligibility' | translate }}</h3>
               <p class="cn-muted card__intro">{{ 'cwlRules.eligibility.intro' | translate }}</p>
 
               <fieldset class="town-halls" [class.town-halls--invalid]="!rules.eligibility.townHalls.length">
@@ -239,6 +235,115 @@
                   }
                 </div>
               </div>
+            </crn-collapsible-card>
+
+            <!-- The overflow clan's line-up: from the players the main clan's leaves. -->
+            <crn-collapsible-card
+              class="overflow"
+              [heading]="'cwlRules.sections.overflow' | translate"
+              [note]="rules.overflow.enabled ? (overflowClan() ?? '') : ('cwlRules.overflow.off' | translate)"
+            >
+              <p class="cn-muted card__intro">
+                {{ 'cwlRules.overflow.intro' | translate: { main: mainClan() } }}
+              </p>
+              @if (!overflowClan()) {
+                <p class="cn-muted overflow__missing">
+                  <crn-icon name="info" />
+                  {{ 'cwlRules.overflow.noClan' | translate }}
+                </p>
+              }
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="rules.overflow.enabled"
+                  (change)="toggleOverflow($any($event.target).checked)"
+                />
+                <span>
+                  {{
+                    'cwlRules.overflow.enabled'
+                      | translate: { clan: overflowClan() ?? ('cwlRules.overflow.someClan' | translate) }
+                  }}
+                </span>
+              </label>
+
+              @if (rules.overflow.enabled) {
+                <div class="fields">
+                  <div class="choice">
+                    <span class="num__label">{{ 'cwlRules.fields.lineup.starters' | translate }}</span>
+                    <crn-segmented-control
+                      [label]="'cwlRules.fields.lineup.starters' | translate"
+                      [options]="startersOptions()"
+                      [value]="rules.overflow.starters"
+                      (valueChange)="setOverflowStarters($event)"
+                    />
+                  </div>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      number;
+                      context: {
+                        $implicit: rulesForm.overflow.reserves,
+                        label: 'cwlRules.fields.lineup.reserves',
+                        hint: 'cwlRules.lineup.reservesHint' | translate: { max: overflowMaxReserves() }
+                      }
+                    "
+                  />
+                </div>
+
+                <fieldset
+                  class="town-halls"
+                  [class.town-halls--invalid]="!rules.overflow.townHalls.length"
+                >
+                  <legend class="town-halls__legend">
+                    {{ 'cwlRules.overflow.townHalls' | translate }}
+                  </legend>
+                  <div class="town-halls__grid">
+                    @for (level of townHallLevels; track level) {
+                      <label class="town-hall" [class.town-hall--on]="hasOverflowTownHall(level)">
+                        <input
+                          type="checkbox"
+                          class="cn-visually-hidden"
+                          [checked]="hasOverflowTownHall(level)"
+                          (change)="toggleOverflowTownHall(level)"
+                        />
+                        <crn-town-hall-icon class="town-hall__icon" [level]="level" />
+                        <span class="town-hall__level">{{ level }}</span>
+                      </label>
+                    }
+                  </div>
+                  @if (!rules.overflow.townHalls.length) {
+                    <p class="error-text">{{ 'cwlRules.eligibility.townHallRequired' | translate }}</p>
+                  }
+                  @if (sharedTownHalls().length) {
+                    <p class="cn-muted num__hint">
+                      {{
+                        'cwlRules.overflow.shared'
+                          | translate
+                            : {
+                                levels: sharedTownHalls().join(', '),
+                                main: mainClan(),
+                                clan: overflowClan() ?? '',
+                              }
+                      }}
+                    </p>
+                  }
+                </fieldset>
+
+                <div class="fields">
+                  <div class="choice choice--wide">
+                    <span class="num__label">{{ 'cwlRules.overflow.priorityLabel' | translate: { main: mainClan() } }}</span>
+                    <crn-segmented-control
+                      [label]="'cwlRules.overflow.priorityLabel' | translate: { main: mainClan() }"
+                      [options]="priorityOptions()"
+                      [value]="rules.overflow.priority"
+                      (valueChange)="setOverflowPriority($event)"
+                    />
+                    <span class="num__hint cn-muted">{{
+                      'cwlRules.overflow.priorityHint.' + rules.overflow.priority
+                        | translate: { main: mainClan(), clan: overflowClan() ?? '' }
+                    }}</span>
+                  </div>
+                </div>
+              }
             </crn-collapsible-card>
 
             <!-- Last CWL -->
