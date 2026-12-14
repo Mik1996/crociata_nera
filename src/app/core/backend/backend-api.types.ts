@@ -254,6 +254,18 @@ export interface CwlExclusion {
   excludedAt: string;
 }
 
+/** A place of a line-up: starter or reserve of the main or the overflow clan. */
+export interface CwlLineupPlace {
+  squad: CwlSquad;
+  status: 'starter' | 'reserve';
+}
+
+/**
+ * A place of a line-up a player is forced into by an administrator (taken before the ranking fills
+ * the others), with reason and duration as an exclusion (`excludedBy`/`excludedAt`: who, when).
+ */
+export interface CwlForcedPlace extends CwlExclusion, CwlLineupPlace {}
+
 /** Parts of the score of a player for the CWL line-up, as the rules give them (penalties are negative). */
 export interface CwlScoreBreakdown {
   /** Commendations of the last CWL. */
@@ -326,9 +338,12 @@ export type CwlLeagueBand =
  * points a player can get add up to 100.
  */
 export interface CwlSelectionRules {
-  /** Size of the line-up: the first eligible players start, the next ones are reserves (0 to 50 − starters). */
+  /** Size of the main clan's line-up: the first eligible players start, the next ones are reserves (0 to 50 − starters). */
   lineup: { starters: CwlLineupStarters; reserves: number };
+  /** Line-up of the overflow clan (role `cwlOverflow`), from the best players the main clan's leaves. */
+  overflow: CwlOverflowLineup;
   eligibility: {
+    /** Town halls of the main clan's line-up; they also decide the town hall points. */
     townHalls: number[];
     /** Attacks in the regular wars of the window needed to be eligible; 0: no minimum. */
     minWarAttacks: number;
@@ -358,6 +373,27 @@ export interface CwlSelectionRules {
   };
 }
 
+/**
+ * Filled after the main clan's starters: `mainReserves` (the main clan's reserves, then the overflow
+ * clan's starters) or `overflowStarters` (the other way round).
+ */
+export type CwlOverflowPriority = 'mainReserves' | 'overflowStarters';
+
+/** The overflow clan's line-up in the rules. */
+export interface CwlOverflowLineup {
+  enabled: boolean;
+  starters: CwlLineupStarters;
+  reserves: number;
+  /** Its town halls (at least one when on); they may overlap the main clan's. */
+  townHalls: number[];
+  priority: CwlOverflowPriority;
+}
+
+/** The two line-ups of a selection: the main clan's and the overflow clan's. */
+export type CwlSquad = 'main' | 'overflow';
+/** A part of the ranking shown as a table of its own: a line-up (starters, then reserves), or the others. */
+export type CwlSelectionGroup = CwlSquad | 'out';
+
 /** A save of the rules (`path` of each value changed, as `war.points`). */
 export interface CwlRulesChange {
   changedBy: string;
@@ -373,6 +409,8 @@ export interface CwlRulesState {
   updatedAt: string | null;
   updatedBy: string | null;
   history: CwlRulesChange[];
+  /** The clan the overflow line-up is for (role `cwlOverflow`); `null` when no clan has the role. */
+  overflowClanTag: string | null;
 }
 
 /**
@@ -389,10 +427,14 @@ export interface CwlSelectionPlayer {
   /** Home village league (`leagueTier`, higher id = higher league); `null` when unknown. */
   league: { id: number; name: string; iconUrl: string | null } | null;
   townHallLevel: number | null;
-  /** Meets the eligibility of the rules, and not excluded. */
+  /** Meets the eligibility of the rules for a line-up, and not excluded. */
   eligible: boolean;
   status: CwlSelectionStatus;
-  /** Why the player cannot take a slot; `null` when eligible (exclusions aside). */
+  /** Line-up of a starter or reserve; `null` for the others. */
+  squad: CwlSquad | null;
+  /** Line-ups the player may take a slot in (empty when ineligible). */
+  squads: CwlSquad[];
+  /** Why the player cannot take a slot in any line-up; `null` when eligible for one (exclusions aside). */
   ineligibleReason: CwlIneligibleReason | null;
   /** 0–100: the parts of `breakdown` added up, never below 0. */
   score: number;
@@ -422,11 +464,15 @@ export interface CwlSelectionPlayer {
   heroes: { levels: number; equipment: number } | null;
   activity: { joinedAt: string | null; newcomer: boolean };
   exclusion: CwlExclusion | null;
+  /** Place forced by an administrator; `null`: the ranking decides. */
+  forced: CwlForcedPlace | null;
   /**
    * Closed selections: the place the ranking gave, when whoever closed it moved the player by hand
    * (`status` is the place chosen); `null` otherwise.
    */
   automaticStatus: CwlLineupStatus | null;
+  /** The line-up the ranking gave, with `automaticStatus`; `null` when not moved or when it gave none. */
+  automaticSquad: CwlSquad | null;
 }
 
 /** Starters of a CWL line-up: 15 or 30, as the settings say. */
@@ -435,11 +481,14 @@ export type CwlLineupStarters = 15 | 30;
 /** The places a line-up picked by hand moves eligible players between. */
 export type CwlLineupStatus = 'starter' | 'reserve' | 'bench';
 
-/** Starters and reserves picked by hand when closing a selection (player tags). */
+/** Starters and reserves of a line-up picked by hand (player tags). */
 export interface CwlLineup {
   starters: string[];
   reserves: string[];
 }
+
+/** The line-ups picked by hand when closing a selection; one left out is filled from the ranking. */
+export type CwlLineups = Partial<Record<CwlSquad, CwlLineup>>;
 
 /** `open`: live ranking, players can be excluded; `closed`: frozen when it was closed. */
 export type CwlSelectionState = 'open' | 'closed';
@@ -460,11 +509,16 @@ export interface CwlSelection {
   closedAutomatically: boolean;
   /** It can be opened again (its CWL has not started). */
   canReopen: boolean;
+  /** Line-ups of a closed selection that can still be changed (their clan's CWL has not started). */
+  editableLineups: CwlSquad[];
   /** Every selection, most recent first. */
   seasons: { season: string; state: CwlSelectionState }[];
   generatedAt: string;
+  /** Starters and reserves of the main clan's line-up. */
   starters: number;
   reserves: number;
+  /** The overflow clan's line-up; `null` when off or when no clan has the `cwlOverflow` role. */
+  overflow: { clanTag: string; starters: number; reserves: number } | null;
   /** The rules the ranking was computed with (closed: those of its closing). */
   rules: CwlSelectionRules;
   /** When those rules were last saved; `null`: the original rules. */
@@ -485,6 +539,7 @@ export type CwlRanking = Omit<
   | 'closedBy'
   | 'closedAutomatically'
   | 'canReopen'
+  | 'editableLineups'
   | 'seasons'
 >;
 
@@ -494,6 +549,8 @@ export interface CwlSelectionPermissions {
   manage: boolean;
   /** Download and share the line-up (PDF, pictures): administrators, leaders and co-leaders. */
   export: boolean;
+  /** Line-ups the caller may pick by hand: both for who manages, the overflow clan's for its leader. */
+  lineups: CwlSquad[];
 }
 
 /** A selection as `GET /cwl/selection` returns it to a member of the clans: with the caller's permissions. */

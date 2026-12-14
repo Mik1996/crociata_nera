@@ -26,6 +26,7 @@ import {
   CwlGradedBonusType,
   CwlLeagueBand,
   CwlLineupStarters,
+  CwlOverflowPriority,
   CwlRanking,
   CwlRulesState,
   CwlSelectionPlayer,
@@ -36,6 +37,7 @@ import {
 import { backendErrors } from '../../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../../core/backend/cwl-selection.service';
 import { leagueTierImage } from '../../../core/game/units';
+import { AllianceClans } from '../../../core/clans/alliance-clans';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { LocalDatePipe } from '../../../core/i18n/locale-pipes';
 import { HasUnsavedChanges } from '../../../core/utils/unsaved-changes';
@@ -47,6 +49,7 @@ import {
   LINEUP_STARTERS,
   MAX_TOWN_HALL_LEVEL,
   maxReserves,
+  OVERFLOW_PRIORITIES,
   maxPointsByPart,
   maxScore,
   RULE_LIMITS,
@@ -144,6 +147,7 @@ export class CwlRulesPage implements HasUnsavedChanges {
   private readonly service = inject(CwlSelectionService);
   private readonly toaster = inject(Toaster);
   private readonly language = inject(LanguageService);
+  private readonly clans = inject(AllianceClans);
 
   protected readonly limits = RULE_LIMITS;
   protected readonly Math = Math;
@@ -180,6 +184,12 @@ export class CwlRulesPage implements HasUnsavedChanges {
     max(path.lineup.reserves, ({ valueOf }) => maxReserves(valueOf(path.lineup.starters)));
     validate(path.eligibility.townHalls, ({ value }) =>
       value().length ? undefined : { kind: 'townHallRequired' },
+    );
+    // The overflow clan's line-up: up to 50 players, a town hall while it is on.
+    min(path.overflow.reserves, RULE_LIMITS.reserves.min);
+    max(path.overflow.reserves, ({ valueOf }) => maxReserves(valueOf(path.overflow.starters)));
+    validate(path.overflow.townHalls, ({ value, valueOf }) =>
+      !valueOf(path.overflow.enabled) || value().length ? undefined : { kind: 'townHallRequired' },
     );
     limits(path.eligibility.minWarAttacks, RULE_LIMITS.attacksPerWar);
     limits(path.attackQuality.starsShare, RULE_LIMITS.share);
@@ -412,6 +422,75 @@ export class CwlRulesPage implements HasUnsavedChanges {
     return this.model()?.eligibility.townHalls.includes(level) ?? false;
   }
 
+  // --- overflow clan's line-up ---------------------------------------------
+
+  /** Name of the clan the overflow line-up is for; `null` when no clan has the `cwlOverflow` role. */
+  protected readonly overflowClan = computed(() => {
+    const tag = this.state.hasValue() ? this.state.value().overflowClanTag : null;
+    return tag ? (this.clans.names().get(tag) ?? tag) : null;
+  });
+  protected readonly mainClan = computed(() => this.clans.main().name);
+  /** Most reserves of the overflow line-up with its starters. */
+  protected readonly overflowMaxReserves = computed(() =>
+    maxReserves(this.model()?.overflow.starters ?? 15),
+  );
+  /** Town halls picked for both line-ups: their best players go to the main clan. */
+  protected readonly sharedTownHalls = computed(() => {
+    const rules = this.model();
+    if (!rules?.overflow.enabled) return [];
+    return rules.overflow.townHalls.filter((level) => rules.eligibility.townHalls.includes(level));
+  });
+  /** Choices of what comes after the main clan's starters. */
+  protected readonly priorityOptions = computed<SegmentOption<CwlOverflowPriority>[]>(() =>
+    OVERFLOW_PRIORITIES.map((priority) => ({
+      value: priority,
+      label: this.language.t(`cwlRules.overflow.priority.${priority}`, {
+        main: this.mainClan(),
+        clan: this.overflowClan() ?? '',
+      }),
+    })),
+  );
+
+  protected toggleOverflow(on: boolean): void {
+    this.update((rules) => {
+      rules.overflow.enabled = on;
+    });
+  }
+
+  protected toggleOverflowTownHall(level: number): void {
+    this.update((rules) => {
+      const levels = new Set(rules.overflow.townHalls);
+      if (levels.has(level)) levels.delete(level);
+      else levels.add(level);
+      rules.overflow.townHalls = [...levels].sort((a, b) => a - b);
+    });
+  }
+
+  protected hasOverflowTownHall(level: number): boolean {
+    return this.model()?.overflow.townHalls.includes(level) ?? false;
+  }
+
+  /** Switches the overflow line-up between 15 and 30 starters, reserves as for the main one. */
+  protected setOverflowStarters(value: CwlLineupStarters | undefined): void {
+    if (!value) return;
+    this.update((rules) => {
+      const { starters, reserves } = rules.overflow;
+      if (starters === value) return;
+      rules.overflow.starters = value;
+      rules.overflow.reserves =
+        reserves === DEFAULT_RESERVES[starters]
+          ? DEFAULT_RESERVES[value]
+          : Math.min(reserves, maxReserves(value));
+    });
+  }
+
+  protected setOverflowPriority(value: CwlOverflowPriority | undefined): void {
+    if (!value) return;
+    this.update((rules) => {
+      rules.overflow.priority = value;
+    });
+  }
+
   protected toggleRole(role: CwlApiRole): void {
     this.update((rules) => {
       const roles = new Set(rules.penalties.newcomerRoles);
@@ -583,6 +662,7 @@ export class CwlRulesPage implements HasUnsavedChanges {
 /** Stand-in of the form until the rules load (never shown). */
 const EMPTY_RULES: CwlSelectionRules = {
   lineup: { starters: 15, reserves: 0 },
+  overflow: { enabled: false, starters: 15, reserves: 0, townHalls: [], priority: 'mainReserves' },
   eligibility: {
     townHalls: [],
     minWarAttacks: 0,

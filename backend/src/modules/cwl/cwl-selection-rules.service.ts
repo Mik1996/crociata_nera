@@ -1,4 +1,6 @@
+import { clanWithRole, primaryClanTag } from '@/lib/coc/alliance-clans';
 import { UserModel } from '@/modules/auth/user.model';
+import { ClanRole } from '@/modules/clans/clan.model';
 import { DEFAULT_RULES, legacyLineup, SelectionRules } from './cwl-selection.config';
 import { CwlSelectionModel } from './cwl-selection.model';
 import { CwlSelectionRulesChangeModel, CwlSelectionRulesModel, RULES_KEY } from './cwl-selection-rules.model';
@@ -31,6 +33,14 @@ export interface RulesState {
   updatedAt: string | null;
   updatedBy: string | null;
   history: RulesHistoryEntry[];
+  /** The clan the overflow line-up is for (role `cwlOverflow`); `null` when no clan has the role. */
+  overflowClanTag: string | null;
+}
+
+/** The clan with the `cwlOverflow` role (never the main clan); `null` when there is none. */
+export function overflowClanTag(): string | null {
+  const tag = clanWithRole(ClanRole.CWL_OVERFLOW);
+  return tag && tag !== primaryClanTag() ? tag : null;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -98,6 +108,7 @@ export async function getRulesState(): Promise<RulesState> {
       restoredDefaults: !!h.restoredDefaults,
       changes: h.changes.map((c) => ({ path: c.path, from: c.from ?? null, to: c.to ?? null })),
     })),
+    overflowClanTag: overflowClanTag(),
   };
 }
 

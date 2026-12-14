@@ -9,32 +9,36 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatMenuModule } from '@angular/material/menu';
+import { Busy } from '../../shared/directives/busy';
 import { Toaster } from '../../shared/components/toaster/toaster';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { AuthService } from '../../core/backend/auth.service';
 import {
   CwlExclusion,
+  CwlLineupPlace,
   CwlScoreBreakdown,
   CwlSelection,
+  CwlSelectionGroup,
   CwlSelectionPlayer,
   CwlSelectionRules,
   CwlSelectionStatus,
+  CwlSquad,
 } from '../../core/backend/backend-api.types';
 import { DEFAULT_CWL_RULES, maxPointsByPart } from '../../core/utils/cwl-selection-rules';
 import { backendErrors } from '../../core/backend/backend-errors';
 import { CwlSelectionService } from '../../core/backend/cwl-selection.service';
 import { AllianceClans } from '../../core/clans/alliance-clans';
+import { SiteClan } from '../../core/clans/site-clan';
+import { ClanLook } from '../../shared/directives/clan-look';
 import { APP_CONFIG } from '../../core/config/app-config';
 import { LanguageService } from '../../core/i18n/language.service';
 import { formatLocalDate, LocalDatePipe, LocalNumberPipe } from '../../core/i18n/locale-pipes';
 import { ClanRole } from '../../core/models';
 import { periodLabel } from '../../core/utils/monthly-history';
 import { Icon } from '../../shared/components/icon/icon';
-import { Legend } from '../../shared/components/legend/legend';
-import { LegendItem } from '../../shared/components/legend-item/legend-item';
 import { LoadState } from '../../shared/components/load-state/load-state';
 import { Meter, MeterSegment } from '../../shared/components/meter/meter';
 import { PageHeader } from '../../shared/components/page-header/page-header';
@@ -43,23 +47,41 @@ import { PlayerCell } from '../../shared/components/player-cell/player-cell';
 import { Select, SelectOption } from '../../shared/components/select/select';
 import { StarText } from '../../shared/components/star-text/star-text';
 import { selectionFilters } from '../../shared/components/table/clan-tables';
-import { serverTable } from '../../shared/components/table/server-table';
+import { serverTable, TableSource } from '../../shared/components/table/server-table';
+import { TableFilters } from '../../shared/components/table/table-filters';
+import { inSelectionGroup } from '../../core/utils/cwl-lineups';
 import { Table } from '../../shared/components/table/table';
 import { Tag, TagTone } from '../../shared/components/tag/tag';
 import { ScrollFade } from '../../shared/directives/scroll-fade';
 import { CommendationMedal } from '../../shared/game/commendation-medal';
 import { TownHallIcon } from '../../shared/game/town-hall-icon';
 import { roleKey } from '../../shared/labels';
-import { TablePdf } from '../../shared/pdf/table-pdf';
+import { PdfAccentColors, TablePdf } from '../../shared/pdf/table-pdf';
+import { cssColor } from '../../shared/styles/css-color';
 import { ExcludePlayerDialog, ExcludePlayerDialogData } from './components/exclude-player-dialog';
 import {
   SelectionDecisionData,
   SelectionDecisionDialog,
 } from './components/selection-decision-dialog';
 import { cwlLineupPdf } from './cwl-lineup-pdf';
-import { lineupSummary, rulesExplanation, townHallList } from './rules/rules-text';
+import {
+  lineupSummary,
+  OverflowLineupText,
+  rulesExplanation,
+  townHallList,
+} from './rules/rules-text';
 
 /** Roles as returned by the Clash of Clans API (`admin` is the elder). */
+/** A table of the page: a line-up, or the players out of both. */
+interface SelectionTable {
+  group: CwlSelectionGroup;
+  source: TableSource<CwlSelectionPlayer>;
+  caption: string;
+  /** The clan of a line-up, for the colours of its card. */
+  look: SiteClan | undefined;
+  filters: TableFilters<CwlSelectionPlayer>;
+}
+
 const ROLES: Record<string, ClanRole> = {
   leader: 'leader',
   coLeader: 'coLeader',
@@ -133,6 +155,8 @@ const STATUS_TONES: Record<CwlSelectionStatus, TagTone> = {
     MatButtonModule,
     MatTableModule,
     MatTooltipModule,
+    MatMenuModule,
+    Busy,
     LocalNumberPipe,
     LocalDatePipe,
     PageHeader,
@@ -143,9 +167,8 @@ const STATUS_TONES: Record<CwlSelectionStatus, TagTone> = {
     Icon,
     TownHallIcon,
     Tag,
+    ClanLook,
     Meter,
-    Legend,
-    LegendItem,
     PlayerCell,
     PdfButton,
     Select,
@@ -163,7 +186,6 @@ export class CwlSelectionPage {
   private readonly language = inject(LanguageService);
   private readonly config = inject(APP_CONFIG);
   /** The signed-in user's own accounts, highlighted in the ranking. */
-  protected readonly isMine = inject(AuthService).isMyPlayer;
 
   /** Season picked in the selector; `null`: the open one. */
   private readonly chosenSeason = signal<string | null>(null);
@@ -184,6 +206,29 @@ export class CwlSelectionPage {
   protected readonly canExport = computed(() => this.selection()?.permissions.export ?? false);
   /** Exclusions only in the open selection (a closed one is frozen). */
   protected readonly canExclude = computed(() => this.canManage() && this.isOpen());
+  /**
+   * Line-ups of the closed selection shown that the caller may pick again: allowed to them (both for
+   * who manages, the overflow clan's for its leader) and their clan's CWL not started.
+   */
+  protected readonly editableLineups = computed<CwlSquad[]>(() => {
+    const selection = this.selection();
+    if (!selection || selection.state !== 'closed') return [];
+    return selection.editableLineups.filter((squad) =>
+      selection.permissions.lineups.includes(squad),
+    );
+  });
+
+  /** The overflow clan's line-up of the selection shown, for the texts; `null` when there is none. */
+  protected readonly overflowText = computed<OverflowLineupText | null>(() => {
+    const overflow = this.selection()?.overflow;
+    if (!overflow) return null;
+    return {
+      clan: this.clanName(overflow.clanTag),
+      mainClan: this.clans.main().name,
+      starters: overflow.starters,
+      reserves: overflow.reserves,
+    };
+  });
 
   protected readonly seasonLabel = (season: string) => periodLabel(season, this.language.current());
   protected readonly seasonOptions = computed<SelectOption<string>[]>(() =>
@@ -225,6 +270,39 @@ export class CwlSelectionPage {
     for (const row of this.rows()) counts[row.status] += 1;
     return counts;
   });
+  /** Starters and reserves of each line-up, with their most. */
+  protected readonly squadCounts = computed(() => {
+    const selection = this.selection();
+    if (!selection) return [];
+    const squads: { squad: CwlSquad; name: string; starters: number; reserves: number }[] = [
+      { squad: 'main', name: this.clans.main().name, starters: selection.starters, reserves: selection.reserves },
+    ];
+    if (selection.overflow) {
+      squads.push({
+        squad: 'overflow',
+        name: this.clanName(selection.overflow.clanTag),
+        starters: selection.overflow.starters,
+        reserves: selection.overflow.reserves,
+      });
+    }
+    return squads.map((s) => {
+      const rows = this.rows().filter((row) => row.squad === s.squad);
+      return {
+        ...s,
+        starter: rows.filter((row) => row.status === 'starter').length,
+        reserve: rows.filter((row) => row.status === 'reserve').length,
+      };
+    });
+  });
+  /** Worst rank among the overflow clan's starters: a main reserve above it would start there. */
+  private readonly overflowCutoff = computed(() =>
+    Math.max(
+      0,
+      ...this.rows()
+        .filter((row) => row.squad === 'overflow' && row.status === 'starter')
+        .map((row) => row.rank),
+    ),
+  );
   /** Players a closed selection's line-up moved by hand from the place the ranking gave them. */
   protected readonly movedByHand = computed(
     () => this.rows().filter((row) => row.automaticStatus).length,
@@ -238,9 +316,18 @@ export class CwlSelectionPage {
     reserves: this.selection()?.reserves ?? DEFAULT_CWL_RULES.lineup.reserves,
   }));
   /** "15 titolari e 3 riserve". */
-  protected readonly lineupSummary = computed(() =>
-    lineupSummary(this.lineupSize(), (key, params) => this.language.t(key, params)),
-  );
+  protected readonly lineupSummary = computed(() => {
+    const t = (key: string, params?: Record<string, unknown>) => this.language.t(key, params);
+    const main = lineupSummary(this.lineupSize(), t);
+    const overflow = this.overflowText();
+    if (!overflow) return main;
+    return t('cwlSelection.lineupTwo', {
+      main: overflow.mainClan,
+      mainLineup: main,
+      clan: overflow.clan,
+      lineup: lineupSummary(overflow, t),
+    });
+  });
   /** Tag of the player whose exclusion is being removed. */
   protected readonly readmitting = signal<string | null>(null);
 
@@ -258,26 +345,79 @@ export class CwlSelectionPage {
     this.canExclude() ? [...this.baseColumns, 'actions'] : this.baseColumns,
   );
 
-  /** Filters of the ranking; the text filter also finds the clan of the player. */
-  protected readonly filters = computed(() => selectionFilters((tag) => this.clanName(tag)));
+  /** The ranking in parts, each a table filtered, sorted and paged by the backend. */
+  private readonly mainPlayers = this.groupTable('main');
+  private readonly overflowPlayers = this.groupTable('overflow');
+  private readonly outPlayers = this.groupTable('out');
 
-  /** The ranking as a table, filtered and paged by the backend. */
-  protected readonly players = serverTable({
-    params: () => ({ season: this.chosenSeason() }),
-    load: (query, params) => this.service.getPlayersTable(query, params.season ?? undefined),
+  /**
+   * The tables of the page: one per line-up (its starters, then its reserves, in its clan's colours),
+   * then the players out of both with why. The rank stays the common one.
+   */
+  protected readonly tables = computed<SelectionTable[]>(() => {
+    const t = (key: string, params?: Record<string, unknown>) => this.language.t(key, params);
+    const clanName = (tag: string) => this.clanName(tag);
+    const lineups = this.squadCounts().map<SelectionTable>((squad) => ({
+      group: squad.squad,
+      source: squad.squad === 'main' ? this.mainPlayers : this.overflowPlayers,
+      caption: t('cwlSelection.tables.lineup', {
+        clan: squad.name,
+        starter: squad.starter,
+        starters: squad.starters,
+        reserve: squad.reserve,
+        reserves: squad.reserves,
+      }),
+      look: this.squadLook(squad.squad),
+      filters: selectionFilters(clanName, ['starter', 'reserve']),
+    }));
+    const out = this.rows().filter((row) => inSelectionGroup(row, 'out')).length;
+    return [
+      ...lineups,
+      {
+        group: 'out',
+        source: this.outPlayers,
+        caption: t('cwlSelection.tables.out', { n: out }),
+        look: undefined,
+        filters: selectionFilters(clanName, ['bench', 'ineligible', 'excluded']),
+      },
+    ];
   });
+
+  /** Tag of the first reserve of a line-up's table: a line parts it from the starters. */
+  protected firstReserve(table: SelectionTable): string | undefined {
+    return table.group === 'out'
+      ? undefined
+      : table.source.rows().find((row) => row.status === 'reserve')?.tag;
+  }
+
+  private groupTable(group: CwlSelectionGroup) {
+    return serverTable({
+      params: () => ({ season: this.chosenSeason(), group }),
+      load: (query, params) =>
+        this.service.getPlayersTable(query, params.season ?? undefined, params.group),
+    });
+  }
 
   /** "How the ranking is computed", from the rules of the selection shown. */
   protected readonly ruleSections = computed(() => {
     const rules = this.selection()?.rules;
     return rules
-      ? rulesExplanation(rules, this.lineupSize(), (key, params) => this.language.t(key, params))
+      ? rulesExplanation(
+          rules,
+          this.lineupSize(),
+          (key, params) => this.language.t(key, params),
+          this.overflowText(),
+        )
       : [];
   });
-  /** The eligible town halls (`TH 19–18`). */
-  protected readonly townHalls = computed(() =>
-    townHallList(this.selection()?.rules.eligibility.townHalls ?? []),
-  );
+  /** The eligible town halls (`TH 19–18`; with the overflow line-up, each clan's). */
+  protected readonly townHalls = computed(() => {
+    const rules = this.selection()?.rules;
+    const main = townHallList(rules?.eligibility.townHalls ?? []);
+    const overflow = this.overflowText();
+    if (!rules || !overflow) return main;
+    return `${overflow.mainClan} ${main} · ${overflow.clan} ${townHallList(rules.overflow.townHalls)}`;
+  });
 
   /** The last CWL season, as month name (`ott 2026`); `null` if none. */
   protected readonly cwlSeasonLabel = computed(() => {
@@ -303,14 +443,75 @@ export class CwlSelectionPage {
       mainClan: this.clans.main().name,
       roleKey: (role) => this.roleLabel(role),
       cwlSeason: this.cwlSeasonLabel(),
+      overflow: this.overflowText(),
+      squadColors: { main: this.pdfColors('main'), overflow: this.pdfColors('overflow') },
+      plainTint: cssColor('--cn-pdf-iron-stripe'),
     });
   });
+
+  /**
+   * The PDF colours of a line-up's clan: its preset's `--cn-pdf-clan-*` tokens, a custom look's base
+   * colour; `null` (the theme's accents) when the palette is not readable.
+   */
+  private pdfColors(squad: CwlSquad): PdfAccentColors | null {
+    const clan = this.squadLook(squad);
+    const look = clan?.look ?? 'black';
+    if (look === 'custom' && clan?.colors) {
+      return { color: clan.colors.base, tint: cssColor('--cn-pdf-iron-stripe') };
+    }
+    const preset = look === 'custom' ? 'black' : look;
+    const color = cssColor(`--cn-pdf-clan-${preset}`);
+    const tint = cssColor(`--cn-pdf-clan-${preset}-tint`);
+    return color && tint ? { color, tint } : null;
+  }
 
   /** Names of the clans of the alliance: the clan of each player and of their last CWL. */
   private readonly clans = inject(AllianceClans);
 
   protected clanName(tag: string): string {
     return this.clans.names().get(tag) ?? tag;
+  }
+
+  /** Tag of the clan of a line-up. */
+  protected squadClan(squad: CwlSquad): string {
+    return squad === 'overflow'
+      ? (this.selection()?.overflow?.clanTag ?? this.clans.main().tag)
+      : this.clans.main().tag;
+  }
+
+  /** The clan of a line-up, for its colours (`[crnClanLook]`: rows and tags of its players). */
+  protected squadLook(squad: CwlSquad | null): SiteClan | undefined {
+    return squad ? this.clans.byTag(this.squadClan(squad)) : undefined;
+  }
+
+  /** Name of the clan of a line-up. */
+  protected squadName(squad: CwlSquad): string {
+    return this.clanName(this.squadClan(squad));
+  }
+
+  /** A starter or reserve who is in another clan now: to be moved before the sign-ups. */
+  protected mustMove(row: CwlSelectionPlayer): boolean {
+    return !!row.squad && !!this.selection()?.overflow && row.clanTag !== this.squadClan(row.squad);
+  }
+
+  /** A main reserve who would start in the overflow clan's line-up (ranked above its last starter). */
+  protected wouldStartInOverflow(row: CwlSelectionPlayer): boolean {
+    return (
+      row.squad === 'main' &&
+      row.status === 'reserve' &&
+      row.squads.includes('overflow') &&
+      row.rank < this.overflowCutoff()
+    );
+  }
+
+  /** On the bench although eligible: only for the main line-up, whose slots are taken. */
+  protected onlyMainOnBench(row: CwlSelectionPlayer): boolean {
+    return (
+      row.status === 'bench' &&
+      !!this.selection()?.overflow &&
+      row.squads.length === 1 &&
+      row.squads[0] === 'main'
+    );
   }
 
   protected roleLabel(role: string | null): string | null {
@@ -367,8 +568,8 @@ export class CwlSelectionPage {
   protected decide(selection: CwlSelection, action: SelectionDecisionData['action']): void {
     this.dialog
       .open<SelectionDecisionDialog, SelectionDecisionData, CwlSelection>(SelectionDecisionDialog, {
-        // Closing shows the line-up to change by hand.
-        width: action === 'close' ? '46rem' : '30rem',
+        // Closing shows the board of the line-ups to change by hand: wide with two of them.
+        width: action === 'close' ? (selection.overflow ? '92rem' : '60rem') : '30rem',
         maxWidth: 'calc(100vw - 2rem)',
         data: {
           season: selection.season,
@@ -376,6 +577,7 @@ export class CwlSelectionPage {
           action,
           players: action === 'close' ? selection.players : undefined,
           starters: selection.starters,
+          overflow: selection.overflow,
         },
       })
       .afterClosed()
@@ -387,6 +589,30 @@ export class CwlSelectionPage {
         this.notify(
           action === 'close' ? 'SUCCESS.CWL_SELECTION_CLOSED' : 'SUCCESS.CWL_SELECTION_REOPENED',
         );
+      });
+  }
+
+  /** Picks again one line-up of the closed selection (`editableLineups`). */
+  protected editLineup(selection: CwlSelection, squad: CwlSquad): void {
+    this.dialog
+      .open<SelectionDecisionDialog, SelectionDecisionData, CwlSelection>(SelectionDecisionDialog, {
+        width: '60rem',
+        maxWidth: 'calc(100vw - 2rem)',
+        data: {
+          season: selection.season,
+          label: this.seasonLabel(selection.season),
+          action: 'lineup',
+          squad,
+          players: selection.players,
+          starters: selection.starters,
+          overflow: selection.overflow,
+        },
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (!result) return;
+        this.reload();
+        this.notify('SUCCESS.CWL_LINEUP_SAVED');
       });
   }
 
@@ -410,14 +636,75 @@ export class CwlSelectionPage {
       });
   }
 
+  /**
+   * The places a player can be forced into ("Move"): starter and reserve of each line-up of the rules
+   * (no reserves when it has none), but the one they are in. None for an ineligible player.
+   */
+  protected placesFor(row: CwlSelectionPlayer): CwlLineupPlace[] {
+    if (row.ineligibleReason) return [];
+    return this.squadCounts()
+      .flatMap((s) => [
+        { squad: s.squad, status: 'starter' as const, most: s.starters },
+        { squad: s.squad, status: 'reserve' as const, most: s.reserves },
+      ])
+      .filter((p) => p.most > 0 && !(row.squad === p.squad && row.status === p.status))
+      .map(({ squad, status }) => ({ squad, status }));
+  }
+
+  /** "Titolare in Crociata Rossa" (`lower`: "titolare in Crociata Rossa", inside a sentence). */
+  protected placeLabel(place: CwlLineupPlace, lower = false): string {
+    const key = lower ? 'cwlSelection.placeText.' : 'cwlSelection.places.';
+    return this.language.t(key + place.status, { clan: this.squadName(place.squad) });
+  }
+
+  /** Whether the ranking gave a forced player their place (not when it has no room left, or no line-up). */
+  protected forcedHeld(row: CwlSelectionPlayer): boolean {
+    return !!row.forced && row.squad === row.forced.squad && row.status === row.forced.status;
+  }
+
+  /** Tooltip of a forced place: the place, the reason, who, and for how long. */
+  protected forcedText(row: CwlSelectionPlayer): string {
+    const forced = row.forced!;
+    const by = this.language.t('cwlSelection.forcedBy', { name: forced.excludedBy });
+    const lasting = this.language.t(
+      forced.untilRevoked ? 'cwlSelection.untilRevoked' : 'cwlSelection.thisSeason',
+    );
+    return [this.placeLabel(forced), forced.reason, by, lasting].filter(Boolean).join('\n');
+  }
+
+  /** Forces a player into a place of a line-up, with a reason and a duration as an exclusion. */
+  protected force(row: CwlSelectionPlayer, place: CwlLineupPlace): void {
+    this.dialog
+      .open<ExcludePlayerDialog, ExcludePlayerDialogData, CwlExclusion>(ExcludePlayerDialog, {
+        width: '30rem',
+        maxWidth: 'calc(100vw - 2rem)',
+        data: {
+          tag: row.tag,
+          name: row.name,
+          reason: row.forced?.reason ?? row.exclusion?.reason ?? null,
+          untilRevoked: row.forced?.untilRevoked ?? row.exclusion?.untilRevoked ?? false,
+          place,
+          placeText: this.placeLabel(place, true),
+        },
+      })
+      .afterClosed()
+      .subscribe((forced) => {
+        if (!forced) return;
+        this.reload();
+        this.notify('SUCCESS.PLAYER_PLACED');
+      });
+  }
+
+  /** Takes back an exclusion or a forced place: the ranking places the player again. */
   protected readmit(row: CwlSelectionPlayer): void {
     if (this.readmitting()) return;
     this.readmitting.set(row.tag);
-    this.service.readmit(row.tag).subscribe({
+    const excluded = !!row.exclusion;
+    (excluded ? this.service.readmit(row.tag) : this.service.unplace(row.tag)).subscribe({
       next: () => {
         this.readmitting.set(null);
         this.reload();
-        this.notify('SUCCESS.PLAYER_READMITTED');
+        this.notify(excluded ? 'SUCCESS.PLAYER_READMITTED' : 'SUCCESS.PLAYER_PLACEMENT_REMOVED');
       },
       error: (error: unknown) => {
         this.readmitting.set(null);
@@ -429,7 +716,7 @@ export class CwlSelectionPage {
   /** The ranking changed (an exclusion): summary and table again. */
   private reload(): void {
     this.resource.reload();
-    this.players.reload();
+    for (const table of [this.mainPlayers, this.overflowPlayers, this.outPlayers]) table.reload();
   }
 
   /** The first error of the backend, in a toast. */
@@ -446,7 +733,10 @@ export class CwlSelectionPage {
 
   /** Tooltip of a player moved by hand at the closing: the place the ranking gave. */
   protected movedText(row: CwlSelectionPlayer): string {
-    const place = this.language.t(`cwlSelection.statuses.${row.automaticStatus}`);
+    let place = this.language.t(`cwlSelection.statuses.${row.automaticStatus}`);
+    if (row.automaticSquad && this.selection()?.overflow) {
+      place = `${place} · ${this.squadName(row.automaticSquad)}`;
+    }
     return this.language.t('cwlSelection.movedByHand', { place });
   }
 

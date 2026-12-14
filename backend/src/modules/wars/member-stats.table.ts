@@ -4,6 +4,7 @@ import { env } from '@/lib/config/env';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
 import { PlayerModel } from '@/modules/commendations/player.model';
 import { outcome, WAR_RESULTS, WarOutcome } from './war-history.table';
+import { KNOWN_MEMBER_ATTACKS } from './history.service';
 import { War, WarModel } from './war.model';
 
 /**
@@ -204,6 +205,8 @@ export async function statsWindowWars(now = new Date(), clanTag = env().CLAN_TAG
     ...(clanTag ? { clanTag } : {}),
     $or: [{ state: 'warEnded' }, { endTime: { $lt: now } }],
     'clan.members.0': { $exists: true },
+    // A war whose members' attacks were never read is left out, not counted as all missed.
+    ...KNOWN_MEMBER_ATTACKS,
   })
     .sort({ endTime: -1 })
     .limit(STATS_WINDOW)
@@ -258,6 +261,7 @@ async function allianceWars(now: Date): Promise<AllianceWars> {
     endTime: { $gte: new Date(Math.min(...oldest.map((d) => d.getTime()))) },
     $or: [{ state: 'warEnded' }, { endTime: { $lt: now } }],
     'clan.members.0': { $exists: true },
+    ...KNOWN_MEMBER_ATTACKS,
   })
     .sort({ endTime: -1 })
     .lean();

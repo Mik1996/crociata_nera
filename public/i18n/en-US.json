@@ -551,7 +551,10 @@
     "ANNOUNCEMENT_UNSCHEDULED": "Schedule cancelled: you will publish it yourself.",
     "RSVP_BUTTONS_ADDED": "Answer buttons added.",
     "RSVP_BUTTONS_REMOVED": "Answer buttons removed.",
-    "CWL_RULES_SAVED": "Rules saved: the ranking of the open selection already follows them."
+    "CWL_RULES_SAVED": "Rules saved: the ranking of the open selection already follows them.",
+    "CWL_LINEUP_SAVED": "Line-up saved: the announcement draft was prepared again.",
+    "PLAYER_PLACED": "Player moved in the CWL line-up.",
+    "PLAYER_PLACEMENT_REMOVED": "The player is back in the place the ranking gives."
   },
   "ERROR": {
     "UNAUTHORIZED": "You need to sign in to continue.",
@@ -655,13 +658,18 @@
     "CWL_SELECTION_NOT_CLOSED": "The selection of this season is already open.",
     "CWL_SELECTION_CANNOT_REOPEN": "It can no longer be reopened: the league has started or a later season was closed.",
     "CWL_LINEUP_NOT_VALID": "The line-up is not valid: check starters and reserves (at most 15 and 3, eligible players only) and try again.",
+    "CWL_LINEUP_INCOMPLETE": "Every line-up needs all its starters (15 or 30) to close the selection: there are not enough eligible players. Change the town halls or the conditions in the settings.",
     "CWL_LINEUP_SIZE_NOT_VALID": "The line-up can only have 15 or 30 starters.",
     "CWL_RULES_TOO_MANY_RESERVES": "Starters and reserves can be 50 at most.",
     "ANNOUNCEMENT_NOT_WAR_CALL": "This announcement is not a war announcement.",
     "SCHEDULE_IN_THE_PAST": "The publication time must be in the future.",
     "CWL_RULES_TOTAL_NOT_100": "The most points of the rules must add up to exactly 100.",
     "CWL_RULES_TOWN_HALL_REQUIRED": "Pick at least one eligible Town Hall.",
-    "CWL_RULES_PENALTY_CAP_TOO_LOW": "The cap of the penalty cannot be lower than the points lost for one attack."
+    "CWL_RULES_PENALTY_CAP_TOO_LOW": "The cap of the penalty cannot be lower than the points lost for one attack.",
+    "CWL_LINEUP_LOCKED": "It can no longer change: this clan's league has already started.",
+    "CWL_LINEUP_ACCESS_REQUIRED": "This line-up can be changed only by administrators, the leader of the main clan and the leader of its own clan.",
+    "CWL_PLACE_NOT_VALID": "This place is not in the line-up (second line-up off or no reserves), or the player is not eligible.",
+    "CWL_PLACE_FULL": "Every place of this kind is already taken by players moved by hand: put one back in the ranking first."
   },
   "welcome": {
     "clanLevel": "Level {{n}}",
@@ -1544,8 +1552,7 @@
     "summary": "Summary",
     "legend": {
       "starter": "Starters: {{n}}/{{max}}",
-      "reserve": "Reserves: {{n}}/{{max}}",
-      "excluded": "Excluded: {{n}}"
+      "reserve": "Reserves: {{n}}/{{max}}"
     },
     "facts": {
       "townHall": "Eligible town halls",
@@ -1564,11 +1571,12 @@
         "title": "Who is eligible",
         "text": "The players of {{clans}} who meet all these conditions; the others stay at the bottom of the ranking.",
         "townHall": "Town Hall {{townHalls}}",
-        "attacksOne": "At least one attack in every regular war played in the last {{days}} days",
-        "attacksBoth": "Both attacks in every regular war played in the last {{days}} days",
+        "attacksOne": "At least one attack in every regular war ended in the last {{days}} days (the one in progress does not count)",
+        "attacksBoth": "Both attacks in every regular war ended in the last {{days}} days (the one in progress does not count)",
         "preference": "War preference \"in\"",
         "missed": "Attacks missed in the last CWL: at most {{n}}",
-        "notExcluded": "Not excluded"
+        "notExcluded": "Not excluded",
+        "townHallTwo": "Town Hall {{townHalls}} for {{main}}, {{overflowTownHalls}} for {{clan}}"
       },
       "cwl": {
         "title": "Last CWL",
@@ -1629,13 +1637,19 @@
         "title": "Team",
         "text": "The first {{starters}} eligible players are the starters (blue), the next {{reserves}} are the reserves (green).",
         "textOne": "The first {{starters}} eligible players are the starters (blue), the next one is the reserve (green).",
-        "textNone": "The first {{starters}} eligible players are the starters (blue); no reserves."
+        "textNone": "The first {{starters}} eligible players are the starters (blue); no reserves.",
+        "titleOf": "{{clan}} team"
       },
       "updatedAt": "Rules updated on {{date}}.",
-      "original": "Original rules of the site."
+      "original": "Original rules of the site.",
+      "overflow": {
+        "mainReserves": "After the starters and reserves of {{main}}, the best players left among town halls {{townHalls}} make the {{clan}} team: {{lineup}}. When a town hall counts for both, the best go to {{main}} and the next ones to {{clan}}.",
+        "overflowStarters": "After the starters of {{main}}, the best players left among town halls {{townHalls}} are the starters of {{clan}}; then come the reserves of {{main}} and those of {{clan}} ({{lineup}}). When a town hall counts for both, the best go to {{main}} and the next ones to {{clan}}.",
+        "onlyOne": "Each player is in one line-up only: the league is played with one clan per season.",
+        "move": "Players in a line-up must be in the clan of their team before the league sign-up."
+      }
     },
     "generatedAt": "Computed on {{date}}",
-    "ranking": "Ranking ({{n}})",
     "status": "League role",
     "statuses": {
       "starter": "Starter",
@@ -1652,7 +1666,11 @@
     "excludedBy": "Excluded by {{name}}",
     "flags": {
       "newcomer": "New",
-      "newcomerHint": "In the clan since {{date}}"
+      "newcomerHint": "In the clan since {{date}}",
+      "move": "To move to {{clan}}",
+      "wouldStart": "Would start in {{clan}}",
+      "wouldStartHint": "A reserve of {{main}} with more points than the last starter of {{clan}}: with one line-up per season, as a reserve of {{main}} they do not play in {{clan}}.",
+      "onlyMain": "Eligible for {{clan}} only, no slot left"
     },
     "parts": {
       "cwlCommendations": "Last CWL commendations",
@@ -1703,7 +1721,9 @@
       "cwl": "CWL average",
       "cwlAttacks": "{{attacks}} attacks in {{wars}} wars",
       "war": "War average",
-      "subtitleNoReserves": "The {{starters}} players to field in the League, from the ranking of the clans {{allianceOf}}."
+      "subtitleNoReserves": "The {{starters}} players to field in the League, from the ranking of the clans {{allianceOf}}.",
+      "squadStartersTitle": "CWL line-up - {{clan}} starters",
+      "squadReservesTitle": "CWL line-up - {{clan}} reserves"
     },
     "season": "Season",
     "state": {
@@ -1721,7 +1741,8 @@
       "closedNote": "This is the ranking as it was when closed: it no longer changes.",
       "close": "Close selection",
       "reopen": "Reopen",
-      "movedByHand": "Line-up adjusted by hand at the closing · players moved: {{n}}."
+      "movedByHand": "Line-up adjusted by hand at the closing · players moved: {{n}}.",
+      "editLineup": "{{clan}} line-up"
     },
     "decision": {
       "close": {
@@ -1733,18 +1754,33 @@
         "title": "Reopen the {{season}} selection?",
         "intro": "The ranking follows the daily data again. The announcement draft not published yet will be deleted, and the selection of the next month will wait for the new closing.",
         "confirm": "Reopen"
+      },
+      "lineup": {
+        "title": "Change the {{clan}} line-up?",
+        "intro": "Move players between starters, reserves and out: here are the players of the {{clan}} line-up and those free to join it. The other line-up does not change; the announcement draft not published yet will be prepared again.",
+        "confirm": "Save line-up"
       }
     },
     "untilRevoked": "Until revoked",
     "thisSeason": "This season only",
     "lineupEditor": {
       "title": "Line-up",
-      "hint": "This is the ranking as it is now: you can move players between starters, reserves and out before closing. Starters must be {{starters}}, as picked for the line-up; reserves as many as you like (none too). The changes hold for this closing only: if you reopen the selection, the ranking comes back.",
       "reset": "Restore ranking",
       "was": "was: {{place}}",
-      "starters": "Starters: {{n}}",
-      "reserves": "Reserves: {{n}}",
-      "wrongStarters": "You selected {{n}} starters: they must be {{required}}."
+      "hintDrag": "Drag players from one column to another, or use ⋮ on a player: you can move anyone into any line-up, as a starter or a reserve. Every line-up needs exactly its starters; reserves as many as you like, none too. The changes hold for this closing only.",
+      "notEnough": "There are not enough eligible players: {{required}} starters are needed, there are {{n}}. Change the town halls or the conditions in the settings.",
+      "incomplete": "{{clan}}: {{n}} starters of {{required}}.",
+      "missing": "{{n}} missing",
+      "tooMany": "{{n}} too many",
+      "dropHere": "Drop here",
+      "moveTo": "Move to…",
+      "moveMenu": "Move {{name}}",
+      "lane": {
+        "starter": "Starters",
+        "reserve": "Reserves",
+        "bench": "Eligible, not fielded",
+        "benchTitle": "Out"
+      }
     },
     "movedByHand": "Moved by hand at the closing (in the ranking: {{place}}).",
     "byHand": "By hand",
@@ -1759,6 +1795,35 @@
       "warAttacks": "Missed war attacks",
       "warPreference": "War preference \"out\"",
       "cwlMissed": "Too many attacks missed in the last CWL"
+    },
+    "lineupTwo": "{{main}}: {{mainLineup}} · {{clan}}: {{lineup}}",
+    "reason": "Reason",
+    "benchReason": "Eligible, no places left",
+    "tables": {
+      "lineup": "{{clan}} · Starters {{starter}}/{{starters}} · Reserves {{reserve}}/{{reserves}}",
+      "out": "Out of the line-up ({{n}})"
+    },
+    "moveAction": "Move",
+    "backToRanking": "Back to the ranking",
+    "forced": "Moved by hand",
+    "forcedBy": "Moved by {{name}}",
+    "forcedIdle": "Moved to {{place}}: no place left",
+    "places": {
+      "starter": "Starter in {{clan}}",
+      "reserve": "Reserve in {{clan}}"
+    },
+    "placeText": {
+      "starter": "a starter in {{clan}}",
+      "reserve": "a reserve in {{clan}}"
+    },
+    "place": {
+      "title": "Move {{name}}",
+      "intro": "{{name}} will be {{place}}, taking the place before the others, who stay as the ranking says. Score and rank do not change.",
+      "confirm": "Move",
+      "reasonHint": "For example: needed for the hardest bases",
+      "untilRevoked": "Move until revoked",
+      "seasonHint": "For the selection of this season only: from next month the ranking decides the place again.",
+      "untilRevokedHint": "For the next seasons too, until you put the player back in the ranking."
     }
   },
   "publishing": {
@@ -2220,6 +2285,7 @@
     },
     "sections": {
       "lineup": "Line-up",
+      "lineupEligibility": "Line-up and eligibility",
       "eligibility": "Who can be fielded",
       "attackQuality": "Quality of an attack",
       "cwl": "Last CWL",
@@ -2228,7 +2294,8 @@
       "heroes": "Heroes",
       "townHall": "Town Hall",
       "league": "League",
-      "penalties": "Penalties"
+      "penalties": "Penalties",
+      "overflow": "Second line-up"
     },
     "lineup": {
       "intro": "How many players to field in the League and how many reserves to keep ready, 50 at most in all. It does not count in the 100 points.",
@@ -2240,7 +2307,7 @@
       "pickTop": "Top {{n}}",
       "townHallRequired": "Pick at least one Town Hall.",
       "minWarAttacks": "Attacks in every regular war",
-      "minWarAttacksHint": "Every war of the window the player took part in (at least one).",
+      "minWarAttacksHint": "Every ended war of the window the player took part in (at least one); the war in preparation or in progress does not count.",
       "attacksPerWar": {
         "0": "No minimum",
         "1": "At least 1",
@@ -2333,7 +2400,11 @@
       "changes": "{{n}} values changed",
       "none": "none",
       "yes": "yes",
-      "no": "no"
+      "no": "no",
+      "priority": {
+        "mainReserves": "reserves first",
+        "overflowStarters": "starters first"
+      }
     },
     "fields": {
       "lineup": {
@@ -2385,6 +2456,31 @@
         "bronze": "bronze",
         "silver": "silver",
         "gold": "gold"
+      },
+      "overflow": {
+        "enabled": "On",
+        "starters": "Starters",
+        "reserves": "Reserves",
+        "townHalls": "Eligible town halls",
+        "priority": "After the main clan's starters"
+      }
+    },
+    "overflow": {
+      "off": "Off",
+      "intro": "A line-up for the clan of the \"league of the left-out\", with the best players left out of the {{main}} line-up. It is not part of the 100 points: the score is the same for everybody.",
+      "noClan": "No clan has the \"league of the left-out\" role: give it in Administration › Clans, otherwise this line-up is not used.",
+      "enabled": "Also prepare the {{clan}} line-up",
+      "someClan": "a second clan",
+      "townHalls": "Eligible town halls for this line-up",
+      "shared": "TH {{levels}} counts for both: the best go to {{main}}, the next ones to {{clan}}.",
+      "priorityLabel": "After the {{main}} starters",
+      "priority": {
+        "mainReserves": "Reserves first",
+        "overflowStarters": "Starters first"
+      },
+      "priorityHint": {
+        "mainReserves": "The reserves of {{main}} are picked before the starters of {{clan}}: stronger reserves, while {{clan}} fields who is left.",
+        "overflowStarters": "The starters of {{clan}} are picked before the reserves of {{main}}: a stronger {{clan}}, weaker reserves for {{main}}."
       }
     }
   },

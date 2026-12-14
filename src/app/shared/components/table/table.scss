@@ -12,6 +12,9 @@
  * footer row sticks to the bottom. The area is as tall as 10 rows (`visibleRows`): fewer rows leave
  * empty room above the footer.
  *
+ * With `grow` (`.crn-table--grow`) the area is as tall as the rows and never scrolls up and down:
+ * only the page does (the caption and the header then scroll away with it).
+ *
  * Custom properties a page can set on the element: `--crn-table-min-width` (below it the table
  * scrolls sideways, 40rem by default) and `--crn-table-gap`.
  */
@@ -45,6 +48,11 @@
   // (touch; the wheel is routed by the component).
   -webkit-overflow-scrolling: touch;
   border-radius: $radius-m;
+
+  .crn-table--grow > & {
+    height: auto;
+    max-height: none;
+  }
 
   > table {
     width: 100%;
@@ -162,6 +170,12 @@
   font-size: var(--cn-fs-xs);
   letter-spacing: 0.08em;
   border-bottom-color: var(--cn-header-border);
+}
+
+// Room above and below the content of every cell: a cell taller than the row (badges over several
+// lines) never touches the row's edges.
+.crn-table td.mat-mdc-cell {
+  padding-block: $space-s;
 }
 
 .crn-table .crn-table__filter-row {

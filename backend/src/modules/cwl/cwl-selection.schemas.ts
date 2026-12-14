@@ -12,6 +12,7 @@ import {
   MAX_LINEUP_PLAYERS,
   MAX_TOWN_HALL_LEVEL,
   maxScore,
+  OVERFLOW_PRIORITIES,
   SelectionRules,
   SINGLE_BONUS_COMMENDATIONS,
   SingleBonusCommendation,
@@ -33,10 +34,28 @@ export const excludePlayerSchema = z.object({
   untilRevoked: z.boolean().optional().default(false),
 });
 
+/**
+ * `PUT /cwl/selection/placements/{tag}`: the place of a line-up the player is forced into, why
+ * (optional) and for how long, as an exclusion.
+ */
+export const placePlayerSchema = excludePlayerSchema.extend({
+  squad: z.enum(['main', 'overflow'], { error: MessageKey.CWL_PLACE_NOT_VALID }),
+  status: z.enum(['starter', 'reserve'], { error: MessageKey.CWL_PLACE_NOT_VALID }),
+});
+
 const season = z.string().regex(MONTH_REGEX, { error: MessageKey.PERIOD_IS_NOT_VALID });
 
 /** `GET /cwl/selection?season=2026-12` (and its players): the open selection when left out. */
 export const selectionQuerySchema = z.object({ season: season.optional() });
+
+/** Parts of the ranking shown as tables of their own: each line-up, and the players out of both. */
+export const SELECTION_GROUPS = ['main', 'overflow', 'out'] as const;
+export type SelectionGroup = (typeof SELECTION_GROUPS)[number];
+
+/** `GET /cwl/selection/players?season=2026-12&group=main`: every player when `group` is left out. */
+export const selectionPlayersQuerySchema = selectionQuerySchema.extend({
+  group: z.enum(SELECTION_GROUPS, { error: MessageKey.INVALID_FIELD }).optional(),
+});
 
 /** `POST /cwl/selection/{season}/close|reopen`. */
 export const selectionPathSchema = z.object({ season });
@@ -46,21 +65,31 @@ const lineupTags = (max: number) =>
     .array(z.string({ error: MessageKey.PLAYER_TAG_IS_NOT_VALID }).pipe(playerTag), { error: MessageKey.CWL_LINEUP_NOT_VALID })
     .max(max, { error: MessageKey.CWL_LINEUP_NOT_VALID });
 
+const manualLineup = z.object(
+  {
+    starters: lineupTags(Math.max(...LINEUP_STARTERS)).describe('Tags of the starters: as many as the starters of the line-up (15 or 30).'),
+    reserves: lineupTags(MAX_RESERVES).describe('Tags of the reserves, as many as wanted (none too).'),
+  },
+  { error: MessageKey.CWL_LINEUP_NOT_VALID },
+);
+
+const optionalLineup = manualLineup.nullish().transform((value) => value ?? null);
+
 /**
- * `POST /cwl/selection/{season}/close`: the line-up picked by hand (starters and reserves among the
- * eligible players, the others to the bench); left out or `null`, the ranking's.
+ * `POST /cwl/selection/{season}/close`: the line-ups picked by hand (starters and reserves among the
+ * players eligible for them, the others to the bench): the main clan's (`lineup`) and the overflow
+ * clan's (`overflowLineup`); one left out or `null` is filled from the ranking.
  */
 export const closeSelectionSchema = z.object({
-  lineup: z
-    .object(
-      {
-        starters: lineupTags(Math.max(...LINEUP_STARTERS)).describe('Tags of the starters: as many as the starters of the rules (15 or 30).'),
-        reserves: lineupTags(MAX_RESERVES).describe('Tags of the reserves, as many as wanted (none too).'),
-      },
-      { error: MessageKey.CWL_LINEUP_NOT_VALID },
-    )
-    .nullish()
-    .transform((value) => value ?? null),
+  lineup: optionalLineup,
+  overflowLineup: optionalLineup,
+});
+
+/** `PUT /cwl/selection/{season}/lineup`: one line-up of a closed selection, picked again. */
+export const updateLineupSchema = z.object({
+  squad: z.enum(['main', 'overflow'], { error: MessageKey.CWL_LINEUP_NOT_VALID }),
+  starters: manualLineup.shape.starters,
+  reserves: manualLineup.shape.reserves,
 });
 
 // --- rules of the ranking ----------------------------------------------------
@@ -95,6 +124,13 @@ const commendations = z.strictObject({
   ...Object.fromEntries(SINGLE_BONUS_COMMENDATIONS.map((type) => [type, singleBonus])),
 } as Record<GradedBonusCommendation, typeof gradedBonus> & Record<SingleBonusCommendation, typeof singleBonus>);
 
+const townHallLevels = z
+  .array(int({ min: 1, max: MAX_TOWN_HALL_LEVEL }), { error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED })
+  .max(MAX_TOWN_HALL_LEVEL)
+  .transform((levels) => [...new Set(levels)].sort((a, b) => a - b));
+
+const lineupStarters = z.union([z.literal(LINEUP_STARTERS[0]), z.literal(LINEUP_STARTERS[1])], { error: MessageKey.CWL_LINEUP_SIZE_NOT_VALID });
+
 const league = z.strictObject(
   Object.fromEntries(LEAGUE_BAND_KEYS.map((band) => [band, int(RULE_LIMITS.league)])) as Record<LeagueBand, ReturnType<typeof int>>,
 );
@@ -108,19 +144,32 @@ export const selectionRulesSchema = z
   .strictObject({
     lineup: z
       .strictObject({
-        starters: z.union([z.literal(LINEUP_STARTERS[0]), z.literal(LINEUP_STARTERS[1])], { error: MessageKey.CWL_LINEUP_SIZE_NOT_VALID }),
+        starters: lineupStarters,
         reserves: int(RULE_LIMITS.reserves),
       })
       .refine((l) => l.starters + l.reserves <= MAX_LINEUP_PLAYERS, {
         error: MessageKey.CWL_RULES_TOO_MANY_RESERVES,
         path: ['reserves'],
       }),
+    overflow: z
+      .strictObject({
+        enabled: z.boolean(),
+        starters: lineupStarters,
+        reserves: int(RULE_LIMITS.reserves),
+        townHalls: townHallLevels,
+        priority: z.enum(OVERFLOW_PRIORITIES),
+      })
+      .refine((l) => l.starters + l.reserves <= MAX_LINEUP_PLAYERS, {
+        error: MessageKey.CWL_RULES_TOO_MANY_RESERVES,
+        path: ['reserves'],
+      })
+      // Its town halls are needed only while it is on: kept when it is turned off.
+      .refine((l) => !l.enabled || l.townHalls.length > 0, {
+        error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED,
+        path: ['townHalls'],
+      }),
     eligibility: z.strictObject({
-      townHalls: z
-        .array(int({ min: 1, max: MAX_TOWN_HALL_LEVEL }), { error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED })
-        .min(1, { error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED })
-        .max(MAX_TOWN_HALL_LEVEL)
-        .transform((levels) => [...new Set(levels)].sort((a, b) => a - b)),
+      townHalls: townHallLevels.refine((levels) => levels.length > 0, { error: MessageKey.CWL_RULES_TOWN_HALL_REQUIRED }),
       minWarAttacks: int(RULE_LIMITS.attacksPerWar),
       warPreferenceIn: z.boolean(),
       maxCwlMissedAttacks: int(RULE_LIMITS.cwlAttacks).nullable(),

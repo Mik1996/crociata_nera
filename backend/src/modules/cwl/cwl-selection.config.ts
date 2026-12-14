@@ -86,11 +86,33 @@ export interface SingleBonus {
   maxCount: number;
 }
 
+/**
+ * Which slots are filled first after the main clan's starters: `mainReserves` (the main clan's
+ * reserves, then the overflow clan's starters) or `overflowStarters` (the other way round).
+ */
+export const OVERFLOW_PRIORITIES = ['mainReserves', 'overflowStarters'] as const;
+export type OverflowPriority = (typeof OVERFLOW_PRIORITIES)[number];
+
+/**
+ * The line-up of the clan with the `cwlOverflow` role (the second clan of the CWL): it takes the best
+ * players left by the main clan's line-up among its own town halls (they may overlap the main clan's).
+ */
+export interface OverflowLineup {
+  enabled: boolean;
+  starters: LineupStarters;
+  reserves: number;
+  /** Town hall levels whose players may take a slot in it (at least one when enabled). */
+  townHalls: number[];
+  priority: OverflowPriority;
+}
+
 export interface SelectionRules {
-  /** Size of the line-up: the first `starters` eligible players start, the next `reserves` are reserves. */
+  /** Size of the main clan's line-up: the first `starters` eligible players start, the next `reserves` are reserves. */
   lineup: { starters: LineupStarters; reserves: number };
+  /** Line-up of the overflow clan, filled from the players the main clan's line-up leaves. */
+  overflow: OverflowLineup;
   eligibility: {
-    /** Town hall levels whose players may take a slot (at least one). */
+    /** Town hall levels whose players may take a slot in the main clan's line-up (at least one); they also decide the town hall points. */
     townHalls: number[];
     /** Attacks in the regular wars of the window needed to be eligible; 0: no minimum. */
     minWarAttacks: number;
@@ -151,6 +173,13 @@ const noSingleBonus = (): SingleBonus => ({ points: 0, maxCount: 1 });
 /** The original rules of the site (the ranking before the rules could be changed). */
 export const DEFAULT_RULES: SelectionRules = {
   lineup: { starters: 15, reserves: DEFAULT_RESERVES[15] },
+  overflow: {
+    enabled: false,
+    starters: 15,
+    reserves: DEFAULT_RESERVES[15],
+    townHalls: [MAX_TOWN_HALL_LEVEL - 3, MAX_TOWN_HALL_LEVEL - 2],
+    priority: 'mainReserves',
+  },
   eligibility: { townHalls: [MAX_TOWN_HALL_LEVEL - 1, MAX_TOWN_HALL_LEVEL], minWarAttacks: 0, warPreferenceIn: false, maxCwlMissedAttacks: null },
   attackQuality: { starsShare: 80 },
   cwl: { allAttacks: 5, striker: { bronze: 3, silver: 5, gold: 7 }, performance: 13, fullConfidenceAttacks: 3 },

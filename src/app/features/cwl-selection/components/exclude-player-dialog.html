@@ -1,11 +1,13 @@
 <crn-confirm-dialog
-  [title]="'cwlSelection.exclude.title' | translate: { name: data.name }"
-  [confirmLabel]="'cwlSelection.exclude.confirm' | translate"
+  [title]="texts + '.title' | translate: { name: data.name }"
+  [confirmLabel]="texts + '.confirm' | translate"
   [busy]="busy()"
   [errors]="errors()"
   (confirm)="submit()"
 >
-  <p class="intro">{{ 'cwlSelection.exclude.intro' | translate }}</p>
+  <p class="intro">
+    {{ texts + '.intro' | translate: { name: data.name, place: data.placeText } }}
+  </p>
 
   <mat-form-field appearance="outline" class="field" subscriptSizing="dynamic">
     <mat-label>{{ 'cwlSelection.exclude.reason' | translate }}</mat-label>
@@ -16,7 +18,7 @@
       [disabled]="busy()"
       [ngModel]="reason()"
       (ngModelChange)="reason.set($event)"
-      [placeholder]="'cwlSelection.exclude.reasonHint' | translate"
+      [placeholder]="texts + '.reasonHint' | translate"
     ></textarea>
     <mat-hint align="end" class="cn-num">{{ reason().length }}/{{ maxReason }}</mat-hint>
   </mat-form-field>
@@ -26,12 +28,9 @@
     [disabled]="busy()"
     [checked]="untilRevoked()"
     (change)="untilRevoked.set($event.checked)"
-    >{{ 'cwlSelection.exclude.untilRevoked' | translate }}</mat-checkbox
+    >{{ texts + '.untilRevoked' | translate }}</mat-checkbox
   >
   <p class="cn-muted hint">
-    {{
-      (untilRevoked() ? 'cwlSelection.exclude.untilRevokedHint' : 'cwlSelection.exclude.seasonHint')
-        | translate
-    }}
+    {{ texts + (untilRevoked() ? '.untilRevokedHint' : '.seasonHint') | translate }}
   </p>
 </crn-confirm-dialog>

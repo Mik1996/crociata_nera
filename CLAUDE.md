@@ -132,7 +132,8 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   `matColumnDef`s (and optionally `matRowDef`, `*matFooterCellDef`, `matSort` on the element);
   the component never grows past the visible area (rows scroll inside), keeps caption, header,
   filter row and footer in place, is as tall as `visibleRows` rows (10 by default; fewer rows
-  leave empty room above the footer), pages rows with `pageSize`, filters by column
+  leave empty room above the footer; `[grow]="true"`: as tall as its rows, only the page scrolls, used where a page stacks
+  several tables, e.g. the CWL selection), pages rows with `pageSize`, filters by column
   (`TableFilters`: text, number range, date range, yes/no, options) and makes columns resizable.
   Header labels never wrap. A page's styles cannot reach `<table>` itself: style rows and cells.
 - Every data table is filtered, sorted and paged **by the backend**: the page creates a
@@ -260,7 +261,7 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   clan (`PreferredClan`: first active clan, in order, with a verified account, from `/auth/me/memberships`; the main clan
   for the others; the pages wait for it, `injectShownClan`), so links to a given clan always carry it
   (`AllianceClans.query`, backend `clanPageParam`); the war detail without it is the main clan's. Services send `?clan=<tag>` to the backend (`requestedClan`, `withClanQuery` in
-  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover every clan, archived ones too; the CWL selection is Nera's only.
+  OpenAPI; left out: `CLAN_TAG`). Statistics (`/history*`) cover every clan, archived ones too; the CWL selection is Nera's (plus the overflow clan's second line-up).
 - Clans of the alliance: the main clan is `CLAN_TAG`; the others are in the `Clans` collection
   (`modules/clans/clan.model.ts`: tag, name, slug = `?clan=` of the pages, look, order, `active`/`archived`, roles
   such as `cwlOverflow`, `trackedSince`, `legacy`), read by the registry of `lib/coc/alliance-clans.ts`
@@ -306,7 +307,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
 - Players page: `GET /players` lists the members of Nera, Rossa and d'Oro (`clanTag`, "Clan" column). A player's
   statistics count the wars they played in any of the three clans since the oldest of the last 20 wars of the clan
   they are in now (`memberWindow`; attendance out of those 20, 100% at most), as `/players/{tag}/stats` and
-  `/players/{tag}/wars` (with the clan of each war) of the detail page. The medals beside the names are the saved awards of the current periods of every clan
+  `/players/{tag}/wars` (with the clan of each war) of the detail page. A war closed from its last snapshot without its
+  members' attacks (`missesMemberAttacks`, Mongo filter `KNOWN_MEMBER_ATTACKS`) keeps result and totals but counts for no
+  player: left out of these statistics, the period rankings, the CWL selection and its war medals. The medals beside the names are the saved awards of the current periods of every clan
   (`GET /commendations/current`, `current-commendations.service.ts`); demo mode recomputes them from the mock data.
 - Donations (`donor` commendation): the in-game `memberList[].donations` counter resets when a
   player leaves the clan and at season end, so the backend adds up the counter's growth between
@@ -375,12 +378,27 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   the main clan's group of its season is saved: the ranking is frozen, a `lineup` announcement draft is prepared
   and the next season opens; reopened while its CWL has not started. Its line-up size is part of the rules (`lineup`: 15 or 30 starters,
   reserves up to 50 players in all; the `lineup` announcement lists 5 reserves at most; its caption drops town halls, then puts names on one line,
-  until it fits Telegram's 1024 characters, `LINEUP_LAYOUTS`). Whoever closes it may move eligible players
-  between starters, reserves and bench (`applyLineup`: as many starters as the rules say, any number of reserves; `automaticStatus`
-  keeps the ranking's place); reopening drops those changes with the frozen ranking. Exclusions are for one season or
-  `untilRevoked` (`season: null`). Every member reads the page; close, reopen and exclusions are for
+  until it fits Telegram's 1024 characters, `LINEUP_LAYOUTS`). Second line-up (`rules.overflow`, off by default): for the
+  active clan with the `cwlOverflow` role (Rossa), its own town halls, size and `priority` (`mainReserves` default |
+  `overflowStarters`); one common score, a player in one line-up at most (`squad`; `squads` = line-ups whose town halls take
+  them). `assignLineups` fills main starters, then main reserves and overflow starters in priority order, then overflow
+  reserves, each from the best free eligible players (twin `core/utils/cwl-lineups.ts`); one `lineup` draft per clan. Whoever
+  closes it may move eligible players to any line-up, whatever their town halls, or the bench (board with drag and drop in
+  `SelectionDecisionDialog`; `applyLineups`: as many starters as the rules say, any number of reserves; `automaticStatus`/
+  `automaticSquad` keep the ranking's place); closed by hand only with every line-up complete (`incompleteLineups`,
+  `ERROR.CWL_LINEUP_INCOMPLETE`; the scheduler closes it as it is); after closing, `PUT /cwl/selection/{season}/lineup` changes one line-up until that clan's CWL
+  starts (the other pinned, its draft prepared again): the main one for those who close, the overflow one also for the leader
+  of the overflow clan (`userLeadsClan`; `permissions.lineups`, `editableLineups`). Reopening drops those changes with the
+  frozen ranking. Exclusions are for one season or
+  `untilRevoked` (`season: null`). A player can instead be forced into a place of a line-up (`PUT /cwl/selection/placements/{tag}`,
+  "Move" menu of the tables: starter/reserve of either clan, whatever the town halls, eligible players only; same reason and
+  duration; saved in `CwlExclusions` with `place`, one decision per player): `assignLineups` gives forced players their place
+  before the ranking's filling, as many as it has (`ERROR.CWL_PLACE_FULL` when forced ones fill it), `row.forced`. Every member reads the page; close, reopen and exclusions are for
   administrators and the leader of Crociata Nera (`chiefAccess`), the PDF for leaders and co-leaders:
   `GET /cwl/selection` returns `permissions: { manage, export }` for the page.
+  The page shows a table per line-up (its starters, then its reserves after a dashed line, card in the clan's colours) and
+  one of the players out ("Reason" column), each asking `GET /cwl/selection/players?group=main|overflow|out` (rank = the
+  common one); own accounts get only the "You" tag there, no `cn-row-me`.
   The settings (line-up size and scoring rules) are configurable by the same people (`manage`) on `/cwl-selection/settings` (Signal Forms; valid only
   when the most points are exactly 100): `SelectionRules` in `cwl-selection.config.ts` (twin
   `src/app/core/utils/cwl-selection-rules.ts`, `test/cwl-selection-twins.test.ts`), saved in `CwlSelectionRules` with

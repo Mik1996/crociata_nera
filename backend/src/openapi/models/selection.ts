@@ -24,6 +24,27 @@ export const CwlExclusion = model(
   }),
 );
 
+const placeFields = {
+  squad: z.enum(['main', 'overflow']).describe("Line-up: the main clan's (`main`) or the overflow clan's (`overflow`)."),
+  status: z.enum(['starter', 'reserve']).describe('Starter or reserve.'),
+  reason: z.string().nullable().describe('Why the player is forced there; `null` when not given.'),
+  untilRevoked,
+  excludedBy: z.string().describe('Username of the administrator who forced the place.'),
+  excludedAt: dateTime('When the place was forced.'),
+};
+
+export const CwlForcedPlace = model(
+  'CwlForcedPlace',
+  'Place of a line-up a player is forced into by an administrator, taken before the ranking fills the others.',
+  z.strictObject(placeFields),
+);
+
+export const CwlForcedPlaceResult = model(
+  'CwlForcedPlaceResult',
+  'A player just forced into a place of a line-up.',
+  z.strictObject({ tag: tag('Player.'), ...placeFields }),
+);
+
 export const CwlExclusionResult = model(
   'CwlExclusionResult',
   'A player just excluded from the CWL line-up.',
@@ -60,10 +81,21 @@ export const CwlSelectionRules = model(
         starters: z.union([z.literal(15), z.literal(30)]).describe('Starters: 15 or 30 (a CWL war is 15 or 30 a side).'),
         reserves: int('Reserves after the starters: 0 to 35 with 15 starters, 0 to 20 with 30 (at most 50 players together).'),
       })
-      .describe('Size of the line-up: the first eligible players start, the next ones are reserves.'),
+      .describe("Size of the main clan's line-up: the first eligible players start, the next ones are reserves."),
+    overflow: z
+      .strictObject({
+        enabled: z.boolean().describe('On: the clan with the `cwlOverflow` role gets a line-up of its own.'),
+        starters: z.union([z.literal(15), z.literal(30)]).describe('Its starters: 15 or 30.'),
+        reserves: int('Its reserves (at most 50 players together).'),
+        townHalls: z.array(z.number().int().min(1)).describe('Town hall levels whose players may take a slot in it (at least one when on); they may overlap the main clan\'s.'),
+        priority: z
+          .enum(['mainReserves', 'overflowStarters'])
+          .describe("Filled after the main clan's starters: `mainReserves` (the main clan's reserves, then the overflow clan's starters) or `overflowStarters` (the other way round)."),
+      })
+      .describe("Line-up of the overflow clan, from the best players the main clan's line-up leaves."),
     eligibility: z
       .strictObject({
-        townHalls: z.array(z.number().int().min(1)).describe('Town hall levels whose players may take a slot.'),
+        townHalls: z.array(z.number().int().min(1)).describe("Town hall levels whose players may take a slot in the main clan's line-up; they also decide the town hall points."),
         minWarAttacks: int('Attacks (1 or 2) needed in every regular war of the window played to be eligible, with at least one war played (0: no minimum).'),
         warPreferenceIn: z.boolean().describe('Only players whose war preference is "in" (an unread preference does not exclude).'),
         maxCwlMissedAttacks: z.number().int().nullable().describe('Most league attacks missed in the last CWL to stay eligible; `null`: no limit.'),
@@ -139,6 +171,9 @@ export const CwlSelectionRulesState = model(
         }),
       )
       .describe('Last saves, newest first.'),
+    overflowClanTag: tag('The clan the overflow line-up is for (role `cwlOverflow`).')
+      .nullable()
+      .describe('The clan the overflow line-up is for (role `cwlOverflow`); `null` when no clan has the role.'),
   }),
 );
 
@@ -160,17 +195,24 @@ export const SelectionPlayer = model(
       .nullable()
       .describe('Home village league; `null` when unknown or unranked.'),
     townHallLevel: z.number().int().nullable().describe('Town hall level; `null` when unknown.'),
-    eligible: z.boolean().describe('Meets the eligibility of the rules (town hall picked and the other conditions), and not excluded.'),
+    eligible: z.boolean().describe('Meets the eligibility of the rules for a line-up (town hall picked and the other conditions), and not excluded.'),
     status: z
       .enum(['starter', 'reserve', 'bench', 'ineligible', 'excluded'])
       .describe(
-        '`starter` (best 15 or 30 eligible, as picked for the selection), `reserve` (next 3 or 5), `bench` (other eligible), `ineligible` (see `ineligibleReason`) or `excluded` (by an administrator; keeps its place in the ranking, takes no slot).',
+        '`starter` or `reserve` of the line-up in `squad`, `bench` (other eligible), `ineligible` (see `ineligibleReason`) or `excluded` (by an administrator; keeps its place in the ranking, takes no slot).',
       ),
+    squad: z
+      .enum(['main', 'overflow'])
+      .nullable()
+      .describe("Line-up of a starter or reserve: the main clan's or the overflow clan's; `null` for the others."),
+    squads: z
+      .array(z.enum(['main', 'overflow']))
+      .describe('Line-ups the player may take a slot in (empty when ineligible).'),
     ineligibleReason: z
       .enum(['townHall', 'warAttacks', 'warPreference', 'cwlMissed'])
       .nullable()
       .describe(
-        'Why the player cannot take a slot: town hall not picked, too few attacks in the regular wars, war preference "out", too many league attacks missed in the last CWL; `null` when eligible (exclusions aside).',
+        'Why the player cannot take a slot in any line-up: town hall picked by none, too few attacks in the regular wars, war preference "out", too many league attacks missed in the last CWL; `null` when eligible for one (exclusions aside).',
       ),
     score: z.number().min(0).max(100).describe('Total score, 0–100: the parts of `breakdown` added up, never below 0.'),
     breakdown: z
@@ -223,10 +265,17 @@ export const SelectionPlayer = model(
       })
       .describe('Activity.'),
     exclusion: CwlExclusion.nullable().describe('Exclusion by an administrator or the leader of the main clan; `null` when not excluded.'),
+    forced: CwlForcedPlace.nullable().describe(
+      'Place forced by an administrator or the leader of the main clan (the player takes it when its line-up is in the rules and has room, and none is picked by hand); `null`: the ranking decides.',
+    ),
     automaticStatus: z
       .enum(['starter', 'reserve', 'bench'])
       .nullable()
-      .describe('Closed selections: the place the ranking gave, when whoever closed it moved the player by hand (`status` is the place chosen); `null` otherwise.'),
+      .describe('Closed selections: the place the ranking gave, when the player was moved by hand (`status` is the place chosen); `null` otherwise.'),
+    automaticSquad: z
+      .enum(['main', 'overflow'])
+      .nullable()
+      .describe('The line-up the ranking gave, with `automaticStatus`; `null` when not moved or when it gave none.'),
   }),
 );
 
@@ -241,12 +290,23 @@ export const CwlSelection = model(
     closedBy: z.string().nullable().describe('Username of who closed it (administrator or leader of the main clan); `null` while open or when closed automatically.'),
     closedAutomatically: z.boolean().describe('Closed by the backend when the CWL of the season started.'),
     canReopen: z.boolean().describe('Closed, its CWL not started yet and no later season closed: it can be opened again.'),
+    editableLineups: z
+      .array(z.enum(['main', 'overflow']))
+      .describe("Line-ups of a closed selection that can still be changed (their clan's CWL has not started); empty while open."),
     seasons: z
       .array(z.strictObject({ season: month('Season, `YYYY-MM`.'), state: z.enum(['open', 'closed']).describe('State of its selection.') }))
       .describe('Every selection, most recent first.'),
     generatedAt: dateTime('When the ranking was computed (closed: when it was closed).'),
     starters: z.number().int().describe('Starters of the line-up: 15 or 30, from the rules (`lineup.starters`).'),
-    reserves: z.number().int().describe('Reserves: as many as the rules say (`lineup.reserves`), or as many as picked by hand at the closing.'),
+    reserves: z.number().int().describe('Reserves: as many as the rules say (`lineup.reserves`), or as many as picked by hand.'),
+    overflow: z
+      .strictObject({
+        clanTag: tag('The overflow clan (role `cwlOverflow`).'),
+        starters: z.number().int().describe('Its starters: 15 or 30 (`rules.overflow.starters`).'),
+        reserves: z.number().int().describe('Its reserves: as many as the rules say, or as many as picked by hand.'),
+      })
+      .nullable()
+      .describe("The overflow clan's line-up; `null` when off or when no clan has the `cwlOverflow` role."),
     rules: CwlSelectionRules.describe('The rules the ranking was computed with (closed: those of its closing).'),
     rulesUpdatedAt: nullableDateTime('When those rules were last saved; `null`: the original rules.'),
     cwlSeason: month('Season, `YYYY-MM`.').nullable().describe('Last ended CWL season of the clans of the alliance; `null` if none was saved.'),
@@ -273,6 +333,9 @@ export const CwlSelectionView = model(
         export: z
           .boolean()
           .describe('Downloads and shares the line-up (PDF, pictures): administrators, leaders and co-leaders of the clans of the alliance.'),
+        lineups: z
+          .array(z.enum(['main', 'overflow']))
+          .describe("Line-ups the caller may pick by hand (`PUT /cwl/selection/{season}/lineup`): both for administrators and the leader of the main clan, the overflow clan's for its leader."),
       })
       .describe('What the caller may do besides reading.'),
   }),
@@ -289,6 +352,7 @@ export const CwlRankingPreview = model(
     closedBy: true,
     closedAutomatically: true,
     canReopen: true,
+    editableLineups: true,
     seasons: true,
   }),
 );

@@ -1,25 +1,41 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { delay, map, Observable, of } from 'rxjs';
+import { delay, map, Observable, of, switchMap, throwError } from 'rxjs';
 import { selectionFilters } from '../../shared/components/table/clan-tables';
-import { demoClanNames } from './demo-clans';
+import { DEMO_ALLIED_CLANS, demoClanNames } from './demo-clans';
 import { TableQuery } from '../../shared/components/table/table-filters';
 import { applyTableQuery, TablePage } from '../../shared/components/table/table-page';
 import { CocApiService } from '../api/coc-api';
 import {
   CwlApiRole,
   CwlExclusion,
+  CwlForcedPlace,
+  CwlLineupPlace,
   CwlIneligibleReason,
   CwlLineup,
+  CwlLineups,
   CwlRanking,
   CwlRulesChange,
   CwlRulesState,
   CwlScoreBreakdown,
   CwlSelection,
+  CwlSelectionGroup,
   CwlSelectionPlayer,
   CwlSelectionRules,
   CwlSelectionStatus,
   CwlSelectionView,
+  CwlSquad,
 } from '../backend/backend-api.types';
+import {
+  applyLineups,
+  assignLineups,
+  incompleteLineups,
+  inSelectionGroup,
+  startersFirst,
+  lineupOf,
+  rankingPlan,
+  townHallSquads,
+} from '../utils/cwl-lineups';
 import {
   DEFAULT_CWL_RULES,
   leagueBandOf,
@@ -59,6 +75,8 @@ export class MockCwlSelectionService extends CwlSelectionService {
   private readonly api = inject(CocApiService);
   private readonly config = inject(APP_CONFIG);
   private readonly exclusions = new Map<string, CwlExclusion>();
+  /** Forced places; a player has one of them or an exclusion at most. */
+  private readonly forced = new Map<string, CwlForcedPlace>();
   /** Closed selections by season, with their frozen ranking. */
   private readonly closed = new Map<string, { ranking: CwlRanking; closedAt: string }>();
   private openSeason = nextSeason(seasonOf(new Date()));
@@ -76,7 +94,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
         this.view(
           wanted,
           {
-            ...mockSelection(clan.members, new Date(), this.exclusions, this.rules),
+            ...mockSelection(clan.members, new Date(), this.exclusions, this.rules, this.forced),
             rulesUpdatedAt: this.rulesUpdatedAt,
           },
           null,
@@ -85,11 +103,21 @@ export class MockCwlSelectionService extends CwlSelectionService {
     );
   }
 
-  getPlayersTable(query: TableQuery, season?: string): Observable<TablePage<CwlSelectionPlayer>> {
+  getPlayersTable(
+    query: TableQuery,
+    season?: string,
+    group?: CwlSelectionGroup,
+  ): Observable<TablePage<CwlSelectionPlayer>> {
     const names = demoClanNames({ tag: this.config.clanTag, name: this.config.clanName });
     const filters = selectionFilters((tag) => names.get(tag) ?? tag);
     return this.get(season).pipe(
-      map((selection) => applyTableQuery(selection.players, filters, query)),
+      map((selection) => {
+        const players = group
+          ? selection.players.filter((p) => inSelectionGroup(p, group))
+          : selection.players;
+        const page = applyTableQuery(players, filters, query);
+        return group && group !== 'out' ? { ...page, items: startersFirst(page.items) } : page;
+      }),
     );
   }
 
@@ -101,28 +129,94 @@ export class MockCwlSelectionService extends CwlSelectionService {
       excludedAt: new Date().toISOString(),
     };
     this.exclusions.set(tag, exclusion);
+    this.forced.delete(tag);
     return of(exclusion).pipe(delay(200));
   }
 
   readmit(tag: string): Observable<void> {
     this.exclusions.delete(tag);
+    this.forced.delete(tag);
     return of(undefined).pipe(delay(200));
   }
 
-  close(season: string, lineup: CwlLineup | null = null): Observable<CwlSelection> {
+  place(
+    tag: string,
+    place: CwlLineupPlace,
+    reason: string | null,
+    untilRevoked: boolean,
+  ): Observable<CwlForcedPlace> {
+    return this.get().pipe(
+      switchMap((selection) => {
+        // As the backend: a place of the rules, an eligible player, room among the forced ones.
+        const slots = rankingPlan(selection)[place.squad];
+        const most = !slots ? 0 : place.status === 'starter' ? slots.starters : slots.reserves;
+        const player = selection.players.find((p) => p.tag === tag);
+        const others = [...this.forced].filter(
+          ([other, f]) => other !== tag && f.squad === place.squad && f.status === place.status,
+        ).length;
+        const refused = !most || !player || player.ineligibleReason ? 400 : others >= most ? 409 : 0;
+        if (refused) {
+          const key = refused === 400 ? 'ERROR.CWL_PLACE_NOT_VALID' : 'ERROR.CWL_PLACE_FULL';
+          return throwError(
+            () =>
+              new HttpErrorResponse({
+                status: refused,
+                error: { result: null, messages: [{ key }] },
+              }),
+          );
+        }
+        const forced: CwlForcedPlace = {
+          ...place,
+          reason,
+          untilRevoked,
+          excludedBy: 'demo',
+          excludedAt: new Date().toISOString(),
+        };
+        this.forced.set(tag, forced);
+        this.exclusions.delete(tag);
+        return of(forced).pipe(delay(200));
+      }),
+    );
+  }
+
+  unplace(tag: string): Observable<void> {
+    return this.readmit(tag);
+  }
+
+  close(season: string, lineups: CwlLineups = {}): Observable<CwlSelection> {
     return this.get(season).pipe(
-      map((selection) => {
-        const players = lineup ? applyLineup(selection.players, lineup) : selection.players;
+      switchMap((selection) => {
+        const players =
+          (lineups.main || lineups.overflow
+            ? applyLineups(selection.players, rankingPlan(selection), lineups)
+            : null) ?? selection.players;
+        // As the backend: closed by hand only with every line-up complete.
+        if (incompleteLineups(players, rankingPlan(selection)).length) {
+          return throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 400,
+                error: { result: null, messages: [{ key: 'ERROR.CWL_LINEUP_INCOMPLETE' }] },
+              }),
+          );
+        }
+        return of({ selection, players });
+      }),
+      map(({ selection, players }) => {
         const { generatedAt, rules, rulesUpdatedAt } = selection;
-        // A line-up picked by hand has its own size.
-        const starters = lineup?.starters.length ?? selection.starters;
-        const reserves = lineup?.reserves.length ?? selection.reserves;
-        const { cwlSeason, warWindow } = selection;
-        const ranking = {
+        // A line-up picked by hand has its own number of reserves.
+        const reserves = lineups.main ? lineups.main.reserves.length : selection.reserves;
+        const overflow =
+          selection.overflow && lineups.overflow
+            ? { ...selection.overflow, reserves: lineups.overflow.reserves.length }
+            : selection.overflow;
+        const { cwlSeason, warWindow, starters } = selection;
+        const ranking: CwlRanking = {
           players,
           generatedAt,
           starters,
           reserves,
+          overflow,
           rules,
           rulesUpdatedAt,
           cwlSeason,
@@ -130,14 +224,42 @@ export class MockCwlSelectionService extends CwlSelectionService {
         };
         this.closed.set(season, { ranking, closedAt: new Date().toISOString() });
         // Exclusions for this season only end with it.
-        for (const [tag, exclusion] of this.exclusions) {
-          if (!exclusion.untilRevoked) this.exclusions.delete(tag);
+        for (const decisions of [this.exclusions, this.forced]) {
+          for (const [tag, decision] of decisions) {
+            if (!decision.untilRevoked) decisions.delete(tag);
+          }
         }
         this.openSeason = nextSeason(season);
         return this.view(season, ranking, this.closed.get(season)!.closedAt);
       }),
       delay(300),
     );
+  }
+
+  updateLineup(season: string, squad: CwlSquad, lineup: CwlLineup): Observable<CwlSelection> {
+    const frozen = this.closed.get(season);
+    if (!frozen) return this.get(season).pipe(delay(300));
+    const { ranking } = frozen;
+    const other: CwlSquad = squad === 'main' ? 'overflow' : 'main';
+    const pinned = other === 'main' || ranking.overflow ? { [other]: lineupOf(ranking.players, other) } : {};
+    // The other line-up stays as it is: picked again with its own players.
+    const plan = rankingPlan(ranking);
+    const keep = pinned[other];
+    if (keep) plan[other] = { starters: keep.starters.length, reserves: keep.reserves.length };
+    const players = applyLineups(ranking.players, plan, { ...pinned, [squad]: lineup });
+    if (players) {
+      const counted = lineupOf(players, squad).reserves.length;
+      frozen.ranking = {
+        ...ranking,
+        players,
+        reserves: squad === 'main' ? counted : ranking.reserves,
+        overflow:
+          squad === 'overflow' && ranking.overflow
+            ? { ...ranking.overflow, reserves: counted }
+            : ranking.overflow,
+      };
+    }
+    return of(this.view(season, frozen.ranking, frozen.closedAt)).pipe(delay(300));
   }
 
   reopen(season: string): Observable<CwlSelection> {
@@ -167,7 +289,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
 
   previewRules(rules: CwlSelectionRules): Observable<CwlRanking> {
     return this.api.getClan().pipe(
-      map((clan) => mockSelection(clan.members, new Date(), this.exclusions, rules)),
+      map((clan) => mockSelection(clan.members, new Date(), this.exclusions, rules, this.forced)),
       delay(250),
     );
   }
@@ -179,6 +301,7 @@ export class MockCwlSelectionService extends CwlSelectionService {
       updatedAt: this.rulesUpdatedAt,
       updatedBy: this.rulesUpdatedAt ? 'demo' : null,
       history: this.history.slice(0, 30),
+      overflowClanTag: DEMO_ALLIED_CLANS[0]?.tag ?? null,
     };
   }
 
@@ -197,8 +320,9 @@ export class MockCwlSelectionService extends CwlSelectionService {
       closedBy: closedAt ? 'demo' : null,
       closedAutomatically: false,
       canReopen: !!closedAt && season === [...this.closed.keys()].sort().at(-1),
+      editableLineups: closedAt ? (ranking.overflow ? ['main', 'overflow'] : ['main']) : [],
       seasons,
-      permissions: { manage: true, export: true },
+      permissions: { manage: true, export: true, lineups: ['main', 'overflow'] },
     };
   }
 }
@@ -346,8 +470,11 @@ export function mockSelection(
   now: Date,
   exclusions: ReadonlyMap<string, CwlExclusion> = new Map(),
   rules: CwlSelectionRules = DEFAULT_CWL_RULES,
+  forced: ReadonlyMap<string, CwlForcedPlace> = new Map(),
 ): CwlRanking {
   const { starters, reserves } = rules.lineup;
+  // Crociata Rossa is the overflow clan of the demo.
+  const overflowClan = rules.overflow.enabled ? (DEMO_ALLIED_CLANS[0]?.tag ?? null) : null;
   const top = Math.max(...rules.eligibility.townHalls);
   const quality = (stars: number, destruction: number, attacks: number) => {
     if (!attacks) return 0;
@@ -410,8 +537,9 @@ export function mockSelection(
       activity: newcomer ? -rules.penalties.newcomer : 0,
     };
     const total = Object.values(breakdown).reduce((sum, part) => sum + part, 0);
-    const { townHalls, minWarAttacks, warPreferenceIn, maxCwlMissedAttacks } = rules.eligibility;
-    const ineligibleReason: CwlIneligibleReason | null = !townHalls.includes(m.townHall)
+    const { minWarAttacks, warPreferenceIn, maxCwlMissedAttacks } = rules.eligibility;
+    const squads = townHallSquads(m.townHall, rules, !!overflowClan);
+    const ineligibleReason: CwlIneligibleReason | null = !squads.length
       ? 'townHall'
       : minWarAttacks > 0 && (!war.wars || war.fewestAttacks < minWarAttacks)
         ? 'warAttacks'
@@ -423,6 +551,7 @@ export function mockSelection(
     return {
       results: r,
       ineligibleReason,
+      squads: ineligibleReason ? [] : squads,
       score: Math.max(0, Math.min(100, total)),
       breakdown: Object.fromEntries(
         Object.entries(breakdown).map(([part, value]) => [part, round(value)]),
@@ -440,22 +569,14 @@ export function mockSelection(
       ROLE_ORDER.indexOf(a.results.member.role) - ROLE_ORDER.indexOf(b.results.member.role) ||
       a.results.member.name.localeCompare(b.results.member.name),
   );
-  let slotsTaken = 0;
-  const players = scored.map((s, index): CwlSelectionPlayer => {
+  const ranked = scored.map((s, index): CwlSelectionPlayer => {
     const { member, war, cwl } = s.results;
     const exclusion = exclusions.get(member.tag) ?? null;
-    let status: CwlSelectionStatus;
-    if (exclusion) status = 'excluded';
-    else if (s.ineligibleReason) status = 'ineligible';
-    else {
-      slotsTaken += 1;
-      status =
-        slotsTaken <= starters
-          ? 'starter'
-          : slotsTaken <= starters + reserves
-            ? 'reserve'
-            : 'bench';
-    }
+    const status: CwlSelectionStatus = exclusion
+      ? 'excluded'
+      : s.ineligibleReason
+        ? 'ineligible'
+        : 'bench';
     return {
       rank: index + 1,
       tag: member.tag,
@@ -468,6 +589,8 @@ export function mockSelection(
       townHallLevel: member.townHall,
       eligible: !s.ineligibleReason && !exclusion,
       status,
+      squad: null,
+      squads: s.squads,
       ineligibleReason: s.ineligibleReason,
       score: round(s.score),
       breakdown: s.breakdown,
@@ -494,15 +617,24 @@ export function mockSelection(
       heroes: s.results.heroes,
       activity: { joinedAt: s.results.joinedAt?.toISOString() ?? null, newcomer: s.newcomer },
       exclusion,
+      forced: exclusion ? null : (forced.get(member.tag) ?? null),
       automaticStatus: null,
+      automaticSquad: null,
     };
   });
+  const overflow = overflowClan
+    ? { clanTag: overflowClan, starters: rules.overflow.starters, reserves: rules.overflow.reserves }
+    : null;
+  const players =
+    assignLineups(ranked, { main: { starters, reserves }, overflow, priority: rules.overflow.priority }) ??
+    ranked;
   const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
   const days = rules.war.windowDays;
   return {
     generatedAt: now.toISOString(),
     starters,
     reserves,
+    overflow,
     rules,
     rulesUpdatedAt: null,
     cwlSeason: lastMonth.toISOString().slice(0, 7),
@@ -513,19 +645,6 @@ export function mockSelection(
     },
     players,
   };
-}
-
-/** The line-up picked by hand on the ranking (same rules as the backend's `applyLineup`). */
-function applyLineup(players: CwlSelectionPlayer[], lineup: CwlLineup): CwlSelectionPlayer[] {
-  const picked = new Map<string, CwlSelectionStatus>([
-    ...lineup.starters.map((tag) => [tag, 'starter'] as const),
-    ...lineup.reserves.map((tag) => [tag, 'reserve'] as const),
-  ]);
-  return players.map((p) => {
-    if (p.status !== 'starter' && p.status !== 'reserve' && p.status !== 'bench') return p;
-    const status = picked.get(p.tag) ?? 'bench';
-    return status === p.status ? p : { ...p, status, automaticStatus: p.status };
-  });
 }
 
 function round(value: number, decimals = 1): number {

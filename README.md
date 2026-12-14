@@ -463,9 +463,16 @@ Il sito e il backend girano sulla VPS dietro Caddy, che serve l'app e inoltra `/
 
 ## Selezione CWL
 
-La pagina `/cwl-selection` (solo Crociata Nera) mette in classifica i giocatori della Crociata per la formazione
+La pagina `/cwl-selection` (Crociata Nera, e Crociata Rossa con la seconda formazione) mette in classifica i giocatori della Crociata per la formazione
 della prossima Lega: titolari e riserve sono i primi idonei della classifica. Sotto "Come si calcola la classifica"
 tutti i membri leggono le regole in uso, scritte a partire dai valori salvati (le parti che valgono zero non compaiono).
+La classifica è divisa in tabelle: una per formazione (prima i titolari, poi le riserve dopo una linea tratteggiata, nei
+colori del clan) e "Fuori formazione" con il motivo (idonei senza posto, non idonei, esclusi); la posizione resta quella
+della classifica comune.
+Nella selezione aperta, il pulsante "Sposta" di ogni riga (amministratori e capo di Crociata Nera) fissa un giocatore
+idoneo come titolare o riserva di una delle due formazioni, anche fuori dai municipi del clan, oppure lo esclude; come
+l'esclusione ha un motivo facoltativo e vale per la stagione o fino a revoca. I giocatori spostati prendono il loro posto
+prima degli altri (al massimo quanti posti ha), gli altri posti restano alla classifica; "Rimetti in classifica" annulla.
 
 Le **impostazioni** si cambiano da `/cwl-selection/settings` (pulsante "Impostazioni"; il vecchio indirizzo
 `/cwl-selection/rules` porta lì), solo per gli amministratori e il capo di Crociata Nera:
@@ -486,12 +493,25 @@ Le **impostazioni** si cambiano da `/cwl-selection/settings` (pulsante "Impostaz
 - **eroi** (punti e peso livelli/equipaggiamento), **municipio più alto** (non conta se se ne ammette uno solo: quei
   punti vanno messi altrove), **lega** (punti per lega da Drago 28 a Leggenda I, anche negativi);
 - **penalità**: attacchi CWL mancati (per attacco e massimo) e nuovi arrivati (punti, giorni, ruoli a cui si applica).
+- **seconda formazione** (spenta di partenza): una formazione anche per il clan con il ruolo "lega degli esclusi"
+  (Crociata Rossa), con i suoi municipi, titolari e riserve. Il punteggio è lo stesso; un giocatore sta in una formazione
+  sola: prima i titolari di Crociata Nera, poi (a scelta, di partenza le riserve prima) le riserve di Nera e i titolari di
+  Rossa, infine le riserve di Rossa, sempre i migliori liberi tra chi ha un municipio di quella formazione. Un municipio
+  può valere per entrambe: i migliori vanno in Nera, i successivi in Rossa.
 
 Il modulo si salva solo se il **massimo ottenibile è esattamente 100** (nessuna normalizzazione); mentre si modifica,
 un'anteprima mostra chi entra, chi esce e chi si sposta in classifica. "Ripristina originali" rimette i valori di
 partenza (da salvare). Ogni salvataggio finisce nello storico delle modifiche (chi, quando, cosa). Le impostazioni
 valgono per la selezione aperta, indipendentemente dalla stagione; una selezione chiusa conserva quelle con cui è stata
 congelata (formazione compresa). Esclusioni e ordine a parità di punteggio non cambiano.
+
+Alla chiusura chi chiude può spostare i giocatori tra le formazioni e fuori (in qualunque formazione, titolare o riserva,
+anche oltre i municipi del clan; i titolari devono essere quelli delle regole: si chiude a mano solo con ogni formazione completa, 15 o 30 titolari a testa;
+se gli idonei non bastano si cambiano prima municipi o condizioni). Nella finestra di chiusura si trascinano i giocatori
+tra le colonne (titolari e riserve di ogni clan, fuori) o si usa il menu ⋮ di ognuno. Dopo la chiusura, finché la CWL di
+quel clan non è iniziata, "Formazione …" cambia una formazione sola (l'altra resta com'è e la sua bozza d'annuncio viene
+rifatta): quella di Nera per amministratori e capo di Nera, quella di Rossa anche per il capo di Rossa. Ogni clan ha la
+sua bozza d'annuncio della formazione.
 
 ## Clan dell'alleanza
 

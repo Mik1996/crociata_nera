@@ -21,6 +21,7 @@ interface Row {
       [filters]="filters"
       [footer]="footer()"
       [visibleRows]="visibleRows()"
+      [grow]="grow()"
       [pageSize]="pageSize()"
       matSort
     >
@@ -47,6 +48,7 @@ class Host {
   readonly filters: TableFilters<Row> = { name: { type: 'text' }, stars: { type: 'number' } };
   readonly footer = signal(false);
   readonly visibleRows = signal(10);
+  readonly grow = signal(false);
   readonly pageSize = signal<number | null>(null);
 }
 
@@ -142,6 +144,19 @@ describe('Table', () => {
     fixture.componentInstance.visibleRows.set(8);
     await fixture.whenStable();
     expect(host.style.getPropertyValue('--crn-table-visible-rows')).toBe('8');
+  });
+
+  it('grows as tall as its rows when asked, scrolling with the page only', async () => {
+    const { fixture, el } = await setup();
+    const host = el.querySelector<HTMLElement>('crn-table')!;
+    expect(host.classList).not.toContain('crn-table--grow');
+    fixture.componentInstance.grow.set(true);
+    await fixture.whenStable();
+    expect(host.classList).toContain('crn-table--grow');
+    // The wheel over it is the page's: the table does not take it.
+    const wheel = new WheelEvent('wheel', { deltaY: 100, cancelable: true });
+    el.querySelector('.crn-table__scroll')!.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
   });
 
   it('shows pages of rows when asked, back to the first page when the rows change', async () => {

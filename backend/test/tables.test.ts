@@ -556,6 +556,15 @@ describe('GET /cwl/selection/players', () => {
     expect(rossa.body.result.items.map((p: { tag: string }) => p.tag)).toEqual(['#P2']);
     const ineligible = await call(selectionPlayers, request('/cwl/selection/players?status=ineligible', admin));
     expect(ineligible.body.result.items.map((p: { tag: string }) => p.tag)).toEqual(['#P2']);
+    // One group at a time: a line-up's starters and reserves, or the players out of both.
+    const tags = async (query: string) =>
+      (await call(selectionPlayers, request(`/cwl/selection/players?${query}`, admin))).body.result.items.map(
+        (p: { tag: string }) => p.tag,
+      );
+    expect(await tags('group=main')).toEqual(['#P1']);
+    expect(await tags('group=overflow')).toEqual([]);
+    expect(await tags('group=out')).toEqual(['#P2']);
+    expect((await call(selectionPlayers, request('/cwl/selection/players?group=bench', admin))).status).toBe(400);
 
     const member = await memberToken('member');
     expect((await call(selectionPlayers, request('/cwl/selection/players', member))).status).toBe(200);

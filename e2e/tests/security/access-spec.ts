@@ -147,6 +147,12 @@ export const ACCESS_SPEC: Record<string, Rule> = {
     access: 'chief',
     probe: { path: '/cwl/selection/2000-01/reopen', status: 404 },
   },
+  // Every member reaches it (the leader of the overflow clan edits its line-up); an invalid body is
+  // refused before the line-up permissions are read.
+  'PUT /cwl/selection/{season}/lineup': {
+    access: 'clan',
+    probe: { path: '/cwl/selection/2000-01/lineup', body: INVALID_BODY, status: 400 },
+  },
   'GET /cwl/selection/rules': { access: 'chief', probe: ok },
   // Invalid body: refused before the rules change.
   'PUT /cwl/selection/rules': {
@@ -165,6 +171,15 @@ export const ACCESS_SPEC: Record<string, Rule> = {
   'DELETE /cwl/selection/exclusions/{tag}': {
     access: 'chief',
     probe: { path: `/cwl/selection/exclusions/${NO_TAG}`, status: 200 },
+  },
+  'PUT /cwl/selection/placements/{tag}': {
+    access: 'chief',
+    probe: { path: `/cwl/selection/placements/${NO_TAG}`, body: INVALID_BODY, status: 400 },
+  },
+  // Idempotent: a player the ranking already places changes nothing.
+  'DELETE /cwl/selection/placements/{tag}': {
+    access: 'chief',
+    probe: { path: `/cwl/selection/placements/${NO_TAG}`, status: 200 },
   },
 
   // Administration.

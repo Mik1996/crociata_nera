@@ -1,23 +1,31 @@
 import { allianceClanTags, periodSuffix, primaryClanTag, untaggedClanTag } from '@/lib/coc/alliance-clans';
 import { ApiError, throwException } from '@/lib/http/api-error';
 import { MessageKey } from '@/lib/http/message-key';
+import { userHasChiefAccess, userLeadsClan } from '@/modules/access/clan-access.service';
 import { UserModel } from '@/modules/auth/user.model';
 import { CommendationAwardModel } from '@/modules/commendations/commendation-award.model';
 import { CommendationTier } from '@/modules/commendations/commendation-rules';
 import { PlayerModel } from '@/modules/commendations/player.model';
-import { toHistoryWar } from '@/modules/wars/history.service';
+import { missesMemberAttacks, toHistoryWar } from '@/modules/wars/history.service';
 import { WarModel } from '@/modules/wars/war.model';
 import { createLineupDraft, dropLineupDrafts } from '@/modules/announcements/announcement-drafts.service';
 import { CwlExclusionModel } from './cwl-exclusion.model';
 import { CwlSelectionModel, SelectionState } from './cwl-selection.model';
-import { bonusMaxPoints, BonusCommendation, legacyLineup, legacyRules, SelectionRules } from './cwl-selection.config';
-import { currentRules } from './cwl-selection-rules.service';
+import { bonusMaxPoints, BonusCommendation, DEFAULT_RULES, legacyLineup, legacyRules, SelectionRules } from './cwl-selection.config';
+import { currentRules, overflowClanTag } from './cwl-selection-rules.service';
 import {
-  applyLineup,
+  applyLineups,
+  incompleteLineups,
   EarnedCommendation,
   Exclusion,
+  ForcedPlace,
   LastCwl,
+  LineupPlace,
+  LineupPlan,
+  lineupOf,
+  LineupSquad,
   ManualLineup,
+  overflowInUse,
   rankCandidates,
   SelectionCandidate,
   SelectionRow,
@@ -28,8 +36,11 @@ import { CwlSeasonModel } from './cwl.model';
 /** The ranking for the line-up, live (open selection) or frozen at the closing. */
 export interface CwlRanking {
   generatedAt: string;
+  /** Starters and reserves of the main clan's line-up. */
   starters: number;
   reserves: number;
+  /** The overflow clan's line-up (its starters and reserves); `null` when there is none. */
+  overflow: { clanTag: string; starters: number; reserves: number } | null;
   /** The rules the ranking was computed with (closed: those of the closing). */
   rules: SelectionRules;
   /** When those rules were last saved; `null`: the original rules, never changed. */
@@ -54,6 +65,8 @@ export interface CwlSelection extends CwlRanking {
   closedAutomatically: boolean;
   /** Closed, its CWL not started yet and no later season closed: an administrator can open it again. */
   canReopen: boolean;
+  /** Line-ups of a closed selection that can still be changed: their clan's CWL has not started. */
+  editableLineups: LineupSquad[];
   /** Every selection, most recent first. */
   seasons: { season: string; state: SelectionState }[];
 }
@@ -64,6 +77,25 @@ const NO_WAR: WarTotals = { wars: 0, attacksUsed: 0, attacksAvailable: 0, stars:
 /** Current members of the clans of the alliance; those saved before the clan was tracked (`clanTag: null`) are the legacy clan's (`untaggedClanTag`). */
 function allianceMemberFilter() {
   return { inClan: true, clanTag: { $in: [...allianceClanTags(), null] } };
+}
+
+/** The line-ups of a ranking as they are (closed: maybe picked by hand). */
+function rankingPlan(ranking: CwlRanking): LineupPlan {
+  return {
+    main: { starters: ranking.starters, reserves: ranking.reserves },
+    overflow: ranking.overflow ? { starters: ranking.overflow.starters, reserves: ranking.overflow.reserves } : null,
+    priority: ranking.rules.overflow.priority,
+  };
+}
+
+/**
+ * The line-ups a user may pick by hand: both for administrators and the leader of the main clan,
+ * the overflow clan's for its own leader (when there is an overflow clan).
+ */
+export async function lineupPermissions(userId: string): Promise<LineupSquad[]> {
+  const overflowClan = overflowClanTag();
+  if (await userHasChiefAccess(userId)) return overflowClan ? ['main', 'overflow'] : ['main'];
+  return overflowClan && (await userLeadsClan(userId, overflowClan)) ? ['overflow'] : [];
 }
 
 /**
@@ -95,7 +127,7 @@ export async function computeRanking(season: string, now = new Date(), draft: Se
   }
 
   const candidates: SelectionCandidate[] = members.map((m) => {
-    const exclusion = excluded.get(m.tag);
+    const decision = excluded.get(m.tag);
     return {
       tag: m.tag,
       name: m.name,
@@ -110,14 +142,20 @@ export async function computeRanking(season: string, now = new Date(), draft: Se
       heroes: m.heroes ?? null,
       equipment: m.equipment ?? null,
       joinedAt: m.joinedAt ?? null,
-      exclusion: exclusion ? toExclusion(exclusion) : null,
+      exclusion: decision && !decision.place ? toExclusion(decision) : null,
+      forced: decision?.place ? toForcedPlace(decision, decision.place) : null,
     };
   });
-  const rows = rankCandidates(candidates, { now, heroMaxLevels }, rules);
+  const overflowClan = overflowClanTag();
+  const rows = rankCandidates(candidates, { now, heroMaxLevels, overflowClanTag: overflowClan }, rules);
   return {
     generatedAt: now.toISOString(),
     starters: rules.lineup.starters,
     reserves: rules.lineup.reserves,
+    overflow:
+      overflowClan && overflowInUse(rules, overflowClan)
+        ? { clanTag: overflowClan, starters: rules.overflow.starters, reserves: rules.overflow.reserves }
+        : null,
     rules,
     rulesUpdatedAt: saved?.updatedAt?.toISOString() ?? null,
     cwlSeason: lastCwl.season,
@@ -172,15 +210,59 @@ export async function excludePlayer(
   const kept = options.untilRevoked ? null : season;
   const saved = await CwlExclusionModel.findOneAndUpdate(
     { playerTag, season: kept },
-    { $set: { reason: options.reason || null, excludedBy: admin?.username ?? '?', excludedAt: now } },
+    { $set: { reason: options.reason || null, place: null, excludedBy: admin?.username ?? '?', excludedAt: now } },
     { upsert: true, returnDocument: 'after' },
   ).lean();
-  // One exclusion per player: the other duration goes.
+  // One decision per player: the other duration goes (a forced place too).
   await CwlExclusionModel.deleteOne({ playerTag, season: options.untilRevoked ? season : null });
   return { tag: playerTag, ...toExclusion(saved!) };
 }
 
-/** Takes a player back into the line-up of the open selection and the next ones (administrators). */
+/**
+ * Forces a current member of the clans of the alliance into a place of a line-up of the open selection
+ * (or of every season until revoked), with an optional reason: the ranking gives it to them before
+ * filling the others. Replaces an exclusion or another forced place. 404 for a player not in the clans;
+ * 400 `CWL_PLACE_NOT_VALID` for a line-up or place the rules do not have (overflow off, no reserves) or
+ * a player who cannot take a slot (ineligible); 409 `CWL_PLACE_FULL` when other players are already
+ * forced into every slot of that place.
+ */
+export async function placePlayer(
+  tag: string,
+  options: LineupPlace & { reason: string | null; untilRevoked: boolean },
+  adminId: string,
+  now = new Date(),
+): Promise<ForcedPlace & { tag: string }> {
+  const playerTag = tag.toUpperCase();
+  if (!(await PlayerModel.exists({ tag: playerTag, ...allianceMemberFilter() }))) throwException(404, MessageKey.PLAYER_NOT_FOUND);
+  const season = await ensureOpenSelection(now);
+  const ranking = await computeRanking(season, now);
+  const slots = rankingPlan(ranking)[options.squad];
+  const most = !slots ? 0 : options.status === 'starter' ? slots.starters : slots.reserves;
+  const row = ranking.players.find((p) => p.tag === playerTag);
+  if (!most || !row || row.ineligibleReason) throwException(400, MessageKey.CWL_PLACE_NOT_VALID);
+  const others = await CwlExclusionModel.countDocuments({
+    playerTag: { $ne: playerTag },
+    season: { $in: [season, null] },
+    'place.squad': options.squad,
+    'place.status': options.status,
+  });
+  if (others >= most) throwException(409, MessageKey.CWL_PLACE_FULL);
+
+  const admin = await UserModel.findById(adminId).select('username').lean();
+  const place = { squad: options.squad, status: options.status };
+  const saved = await CwlExclusionModel.findOneAndUpdate(
+    { playerTag, season: options.untilRevoked ? null : season },
+    { $set: { reason: options.reason || null, place, excludedBy: admin?.username ?? '?', excludedAt: now } },
+    { upsert: true, returnDocument: 'after' },
+  ).lean();
+  await CwlExclusionModel.deleteOne({ playerTag, season: options.untilRevoked ? season : null });
+  return { tag: playerTag, ...toForcedPlace(saved!, place) };
+}
+
+/**
+ * Takes a player back into the line-up of the open selection and the next ones (administrators): drops
+ * their exclusion or forced place, the ranking decides again.
+ */
 export async function readmitPlayer(tag: string, now = new Date()): Promise<void> {
   const season = await ensureOpenSelection(now);
   await CwlExclusionModel.deleteMany({ playerTag: tag.toUpperCase(), season: { $in: [season, null] } });
@@ -188,6 +270,13 @@ export async function readmitPlayer(tag: string, now = new Date()): Promise<void
 
 function toExclusion(e: { reason?: string | null; season?: string | null; excludedBy: string; excludedAt: Date }): Exclusion {
   return { reason: e.reason ?? null, untilRevoked: !e.season, excludedBy: e.excludedBy, excludedAt: e.excludedAt.toISOString() };
+}
+
+function toForcedPlace(
+  e: { reason?: string | null; season?: string | null; excludedBy: string; excludedAt: Date },
+  place: { squad: string; status: string },
+): ForcedPlace {
+  return { ...toExclusion(e), squad: place.squad as LineupSquad, status: place.status as LineupPlace['status'] };
 }
 
 // --- seasons of the selection ------------------------------------------------
@@ -203,9 +292,8 @@ export function nextSeason(season: string): string {
   return seasonOf(new Date(Date.UTC(year, month, 1)));
 }
 
-/** The CWL of a season started: the main clan's group of that season was saved. */
-async function cwlStarted(season: string): Promise<boolean> {
-  const clanTag = primaryClanTag();
+/** The CWL of a season started for a clan (the main one by default): its group of that season was saved. */
+async function cwlStarted(season: string, clanTag = primaryClanTag()): Promise<boolean> {
   return !!clanTag && !!(await CwlSeasonModel.exists({ clanTag, season }));
 }
 
@@ -232,28 +320,32 @@ export async function ensureOpenSelection(now = new Date()): Promise<string> {
 /**
  * Closes the open selection of `season`: the ranking of now is frozen, the draft of the line-up
  * announcement is prepared and the next season opens. `adminId` `null`: closed by the scheduler.
- * `lineup`: starters (as many as the starters of the rules) and reserves picked by hand by whoever
- * closes it ({@link applyLineup}), kept only
- * in the frozen ranking (reopening drops them with it). 404 for an unknown season, 409 when it is not
- * open, 400 for a line-up that does not fit the ranking of now.
+ * `lineups`: the line-ups picked by hand by whoever closes it (starters as many as the rules say,
+ * reserves free; a line-up left out is filled from the ranking with the players left,
+ * {@link applyLineups}), kept only in the frozen ranking (reopening drops them with it). 404 for an
+ * unknown season, 409 when it is not open, 400 for a line-up that does not fit the ranking of now
+ * or, closing by hand, when a line-up has fewer starters than the rules say (`CWL_LINEUP_INCOMPLETE`).
  */
 export async function closeSelection(
   season: string,
   adminId: string | null,
   now = new Date(),
-  lineup: ManualLineup | null = null,
+  lineups: Partial<Record<LineupSquad, ManualLineup>> = {},
 ): Promise<CwlSelection> {
   await ensureOpenSelection(now);
   const doc = await CwlSelectionModel.findOne({ season }).select('state').lean();
   if (!doc) throwException(404, MessageKey.CWL_SELECTION_NOT_FOUND);
   if (doc.state !== SelectionState.OPEN) throwException(409, MessageKey.CWL_SELECTION_NOT_OPEN);
   const ranking = await computeRanking(season, now);
-  if (lineup) {
-    // As many starters as the rules say (`ranking.starters`), reserves free.
-    const players = applyLineup(ranking.players, lineup, ranking.starters);
+  if (lineups.main || lineups.overflow) {
+    // As many starters as the rules say, reserves free.
+    const players = applyLineups(ranking.players, rankingPlan(ranking), { manual: lineups });
     if (!players) throwException(400, MessageKey.CWL_LINEUP_NOT_VALID);
-    ranking.players = players;
-    ranking.reserves = lineup.reserves.length;
+    setPlayers(ranking, players);
+  }
+  // By hand, every line-up complete (15 or 30 starters each); the scheduler closes it as it is.
+  if (adminId && incompleteLineups(ranking.players, rankingPlan(ranking)).length) {
+    throwException(400, MessageKey.CWL_LINEUP_INCOMPLETE);
   }
   const admin = adminId ? await UserModel.findById(adminId).select('username').lean() : null;
   const closed = await CwlSelectionModel.findOneAndUpdate(
@@ -271,12 +363,63 @@ export async function closeSelection(
   ).lean();
   // Closed meanwhile by someone else.
   if (!closed) throwException(409, MessageKey.CWL_SELECTION_NOT_OPEN);
-  try {
-    await createLineupDraft(season, ranking.players, now);
-  } catch (error) {
-    console.error(`[cwl-selection] draft of the ${season} line-up not prepared:`, error);
-  }
+  await prepareLineupDrafts(season, ranking, ['main', 'overflow'], now);
   await ensureOpenSelection(now);
+  return getCwlSelection(season, now);
+}
+
+/** The rows of a ranking, with the reserves of its line-ups counted again (picked by hand: any number). */
+function setPlayers(ranking: CwlRanking, players: SelectionRow[]): void {
+  ranking.players = players;
+  ranking.reserves = lineupOf(players, 'main').reserves.length;
+  if (ranking.overflow) ranking.overflow = { ...ranking.overflow, reserves: lineupOf(players, 'overflow').reserves.length };
+}
+
+/** The clan of a line-up of a ranking; `null` for an overflow line-up the ranking does not have. */
+function squadClan(ranking: CwlRanking, squad: LineupSquad): string | null {
+  return squad === 'main' ? primaryClanTag() : (ranking.overflow?.clanTag ?? null);
+}
+
+/** Drafts of the announcement of the given line-ups of a closed ranking; a failure does not stop the caller. */
+async function prepareLineupDrafts(season: string, ranking: CwlRanking, squads: LineupSquad[], now: Date): Promise<void> {
+  for (const squad of squads) {
+    const clanTag = squadClan(ranking, squad);
+    if (!clanTag) continue;
+    try {
+      await createLineupDraft(season, clanTag, ranking.players.filter((p) => p.squad === squad), now);
+    } catch (error) {
+      console.error(`[cwl-selection] draft of the ${season} line-up of ${clanTag} not prepared:`, error);
+    }
+  }
+}
+
+/**
+ * Changes one line-up of a closed selection (`squad`), while its clan's CWL has not started: the
+ * players picked must be eligible for it and not in the other line-up, which stays as it is; the
+ * players left out go to the bench. The draft of its announcement not published yet is prepared again.
+ * 404 for an unknown season, 409 when it is not closed or the clan's CWL started, 400 for a line-up
+ * that does not fit.
+ */
+export async function updateLineup(season: string, squad: LineupSquad, lineup: ManualLineup, now = new Date()): Promise<CwlSelection> {
+  const doc = await CwlSelectionModel.findOne({ season }).lean();
+  if (!doc) throwException(404, MessageKey.CWL_SELECTION_NOT_FOUND);
+  if (doc.state !== SelectionState.CLOSED || !doc.ranking) throwException(409, MessageKey.CWL_SELECTION_NOT_CLOSED);
+  const ranking = frozenRanking(doc.ranking as LegacyRanking);
+  const clanTag = squadClan(ranking, squad);
+  if (!clanTag) throwException(400, MessageKey.CWL_LINEUP_NOT_VALID);
+  if (await cwlStarted(season, clanTag)) throwException(409, MessageKey.CWL_LINEUP_LOCKED);
+  const other: LineupSquad = squad === 'main' ? 'overflow' : 'main';
+  const players = applyLineups(ranking.players, rankingPlan(ranking), {
+    pinned: ranking.overflow || other === 'main' ? { [other]: lineupOf(ranking.players, other) } : {},
+    manual: { [squad]: lineup },
+  });
+  if (!players) throwException(400, MessageKey.CWL_LINEUP_NOT_VALID);
+  setPlayers(ranking, players);
+  const saved = await CwlSelectionModel.updateOne({ season, state: SelectionState.CLOSED }, { $set: { ranking } });
+  // Opened again meanwhile.
+  if (!saved.matchedCount) throwException(409, MessageKey.CWL_SELECTION_NOT_CLOSED);
+  await dropLineupDrafts(season, clanTag);
+  await prepareLineupDrafts(season, ranking, [squad], now);
   return getCwlSelection(season, now);
 }
 
@@ -297,6 +440,16 @@ export async function reopenSelection(season: string, now = new Date()): Promise
   await CwlSelectionModel.deleteMany({ state: SelectionState.OPEN, season: { $gt: season } });
   await dropLineupDrafts(season);
   return getCwlSelection(season, now);
+}
+
+/** The line-ups of a closed ranking whose clan's CWL has not started. */
+async function editableLineups(season: string, ranking: CwlRanking): Promise<LineupSquad[]> {
+  const squads: LineupSquad[] = [];
+  for (const squad of ['main', 'overflow'] as const) {
+    const clanTag = squadClan(ranking, squad);
+    if (clanTag && !(await cwlStarted(season, clanTag))) squads.push(squad);
+  }
+  return squads;
 }
 
 async function canReopen(season: string): Promise<boolean> {
@@ -346,6 +499,7 @@ export async function getCwlSelection(season?: string, now = new Date()): Promis
     closedBy: closed ? (doc.closedBy ?? null) : null,
     closedAutomatically: closed ? !!doc.closedAutomatically : false,
     canReopen: closed ? await canReopen(wanted) : false,
+    editableLineups: closed ? await editableLineups(wanted, ranking) : [],
     seasons: seasons.map((s) => ({ season: s.season, state: s.state as SelectionState })),
   };
 }
@@ -354,17 +508,21 @@ export async function getCwlSelection(season?: string, now = new Date()): Promis
  * A ranking frozen before the rules could be changed (its town halls and the original rules), or
  * before the line-up was part of them (rules without `lineup`).
  */
-type LegacyRanking = Omit<CwlRanking, 'rules' | 'rulesUpdatedAt'> & {
-  rules?: Omit<SelectionRules, 'lineup'> & Partial<Pick<SelectionRules, 'lineup'>>;
+type LegacyRanking = Omit<CwlRanking, 'rules' | 'rulesUpdatedAt' | 'overflow' | 'players'> & {
+  rules?: Omit<SelectionRules, 'lineup' | 'overflow'> & Partial<Pick<SelectionRules, 'lineup' | 'overflow'>>;
   rulesUpdatedAt?: string | null;
+  overflow?: CwlRanking['overflow'];
+  players: (Omit<SelectionRow, 'squad' | 'squads' | 'automaticSquad' | 'forced'> &
+    Partial<Pick<SelectionRow, 'squad' | 'squads' | 'automaticSquad' | 'forced'>>)[];
   maxTownHall?: number | null;
   minEligibleTownHall?: number | null;
 };
 
 /**
  * A ranking as frozen at its closing, with what older ones lack: manual line-ups (`automaticStatus`:
- * nothing moved), the rules (the original ones with the town halls eligible then), the reason of
- * ineligibility (only the town hall existed) and the points of the other commendations (none).
+ * nothing moved), forced places (none), the rules (the original ones with the town halls eligible then), the reason of
+ * ineligibility (only the town hall existed), the points of the other commendations (none) and the
+ * overflow line-up (none: every starter and reserve is the main clan's).
  */
 function frozenRanking(stored: LegacyRanking): CwlRanking {
   const { maxTownHall, minEligibleTownHall, ...ranking } = stored;
@@ -372,12 +530,26 @@ function frozenRanking(stored: LegacyRanking): CwlRanking {
     ...ranking,
     // Rules frozen before the line-up was part of them: the starters of the ranking, their default reserves.
     rules: ranking.rules
-      ? { ...ranking.rules, lineup: ranking.rules.lineup ?? legacyLineup(ranking.starters) }
+      ? {
+          ...ranking.rules,
+          lineup: ranking.rules.lineup ?? legacyLineup(ranking.starters),
+          overflow: ranking.rules.overflow ?? DEFAULT_RULES.overflow,
+        }
       : legacyRules(minEligibleTownHall ?? null, maxTownHall ?? null, ranking.starters),
     rulesUpdatedAt: ranking.rulesUpdatedAt ?? null,
+    overflow: ranking.overflow ?? null,
     players: ranking.players.map((p) => ({
       ...p,
+      squad: p.squad !== undefined ? p.squad : p.status === 'starter' || p.status === 'reserve' ? 'main' : null,
+      squads: p.squads ?? (p.eligible ? ['main'] : []),
+      forced: p.forced ?? null,
       automaticStatus: p.automaticStatus ?? null,
+      automaticSquad:
+        p.automaticSquad !== undefined
+          ? p.automaticSquad
+          : p.automaticStatus === 'starter' || p.automaticStatus === 'reserve'
+            ? 'main'
+            : null,
       ineligibleReason: p.ineligibleReason ?? (p.status === 'ineligible' ? 'townHall' : null),
       breakdown: { ...p.breakdown, commendations: p.breakdown.commendations ?? 0 },
     })),
@@ -453,7 +625,12 @@ async function lastCwlSeason(): Promise<{ season: string | null; players: Map<st
 /** Attacks of each player in the regular wars of the clans of the alliance ended since `from`. */
 async function regularWarStats(from: Date): Promise<{ wars: number; byTag: Map<string, WarTotals> }> {
   const docs = await WarModel.find({ state: 'warEnded', endTime: { $gte: from }, clanTag: { $in: allianceClanTags() } });
-  const wars = docs.map(toHistoryWar).filter((w) => w !== null);
+  // Only ended wars (one in preparation or in progress has no attacks yet), and only those whose
+  // members' attacks are known: a war closed without them would count every attack as missed.
+  const wars = docs
+    .filter((doc) => !missesMemberAttacks(doc))
+    .map(toHistoryWar)
+    .filter((w) => w !== null);
   const byTag = new Map<string, WarTotals>();
   for (const war of wars) {
     for (const p of war.players) {

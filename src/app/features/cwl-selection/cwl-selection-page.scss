@@ -78,28 +78,15 @@
   flex: none;
 }
 
-// "Reopen" alone under the texts (phones): centred like the actions of the open selection.
-@container (max-width: 44rem) {
-  .season > .season__action {
-    margin-inline: auto;
-  }
-}
-
 .season-selector {
   min-width: 17rem;
 }
 
-// --- Summary: legend, facts, rules ---
+// --- Summary: facts, rules ---
 .summary {
   display: flex;
   flex-direction: column;
   gap: $space-m;
-}
-
-.legend {
-  font-family: var(--cn-font-heading);
-  font-weight: var(--cn-heading-weight);
-  letter-spacing: var(--cn-heading-tracking);
 }
 
 .facts {
@@ -201,7 +188,37 @@
   color: var(--cn-red-text);
 }
 
+// Who must move to the line-up's clan before the sign-ups. Reserves: outlined in the clan's colours,
+// dashed (the black clan's starters have a gold edge too).
+crn-tag.tag-reserve {
+  border-style: dashed;
+}
+
+.move {
+  color: var(--cn-gold-light);
+  white-space: normal;
+}
+
 // Moved by hand at the closing (the place the ranking gave is in the tooltip).
+// Forced into a place by an administrator (dimmed when the place had no room left).
+.forced {
+  display: flex;
+  align-items: center;
+  gap: $space-xs;
+  margin-top: $space-xs;
+  color: var(--cn-gold-light);
+
+  crn-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
+.forced--idle {
+  color: var(--cn-text-muted);
+  white-space: normal;
+}
+
 .moved {
   display: flex;
   align-items: center;
@@ -241,9 +258,6 @@
   text-align: end;
   white-space: nowrap;
 
-  .exclude {
-    color: var(--cn-red-text);
-  }
 }
 
 .th--low {
@@ -319,30 +333,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-// --- Line-up rows (no `table` in the selectors: the table is in <crn-table>, outside this
-//     style scope): the starters glow blue, the reserves green (solid tint: a gradient on a row
-//     is painted again in every cell) ---
+// --- A line-up's table: its card in the clan's colours (`[crnClanLook]`), shaded from the left;
+//     its reserves after a dashed line, a little dimmer. The players out keep the plain card ---
+.group--lineup {
+  --cn-card-border-color: #{palette.alpha(var(--cn-look-shade), 90%)};
+  background:
+    linear-gradient(110deg, palette.alpha(var(--cn-look-shade), 30%) 0%, transparent 40%),
+    var(--cn-card-bg);
+  box-shadow:
+    inset 0.25rem 0 0 var(--cn-look-shade),
+    var(--cn-card-elevation);
+}
+
+// No `table` in the selectors: the table is in <crn-table>, outside this style scope.
 tr.mat-mdc-row {
-  &.row--starter {
-    --lineup: var(--cn-lineup-starter);
+  &.row--reserve td {
+    background: palette.alpha(var(--cn-look-shade), 8%);
   }
 
-  &.row--reserve {
-    --lineup: var(--cn-lineup-reserve);
-  }
-
-  &.row--starter,
-  &.row--reserve {
-    background: palette.alpha(var(--lineup), 14%);
-    box-shadow:
-      inset 0.25rem 0 0 var(--lineup),
-      inset 0 0 1.25rem palette.alpha(var(--lineup), 30%);
-    animation: lineup-glow 3s ease-in-out infinite;
-
-    &:hover,
-    &:focus-visible {
-      background: palette.alpha(var(--lineup), 22%);
-    }
+  &.row--first-reserve td {
+    border-top: 2px dashed palette.alpha(var(--cn-look-shade), 80%);
   }
 
   &.row--ineligible {
@@ -357,20 +367,5 @@ tr.mat-mdc-row {
     td:not(.actions) {
       opacity: 0.7;
     }
-  }
-}
-
-@keyframes lineup-glow {
-  50% {
-    box-shadow:
-      inset 0.25rem 0 0 var(--lineup),
-      inset 0 0 2rem palette.alpha(var(--lineup), 45%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  tr.mat-mdc-row.row--starter,
-  tr.mat-mdc-row.row--reserve {
-    animation: none;
   }
 }

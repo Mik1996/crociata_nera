@@ -1,6 +1,7 @@
 import { clanName } from '@/lib/coc/alliance-clans';
 import { defineTable, queryTable, TablePage, TableQuery } from '@/lib/table/table-query';
 import { SelectionRow, SelectionStatus } from './cwl-selection.rules';
+import { SelectionGroup } from './cwl-selection.schemas';
 import { getCwlSelection } from './cwl-selection.service';
 
 /** Ranking of the CWL line-up as a table (`GET /cwl/selection/players`). */
@@ -31,7 +32,28 @@ export const CWL_SELECTION_TABLE = defineTable<SelectionRow>(
   { sort: 'rank', order: 'asc' },
 );
 
-/** `GET /cwl/selection/players`: a page of the ranking of a selection (the open one by default). */
-export async function listSelectionPlayers(query: TableQuery, season?: string): Promise<TablePage<SelectionRow>> {
-  return queryTable((await getCwlSelection(season)).players, CWL_SELECTION_TABLE, query);
+/** Whether a player belongs to a group of the ranking: a line-up's starters and reserves, or the others. */
+export function inSelectionGroup(row: SelectionRow, group: SelectionGroup): boolean {
+  const placed = row.status === 'starter' || row.status === 'reserve';
+  return group === 'out' ? !placed : placed && row.squad === group;
+}
+
+/**
+ * `GET /cwl/selection/players`: a page of the ranking of a selection (the open one by default), of one
+ * group only when asked. A line-up lists its starters before its reserves, whatever the sort.
+ */
+export async function listSelectionPlayers(
+  query: TableQuery,
+  season?: string,
+  group?: SelectionGroup,
+): Promise<TablePage<SelectionRow>> {
+  const players = (await getCwlSelection(season)).players;
+  const page = queryTable(group ? players.filter((p) => inSelectionGroup(p, group)) : players, CWL_SELECTION_TABLE, query);
+  if (group && group !== 'out') page.items = startersFirst(page.items);
+  return page;
+}
+
+/** Starters, then reserves, each in the order given. */
+function startersFirst(rows: SelectionRow[]): SelectionRow[] {
+  return [...rows.filter((p) => p.status === 'starter'), ...rows.filter((p) => p.status !== 'starter')];
 }

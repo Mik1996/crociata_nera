@@ -10,6 +10,7 @@ import {
   MAX_LINEUP_PLAYERS,
   MAX_TOWN_HALL_LEVEL,
   maxPointsByPart,
+  OVERFLOW_PRIORITIES,
   SelectionRules,
   SINGLE_BONUS_COMMENDATIONS,
 } from '@/modules/cwl/cwl-selection.config';
@@ -34,6 +35,7 @@ describe('CWL selection rules twins', () => {
   it('have the same original rules, lists and limits', () => {
     expect(browser.DEFAULT_CWL_RULES).toEqual(DEFAULT_RULES);
     expect(browser.MAX_TOWN_HALL_LEVEL).toBe(MAX_TOWN_HALL_LEVEL);
+    expect(browser.OVERFLOW_PRIORITIES).toEqual(OVERFLOW_PRIORITIES);
     expect(browser.API_ROLES).toEqual(CLAN_ROLES);
     expect(browser.GRADED_BONUS_TYPES).toEqual(GRADED_BONUS_COMMENDATIONS);
     expect(browser.SINGLE_BONUS_TYPES).toEqual(SINGLE_BONUS_COMMENDATIONS);

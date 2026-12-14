@@ -143,6 +143,18 @@
   align-items: flex-start;
 }
 
+// A second part of a card (who can be fielded, after the line-up), set apart by a line.
+.card__sub {
+  margin: 0;
+  padding-top: $space-l;
+  border-top: 1px solid var(--cn-border);
+  color: var(--cn-gold-light);
+  font-family: var(--cn-font-heading);
+  font-size: var(--cn-fs-md);
+  font-weight: var(--cn-heading-weight);
+  letter-spacing: var(--cn-heading-tracking);
+}
+
 .card__intro--warn {
   display: flex;
   gap: $space-xs;
@@ -287,6 +299,16 @@
 .error-text {
   margin: $space-s 0 0;
   color: var(--cn-red-text);
+  font-size: var(--cn-fs-sm);
+}
+
+// --- The overflow clan's line-up ------------------------------------------------------------------
+
+.overflow__missing {
+  display: flex;
+  gap: $space-xs;
+  align-items: flex-start;
+  margin: 0;
   font-size: var(--cn-fs-sm);
 }
 

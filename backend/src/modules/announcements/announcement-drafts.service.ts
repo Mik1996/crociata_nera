@@ -518,23 +518,31 @@ async function startingClanLevel(clanTag: string, level: number, now: Date): Pro
 // --- CWL line-ups ------------------------------------------------------------
 
 /**
- * The draft of the line-up of a season's CWL, from the ranking of its selection just closed (main
- * clan, the clan of the CWL). Every closing gets its own draft. Returns its key; `null` when the kind
- * is turned off or the clan is not configured.
+ * The draft of the line-up of a clan (the main clan or the overflow clan) for a season's CWL, from the
+ * rows of its line-up in the selection just closed or changed. Every closing or change gets its own
+ * draft. Returns its key; `null` when the kind is turned off.
  */
 export async function createLineupDraft(
   season: string,
+  clanTag: string,
   rows: Parameters<typeof buildLineupData>[2],
   closedAt: Date,
 ): Promise<string | null> {
-  const clanTag = primaryClanTag();
-  if (!clanTag || !(await kindGate()).enabled(AnnouncementKind.LINEUP)) return null;
+  if (!(await kindGate()).enabled(AnnouncementKind.LINEUP)) return null;
   const key = `lineup:${season}:${closedAt.getTime()}@${clanTag}`;
   const created = await createDraft(key, AnnouncementKind.LINEUP, clanTag, season, buildLineupData(clanTag, season, rows));
   return created ? key : null;
 }
 
-/** The line-up drafts of a season not published yet are dropped (its selection was opened again). */
-export async function dropLineupDrafts(season: string): Promise<void> {
-  await AnnouncementModel.deleteMany({ kind: AnnouncementKind.LINEUP, subject: season, state: AnnouncementState.DRAFT });
+/**
+ * The line-up drafts of a season not published yet are dropped: every clan's (its selection was
+ * opened again) or one clan's (its line-up was changed).
+ */
+export async function dropLineupDrafts(season: string, clanTag?: string): Promise<void> {
+  await AnnouncementModel.deleteMany({
+    kind: AnnouncementKind.LINEUP,
+    subject: season,
+    state: AnnouncementState.DRAFT,
+    ...(clanTag ? { clanTag } : {}),
+  });
 }

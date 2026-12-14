@@ -1,36 +1,37 @@
 <crn-confirm-dialog
-  [title]="'cwlSelection.decision.' + data.action + '.title' | translate: { season: data.label }"
+  [title]="
+    'cwlSelection.decision.' + data.action + '.title'
+      | translate: { season: data.label, clan: squadName(squads[0]) }
+  "
   [confirmLabel]="'cwlSelection.decision.' + data.action + '.confirm' | translate"
   [busy]="busy()"
-  [disabled]="!complete()"
-  [disabledReason]="
-    complete()
-      ? null
-      : ('cwlSelection.lineupEditor.wrongStarters'
-        | translate: { n: counts().starter, required: requiredStarters })
-  "
+  [disabled]="data.action !== 'reopen' && !complete()"
+  [disabledReason]="disabledReason()"
   [errors]="errors()"
   (confirm)="submit()"
 >
   <p class="intro">
-    {{ 'cwlSelection.decision.' + data.action + '.intro' | translate: { season: data.label } }}
+    {{
+      'cwlSelection.decision.' + data.action + '.intro'
+        | translate: { season: data.label, clan: squadName(squads[0]) }
+    }}
   </p>
 
   @if (candidates.length) {
-    <section class="lineup" aria-labelledby="lineup-title">
-      <div class="lineup__head">
-        <div class="lineup__heading">
-          <h3 id="lineup-title" class="lineup__title">
+    <section class="editor" aria-labelledby="editor-title">
+      <div class="editor__head">
+        <div class="editor__heading">
+          <h3 id="editor-title" class="editor__title">
             {{ 'cwlSelection.lineupEditor.title' | translate }}
           </h3>
-          <p class="cn-muted lineup__hint">
-            {{ 'cwlSelection.lineupEditor.hint' | translate: { starters: requiredStarters } }}
+          <p class="cn-muted editor__hint">
+            {{ 'cwlSelection.lineupEditor.hintDrag' | translate }}
           </p>
         </div>
         <button
           mat-button
           type="button"
-          class="lineup__reset"
+          class="editor__reset"
           [disabled]="!changed() || busy()"
           (click)="reset()"
         >
@@ -39,59 +40,146 @@
         </button>
       </div>
 
-      <crn-legend class="lineup__counts" aria-live="polite">
-        <crn-legend-item color="var(--cn-lineup-starter)" glow [class.count--wrong]="!complete()">
-          {{ 'cwlSelection.lineupEditor.starters' | translate: { n: counts().starter } }}
-        </crn-legend-item>
-        <crn-legend-item color="var(--cn-lineup-reserve)" glow>
-          {{ 'cwlSelection.lineupEditor.reserves' | translate: { n: counts().reserve } }}
-        </crn-legend-item>
-      </crn-legend>
+      @if (short) {
+        <p class="editor__short" role="note">
+          <crn-icon name="warning_amber" />
+          <span>{{
+            'cwlSelection.lineupEditor.notEnough'
+              | translate: { n: candidates.length, required: totalStarters }
+          }}</span>
+        </p>
+      }
 
-      <ol class="lineup__list">
-        @for (p of candidates; track p.tag) {
-          @let place = picks().get(p.tag)!;
-          <li class="pick" [class]="'pick pick--' + place">
-            <span class="pick__rank cn-num">{{ p.rank }}</span>
-            @if (p.townHallLevel !== null) {
-              <crn-town-hall-icon class="pick__th" [level]="p.townHallLevel" />
-            } @else {
-              <span class="pick__th cn-muted" aria-hidden="true">—</span>
-            }
-            <span class="pick__who">
-              <span class="pick__name">{{ p.name }}</span>
-              <span class="cn-muted pick__meta">
-                {{ clanName(p.clanTag) }} · {{ p.score | localNumber: '1.1-1' }}
-                @if (place !== p.status) {
-                  <span class="pick__was">
-                    ·
-                    {{
-                      'cwlSelection.lineupEditor.was'
-                        | translate: { place: ('cwlSelection.statuses.' + p.status | translate) }
-                    }}
-                  </span>
+      <div class="board" [class.board--two]="twoSquads">
+        @for (squad of squads; track squad) {
+          <section
+            class="squad"
+            [crnClanLook]="squadLook(squad)"
+            [attr.aria-label]="squadName(squad)"
+          >
+            <h4 class="squad__name">{{ squadName(squad) }}</h4>
+            <div class="squad__lanes">
+              @for (lane of lanes; track lane.place) {
+                @if (lane.squad === squad) {
+                  <ng-container *ngTemplateOutlet="laneTemplate; context: { $implicit: lane }" />
                 }
-              </span>
-            </span>
-            <span class="pick__places" role="radiogroup" [attr.aria-label]="p.name">
-              @for (option of places; track option) {
-                <button
-                  type="button"
-                  role="radio"
-                  class="place"
-                  [class]="'place place--' + option"
-                  [class.place--on]="place === option"
-                  [attr.aria-checked]="place === option"
-                  [disabled]="busy()"
-                  (click)="pick(p.tag, option)"
-                >
-                  {{ 'cwlSelection.statuses.' + option | translate }}
-                </button>
               }
-            </span>
-          </li>
+            </div>
+          </section>
         }
-      </ol>
+        <section class="squad squad--bench">
+          <h4 class="squad__name">{{ 'cwlSelection.lineupEditor.lane.benchTitle' | translate }}</h4>
+          <ng-container
+            *ngTemplateOutlet="laneTemplate; context: { $implicit: lanes[lanes.length - 1] }"
+          />
+        </section>
+      </div>
     </section>
   }
 </crn-confirm-dialog>
+
+<!-- A column: its title and count, then its players (best first), dragged in and out. -->
+<ng-template #laneTemplate let-lane>
+  @let players = lanePlayers().get(lane.place)!;
+  <div
+    class="lane"
+    [class]="'lane lane--' + lane.status"
+  >
+    <div class="lane__head">
+      <span class="lane__title">{{
+        'cwlSelection.lineupEditor.lane.' + lane.status | translate
+      }}</span>
+      @if (lane.status === 'starter') {
+        @let left = missing().get(lane.squad)!;
+        <span
+          class="lane__count"
+          [class.lane__count--ok]="left === 0"
+          [class.lane__count--wrong]="left !== 0"
+          aria-live="polite"
+        >
+          @if (left === 0) {
+            <crn-icon name="check_circle" />
+          }
+          {{ players.length }}/{{ requiredStarters(lane.squad) }}
+        </span>
+        @if (left !== 0) {
+          <span class="lane__state">{{
+            (left > 0 ? 'cwlSelection.lineupEditor.missing' : 'cwlSelection.lineupEditor.tooMany')
+              | translate: { n: left > 0 ? left : -left }
+          }}</span>
+        }
+      } @else {
+        <span class="lane__count">{{ players.length }}</span>
+      }
+    </div>
+    <ol
+      class="lane__list"
+      cdkDropList
+      [id]="laneId(lane.place)"
+      [cdkDropListConnectedTo]="laneIds"
+      [cdkDropListData]="lane.place"
+      [cdkDropListSortingDisabled]="true"
+      [cdkDropListDisabled]="busy()"
+      [attr.aria-label]="placeLabel(lane.place)"
+      (cdkDropListDropped)="dropped($event)"
+    >
+      @for (p of players; track p.tag) {
+        @let was = rankedPlace(p.tag);
+        <li
+          class="card"
+          [class]="'card card--' + lane.status"
+          [class.card--moved]="was !== lane.place"
+          [crnClanLook]="squadLook(lane.squad)"
+          cdkDrag
+          [cdkDragData]="p"
+          [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+        >
+          <span class="card__rank cn-num">{{ p.rank }}</span>
+          @if (p.townHallLevel !== null) {
+            <crn-town-hall-icon class="card__th" [level]="p.townHallLevel" />
+          } @else {
+            <span class="card__th cn-muted" aria-hidden="true">—</span>
+          }
+          <span class="card__who">
+            <span class="card__name">{{ p.name }}</span>
+            <span class="card__meta">
+              {{ clanName(p.clanTag) }} · {{ p.score | localNumber: '1.1-1' }}
+            </span>
+            @if (was !== lane.place) {
+              <span class="card__was">
+                <crn-icon name="edit" />
+                {{ 'cwlSelection.lineupEditor.was' | translate: { place: placeLabel(was) } }}
+              </span>
+            }
+          </span>
+          <button
+            mat-icon-button
+            type="button"
+            class="card__menu"
+            [matMenuTriggerFor]="moveMenu"
+            [matMenuTriggerData]="{ p }"
+            [attr.aria-label]="'cwlSelection.lineupEditor.moveMenu' | translate: { name: p.name }"
+            [disabled]="busy()"
+          >
+            <crn-icon name="more_vert" />
+          </button>
+          <div class="card__placeholder" *cdkDragPlaceholder></div>
+        </li>
+      } @empty {
+        <li class="lane__empty">{{ 'cwlSelection.lineupEditor.dropHere' | translate }}</li>
+      }
+    </ol>
+  </div>
+</ng-template>
+
+<!-- "⋮" of a player: the places it may take (phones, keyboard). -->
+<mat-menu #moveMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-p="p">
+    <span class="move-menu__title">{{ 'cwlSelection.lineupEditor.moveTo' | translate }}</span>
+    @for (place of movesOf(p); track place) {
+      <button mat-menu-item type="button" (click)="pick(p.tag, place)">
+        {{ placeLabel(place) }}
+      </button>
+    }
+  </ng-template>
+</mat-menu>

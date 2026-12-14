@@ -154,4 +154,26 @@ describe('rules texts', () => {
       describeChange({ path: 'eligibility.maxCwlMissedAttacks', from: null, to: 1 }, t),
     ).toContain('cwlRules.history.none → 1');
   });
+  it("explains the overflow clan's line-up and names its changes in the history", () => {
+    const rules = rulesWith((r) => {
+      r.overflow = { ...r.overflow, enabled: true, townHalls: [16, 17], priority: 'overflowStarters' };
+    });
+    const overflow = { clan: 'Rossa', mainClan: 'Nera', starters: 15, reserves: 3 };
+    const sections = rulesExplanation(rules, LINEUP, t, overflow);
+    expect(sections[0]!.items[0]).toBe(
+      'cwlSelection.rules.eligibility.townHallTwo{"townHalls":"TH 19–18","main":"Nera","overflowTownHalls":"TH 17–16","clan":"Rossa"}',
+    );
+    const last = sections.at(-1)!;
+    expect(last.title).toBe('cwlSelection.rules.lineup.titleOf{"clan":"Rossa"}');
+    expect(last.text).toContain('cwlSelection.rules.overflow.overflowStarters');
+    expect(sections.at(-2)!.title).toBe('cwlSelection.rules.lineup.titleOf{"clan":"Nera"}');
+    // Without the overflow line-up: as before.
+    expect(rulesExplanation(rules, LINEUP, t).at(-1)!.title).toBe('cwlSelection.rules.lineup.title');
+    expect(describeChange({ path: 'overflow.townHalls', from: [16], to: [16, 17] }, t)).toBe(
+      'cwlRules.sections.overflow · cwlRules.fields.overflow.townHalls: TH 16 → TH 17–16',
+    );
+    expect(describeChange({ path: 'overflow.priority', from: 'mainReserves', to: 'overflowStarters' }, t)).toBe(
+      'cwlRules.sections.overflow · cwlRules.fields.overflow.priority: cwlRules.history.priority.mainReserves → cwlRules.history.priority.overflowStarters',
+    );
+  });
 });
