@@ -131,12 +131,77 @@ const percentage = (part: number, total: number) => (total > 0 ? round((part / t
 /** Fields of a saved war read by {@link toHistoryWar}. */
 type HistorySource = Pick<
   War,
-  'warKey' | 'clanTag' | 'state' | 'endTime' | 'teamSize' | 'attacksPerMember' | 'clan' | 'opponent'
+  | 'warKey'
+  | 'clanTag'
+  | 'state'
+  | 'endTime'
+  | 'teamSize'
+  | 'attacksPerMember'
+  | 'clan'
+  | 'opponent'
+  | 'finalizedFrom'
+  | 'lastSyncedAt'
+  | 'startTime'
 >;
 
-/** History entry of an ended war saved by the war sync (with members). */
+/**
+ * Whether an ended war lacks the attacks of its members: closed from its last snapshot (the end was
+ * never read) when that snapshot was read before the battle day, or when its members have fewer
+ * attacks than the clan's total (the war log's). Their attacks are unknown, not missed: statistics
+ * of single players leave such a war out (its result and totals stay).
+ */
+export function missesMemberAttacks(
+  war: Pick<War, 'finalizedFrom' | 'lastSyncedAt' | 'startTime' | 'clan'>,
+): boolean {
+  if (war.finalizedFrom !== 'lastSnapshot') return false;
+  if (war.lastSyncedAt < war.startTime) return true;
+  const recorded = war.clan.members.reduce((sum, m) => sum + (m.attacks?.length ?? 0), 0);
+  return recorded < (war.clan.attacks ?? 0);
+}
+
+/**
+ * MongoDB filter of the wars whose members' attacks are known: the opposite of
+ * {@link missesMemberAttacks}, for queries that must leave the others out before a `limit`.
+ */
+export const KNOWN_MEMBER_ATTACKS = {
+  $expr: {
+    $not: [
+      {
+        $and: [
+          { $eq: ['$finalizedFrom', 'lastSnapshot'] },
+          {
+            $or: [
+              { $lt: ['$lastSyncedAt', '$startTime'] },
+              {
+                $lt: [
+                  {
+                    $sum: {
+                      $map: {
+                        input: '$clan.members',
+                        as: 'm',
+                        in: { $size: { $ifNull: ['$$m.attacks', []] } },
+                      },
+                    },
+                  },
+                  { $ifNull: ['$clan.attacks', 0] },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+} as const;
+
+/**
+ * History entry of an ended war saved by the war sync (with members). A war whose members' attacks
+ * are unknown ({@link missesMemberAttacks}) keeps its result and totals but has no players, so
+ * the statistics of single players and the war's commendations leave it out.
+ */
 export function toHistoryWar(war: HistorySource): HistoryWar | null {
   if (war.state !== 'warEnded' || !war.clan.members.length) return null;
+  const known = !missesMemberAttacks(war);
   const defenders = new Map(war.opponent.members.map((m) => [m.tag, m]));
   const diff =
     war.clan.stars - war.opponent.stars ||
@@ -154,7 +219,7 @@ export function toHistoryWar(war: HistorySource): HistoryWar | null {
     starsConceded: war.opponent.stars,
     destruction: round(war.clan.destructionPercentage, 2),
     destructionConceded: round(war.opponent.destructionPercentage, 2),
-    players: [...war.clan.members]
+    players: [...(known ? war.clan.members : [])]
       .sort((a, b) => a.mapPosition - b.mapPosition)
       .map((m) => ({
         tag: m.tag,
@@ -282,6 +347,10 @@ const HISTORY_PROJECTION = {
   endTime: 1,
   teamSize: 1,
   attacksPerMember: 1,
+  startTime: 1,
+  finalizedFrom: 1,
+  lastSyncedAt: 1,
+  'clan.attacks': 1,
   'clan.stars': 1,
   'clan.destructionPercentage': 1,
   'clan.members.tag': 1,
