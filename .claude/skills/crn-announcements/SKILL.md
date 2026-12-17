@@ -42,6 +42,11 @@ skill is the map and the procedures. Code: `backend/src/modules/announcements/`,
   (`PUT …/{id}/schedule`); `publishDueAnnouncements` (every 30 s, started by `startTelegram`) takes a due draft off the
   schedule, then publishes it; failed, missed by over `SCHEDULE_MISSED_AFTER_MS`, or set by a user no longer an
   administrator (roles read at publication): a draft with the error. Times are picked in the device's time zone.
+- Kinds that publish by themselves (`AnnouncementSettings.autoPublish`, kind → clan tag → `{ by, language }`;
+  a switch per kind and clan, line-ups only for the main and the overflow clan): `createDraft` gives the
+  new draft a schedule with `automatic: true`, `AUTO_PUBLISH_DELAY_MS` (10 min) ahead, then it goes as any scheduled one
+  (no check of who turned it on: a setting of the site). Drafts already open are not scheduled; turned off, the
+  automatic schedules still pending are cleared.
 
 ## Live alerts (not announcements)
 

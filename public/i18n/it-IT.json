@@ -1941,7 +1941,11 @@
   "announcementsAdmin": {
     "settings": {
       "title": "Bozze automatiche",
-      "lead": "Scegli per quali eventi il sito prepara una bozza di annuncio.",
+      "lead": "Scegli per quali eventi il sito prepara una bozza di annuncio e quali annunci escono da soli, senza aspettare la tua conferma.",
+      "draft": "Bozza",
+      "auto": "Pubblica da solo",
+      "autoOn": "Esce da solo in {{language}}: {{clans}}.",
+      "autoOf": "Pubblica da solo: {{kind}} per {{clan}}",
       "when": {
         "month": "Si chiude un mese: guerre, Raid Weekend ed encomi del mese.",
         "cwl": "Finisce una stagione della CWL.",
@@ -1955,6 +1959,7 @@
         "clanLevel": "Un clan {{allianceOf}} sale di livello."
       },
       "note": "Un tipo spento non riceve nuove bozze (quelle già pronte restano) e, quando lo riaccendi, ciò che è successo nel frattempo non viene recuperato: un record battuto mentre era spento diventa il nuovo punto di partenza.",
+      "autoNote": "Con «Pubblica da solo», clan per clan, le nuove bozze escono nel canale annunci 10 minuti dopo essere state preparate, nella lingua che ha la pagina quando lo accendi: in quei minuti puoi ancora modificarle, programmarle a un'altra ora o scartarle. Se l'invio non riesce resta la bozza con l'errore. Le bozze già pronte aspettano te.",
       "save": "Salva",
       "revert": "Annulla modifiche"
     },

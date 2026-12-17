@@ -34,12 +34,16 @@ export const RsvpAnswer = { YES: 'yes', NO: 'no' } as const;
 export type RsvpAnswer = (typeof RsvpAnswer)[keyof typeof RsvpAnswer];
 export const RSVP_ANSWERS = Object.values(RsvpAnswer);
 
-/** Automatic publication of a draft: when, in which language, asked by whom (user id). */
+/**
+ * Automatic publication of a draft: when, in which language, asked by whom (user id). `automatic`: set
+ * by the backend because its kind publishes by itself for the clan, not by an administrator on this draft.
+ */
 const scheduleSchema = new Schema(
   {
     at: { type: Date, required: true },
     language: { type: String, required: true },
     by: { type: String, required: true },
+    automatic: { type: Boolean, default: false },
   },
   { _id: false },
 );
@@ -206,13 +210,17 @@ export const PlayerLeagueBestModel: Model<InferSchemaType<typeof playerLeagueBes
 /**
  * Kinds of announcement whose drafts the backend prepares, set by the administrators (one document,
  * `key: 'kinds'`). A kind missing from `kinds` is on. A kind turned off gets no new drafts, and what
- * happens while it is off is not announced later: turned on again, it starts from `changedAt`.
+ * happens while it is off is not announced later: turned on again, it starts from `changedAt`. The
+ * new drafts of a kind and clan in `autoPublish` are published by themselves; the others wait for an
+ * administrator.
  */
 const announcementSettingsSchema = new Schema(
   {
     key: { type: String, required: true, unique: true },
     /** Kind -> `{ enabled, changedAt }` (no default: kinds are set one by one, `kinds.<kind>`). */
     kinds: { type: Schema.Types.Mixed },
+    /** Kind -> clan tag -> `{ by, language }`: who turned it on (user id) and the language of the posts. */
+    autoPublish: { type: Schema.Types.Mixed },
   },
   { collection: 'AnnouncementSettings', versionKey: false },
 );

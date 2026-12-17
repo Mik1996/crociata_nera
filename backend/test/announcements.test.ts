@@ -8,7 +8,8 @@ import { POST as publish } from '@/app/api/v1/admin/announcements/[id]/publish/r
 import { GET as getAnnouncement, PATCH as updateAnnouncement } from '@/app/api/v1/admin/announcements/[id]/route';
 import { GET as listAnnouncements } from '@/app/api/v1/admin/announcements/route';
 import { GET as getSettings, PUT as putSettings } from '@/app/api/v1/admin/announcements/settings/route';
-import { updateAnnouncementSettings } from '@/modules/announcements/announcement-settings.service';
+import { AUTO_PUBLISH_DELAY_MS, updateAnnouncementSettings } from '@/modules/announcements/announcement-settings.service';
+import { publishDueAnnouncements } from '@/modules/announcements/announcement-schedule.service';
 import { signAccessToken } from '@/lib/auth/tokens';
 import { UserRole } from '@/lib/auth/user-role';
 import { resetEnvCache } from '@/lib/config/env';
@@ -913,10 +914,10 @@ describe('drafts of the clan levels', () => {
   it('levels reached while the kind is off are not announced later', async () => {
     await level(RED, 10);
     await syncAnnouncementDrafts(T0);
-    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: false }], T0);
+    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: false }], 'admin', T0);
     await level(RED, 11);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
-    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: true }], LATER);
+    await updateAnnouncementSettings([{ kind: 'clanLevel', enabled: true }], 'admin', LATER);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
     await level(RED, 12);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`clanLevel:12@${RED}`]);
@@ -951,8 +952,8 @@ describe('kinds turned off', () => {
     const changed = await call(putSettings, { method: 'PUT', token: admin, body: { kinds: [{ kind: 'war', enabled: false }] } });
     expect(changed.status).toBe(200);
     expect(changed.body.messages.map((m) => m.key)).toEqual(['SUCCESS.ANNOUNCEMENT_SETTINGS_UPDATED']);
-    expect(changed.body.result.kinds).toContainEqual({ kind: 'war', enabled: false });
-    expect((await call(getSettings, { token: admin })).body.result.kinds).toContainEqual({ kind: 'war', enabled: false });
+    expect(changed.body.result.kinds).toContainEqual({ kind: 'war', enabled: false, autoPublish: [MAIN, RED, GOLD].map((clanTag) => ({ clanTag, language: null })) });
+    expect((await call(getSettings, { token: admin })).body.result.kinds).toContainEqual({ kind: 'war', enabled: false, autoPublish: [MAIN, RED, GOLD].map((clanTag) => ({ clanTag, language: null })) });
     // The others stay as they are.
     expect(changed.body.result.kinds.filter((k: { enabled: boolean }) => !k.enabled)).toHaveLength(1);
 
@@ -962,12 +963,12 @@ describe('kinds turned off', () => {
 
   it('prepares no drafts of a kind turned off, nor later the periods closed while it was off', async () => {
     await syncAnnouncementDrafts(T0);
-    await updateAnnouncementSettings([{ kind: 'month', enabled: false }], OFF_AT);
+    await updateAnnouncementSettings([{ kind: 'month', enabled: false }], 'admin', OFF_AT);
     await closePeriod('month:2026-10', new Date('2026-11-15T00:00:00Z'));
     await closePeriod('cwl:2026-11', new Date('2026-11-15T00:00:00Z'));
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`cwl:2026-11@${MAIN}`]);
 
-    await updateAnnouncementSettings([{ kind: 'month', enabled: true }], ON_AT);
+    await updateAnnouncementSettings([{ kind: 'month', enabled: true }], 'admin', ON_AT);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
     await closePeriod('month:2026-11', LATER);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`month:2026-11@${MAIN}`]);
@@ -976,11 +977,11 @@ describe('kinds turned off', () => {
   it('records beaten while off become the starting point', async () => {
     await records(MAIN);
     await syncAnnouncementDrafts(T0);
-    await updateAnnouncementSettings([{ kind: 'record', enabled: false }], OFF_AT);
+    await updateAnnouncementSettings([{ kind: 'record', enabled: false }], 'admin', OFF_AT);
     await records(MAIN, { warWinStreak: 51 });
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
 
-    await updateAnnouncementSettings([{ kind: 'record', enabled: true }], ON_AT);
+    await updateAnnouncementSettings([{ kind: 'record', enabled: true }], 'admin', ON_AT);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
     await records(MAIN, { warWinStreak: 52 });
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([`record:warWinStreak:52@${MAIN}`]);
@@ -996,13 +997,97 @@ describe('kinds turned off', () => {
       );
     await promote(105000031);
     await syncAnnouncementDrafts(T0);
-    await updateAnnouncementSettings([{ kind: 'promotion', enabled: false }], OFF_AT);
+    await updateAnnouncementSettings([{ kind: 'promotion', enabled: false }], 'admin', OFF_AT);
     await promote(105000032);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
     expect((await PlayerLeagueBestModel.findOne({ playerTag: '#A' }).lean())!.leagueId).toBe(105000032);
 
-    await updateAnnouncementSettings([{ kind: 'promotion', enabled: true }], ON_AT);
+    await updateAnnouncementSettings([{ kind: 'promotion', enabled: true }], 'admin', ON_AT);
     expect((await syncAnnouncementDrafts(LATER)).created).toEqual([]);
+  });
+});
+
+describe('kinds that publish by themselves', () => {
+  const monthKey = (clanTag: string, month = '2026-11') => `month:${month}@${clanTag}`;
+  const monthOf = (clanTag: string, month = '2026-11') => `month:${month}${clanTag === MAIN ? '' : `@${clanTag}`}`;
+
+  /** Sets the automatic publication of the months of a clan, as an administrator. */
+  const setAuto = (token: string, clanTag: string, language: string | null) =>
+    call(putSettings, { method: 'PUT', token, body: { kinds: [{ kind: 'month', enabled: true, autoPublish: [{ clanTag, language }] }] } });
+  const autoOf = (res: Awaited<ReturnType<typeof call<any>>>, kind = 'month') =>
+    res.body.result.kinds.find((k: { kind: string }) => k.kind === kind).autoPublish;
+  const soon = () => new Date(Date.now() + AUTO_PUBLISH_DELAY_MS + 1000);
+  const saved = (key: string) => AnnouncementModel.findOne({ key }).lean();
+
+  it('publishes the new drafts of the kind after the delay, only for the clans turned on, in their language', async () => {
+    const telegram = mockTelegramApi();
+    await TelegramChatModel.create({ chatId: ANNOUNCEMENTS_CHANNEL, title: 'News', type: 'channel', botStatus: 'administrator', canPost: true, purpose: 'announcements' });
+    const admin = await adminToken();
+    await syncAnnouncementDrafts(T0);
+    expect((await setAuto(admin, RED, 'es-ES')).status).toBe(200);
+    expect(autoOf(await call(getSettings, { token: admin }))).toEqual([
+      { clanTag: MAIN, language: null },
+      { clanTag: RED, language: 'es-ES' },
+      { clanTag: GOLD, language: null },
+    ]);
+    // A setting of the site: it outlives whoever turned it on.
+    await UserModel.updateMany({}, { $set: { roles: [UserRole.USER] } });
+
+    await closePeriod(monthOf(MAIN), LATER);
+    await closePeriod(monthOf(RED), LATER);
+    await closePeriod(`cwl:2026-11@${RED}`, LATER);
+    await syncAnnouncementDrafts(LATER);
+    expect(await publishDueAnnouncements()).toEqual([]);
+    expect(await publishDueAnnouncements(soon())).toHaveLength(1);
+
+    expect(await saved(monthKey(RED))).toMatchObject({ state: 'published', language: 'es-ES', schedule: null });
+    // The other clans and the other kinds still wait for an administrator.
+    expect(await saved(monthKey(MAIN))).toMatchObject({ state: 'draft', schedule: null });
+    expect(await saved(`cwl:2026-11@${RED}`)).toMatchObject({ state: 'draft', schedule: null });
+    expect(telegram.of('sendPhoto').length + telegram.of('sendMediaGroup').length).toBe(1);
+  });
+
+  it('leaves the drafts already prepared to an administrator', async () => {
+    await syncAnnouncementDrafts(T0);
+    await closePeriod(monthOf(MAIN), LATER);
+    await syncAnnouncementDrafts(LATER);
+    await setAuto(await adminToken(), MAIN, 'it-IT');
+    await syncAnnouncementDrafts(LATER);
+    expect((await saved(monthKey(MAIN)))!.schedule).toBeNull();
+  });
+
+  it('turned off for a clan, stops its scheduled drafts: not those set by hand, nor the other clans', async () => {
+    const admin = await adminToken();
+    await syncAnnouncementDrafts(T0);
+    await setAuto(admin, MAIN, 'it-IT');
+    await setAuto(admin, RED, 'it-IT');
+    await closePeriod(monthOf(MAIN, '2026-10'), LATER);
+    await closePeriod(monthOf(MAIN), LATER);
+    await closePeriod(monthOf(RED), LATER);
+    await syncAnnouncementDrafts(LATER);
+    const byHand = { at: soon(), language: 'it-IT', by: 'x' };
+    await AnnouncementModel.updateOne({ key: monthKey(MAIN, '2026-10') }, { $set: { schedule: byHand } });
+
+    const off = await setAuto(admin, MAIN, null);
+    expect(autoOf(off)).toContainEqual({ clanTag: MAIN, language: null });
+    expect(autoOf(off)).toContainEqual({ clanTag: RED, language: 'it-IT' });
+    expect((await saved(monthKey(MAIN)))!.schedule).toBeNull();
+    expect((await saved(monthKey(MAIN, '2026-10')))!.schedule).toMatchObject(byHand);
+    expect((await saved(monthKey(RED)))!.schedule).toMatchObject({ automatic: true });
+  });
+
+  it('does not move the start of a kind: what closed just before is still announced', async () => {
+    await syncAnnouncementDrafts(T0);
+    await closePeriod(monthOf(MAIN), LATER);
+    await setAuto(await adminToken(), MAIN, 'it-IT');
+    expect((await syncAnnouncementDrafts(LATER)).created).toEqual([monthKey(MAIN)]);
+  });
+
+  it('offers line-ups only for the clans that have one, and refuses a tag that is not one', async () => {
+    const admin = await adminToken();
+    const lineups = autoOf(await call(getSettings, { token: admin }), 'lineup') as { clanTag: string }[];
+    expect(lineups.map((c) => c.clanTag)).toEqual([MAIN, RED]);
+    expect((await setAuto(admin, 'by.x', 'it-IT')).status).toBe(400);
   });
 });
 

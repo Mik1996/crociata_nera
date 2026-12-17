@@ -1447,7 +1447,7 @@ describe('selections by season', () => {
 
   it('prepares no draft while the line-up announcements are turned off', async () => {
     await seedPlayers();
-    await updateAnnouncementSettings([{ kind: 'lineup', enabled: false }]);
+    await updateAnnouncementSettings([{ kind: 'lineup', enabled: false }], 'admin');
     const now = new Date();
     await closeSelection(await ensureOpenSelection(now), null, now);
     expect(await AnnouncementModel.countDocuments({ kind: 'lineup' })).toBe(0);

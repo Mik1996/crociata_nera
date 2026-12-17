@@ -156,6 +156,17 @@ export const AnnouncementSettings = model(
           enabled: z
             .boolean()
             .describe('Drafts of the kind are prepared. Off: none, and what closes while off is not announced later (records beaten meanwhile become the starting point).'),
+          autoPublish: z
+            .array(
+              z.strictObject({
+                clanTag: z.string().describe('Tag of an active clan of the alliance.'),
+                language: z
+                  .enum(ANNOUNCEMENT_LANGUAGES)
+                  .nullable()
+                  .describe('The new drafts of the clan publish by themselves, 10 minutes after they are prepared, in this language; `null`: they wait for an administrator.'),
+              }),
+            )
+            .describe('Automatic publication, for every active clan the kind has drafts for (line-ups: the main clan and the overflow clan).'),
         }),
       )
       .describe('Every kind, on by default.'),

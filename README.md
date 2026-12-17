@@ -590,6 +590,9 @@ sul sito modifica o elimina anche il post. La direzione è sempre sito → Teleg
   pulsanti mostrano i conteggi, il sito chi ha risposto; si possono togliere o rimettere anche dopo la
   pubblicazione). Qualsiasi bozza si può **programmare**: esce da sola all'ora scelta, nella lingua della pagina;
   se l'invio non riesce (o il server era spento da oltre un'ora) resta una bozza con l'errore.
+- **Annunci che escono da soli**: in **Annunci → Impostazioni** ogni tipo ha l'interruttore **Bozza** (il sito la
+  prepara) e, per ogni clan, **Pubblica da solo** (la nuova bozza di quel clan esce 10 minuti dopo, nella lingua della pagina quando lo si
+  accende; in quei minuti si può modificare, riprogrammare o scartare). Le bozze già pronte restano da pubblicare a mano.
 - **Avvisi live** (al posto di Clash Manager): un canale a parte, scelto in `/admin/telegram` come "Avvisi live",
   riceve da solo gli avvisi di guerre, CWL e raid di tutti i clan, letti ogni minuto. Ogni messaggio inizia con il
   clan (⚫ 🔴 🟡) e finisce con gli hashtag (`#Guerra #CrociataNera`). Per non riempire il canale, guerra, giorno di

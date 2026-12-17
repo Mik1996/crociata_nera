@@ -37,6 +37,23 @@ export const updateAnnouncementSettingsSchema = z.object({
       z.object({
         kind: z.enum(AUTOMATIC_KINDS, { error: MessageKey.INVALID_FIELD }).describe('Kind of announcement.'),
         enabled: z.boolean({ error: MessageKey.INVALID_FIELD }).describe('`true`: drafts of the kind are prepared.'),
+        autoPublish: z
+          .array(
+            z.object({
+              clanTag: z
+                .string({ error: MessageKey.INVALID_FIELD })
+                .regex(/^#[0-9A-Z]{3,15}$/, { error: MessageKey.INVALID_FIELD })
+                .describe('Tag of the clan.'),
+              language: z
+                .enum(ANNOUNCEMENT_LANGUAGES, { error: MessageKey.INVALID_FIELD })
+                .nullable()
+                .describe('The new drafts of the clan publish by themselves in this language; `null`: they wait for an administrator.'),
+            }),
+            { error: MessageKey.INVALID_FIELD },
+          )
+          .max(50, { error: MessageKey.INVALID_FIELD })
+          .optional()
+          .describe('Automatic publication of the kind for the clans to change; those left out stay as they are.'),
       }),
       { error: MessageKey.INVALID_FIELD },
     )

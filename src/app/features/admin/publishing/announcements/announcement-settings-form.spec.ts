@@ -8,12 +8,20 @@ import { provideCocApiTest } from '../../../../testing/fixtures';
 import { AnnouncementSettingsForm } from './announcement-settings-form';
 
 const SETTINGS_URL = '/api/v1/admin/announcements/settings';
+const ORO = '#2RRYUGQYJ';
+const ROSSA = '#2JU8RPR2G';
+
+/** The automatic publication of the two clans, by language (`null`: off). */
+const auto = (oro: 'it-IT' | 'es-ES' | null, rossa: 'it-IT' | 'es-ES' | null) => [
+  { clanTag: ORO, language: oro },
+  { clanTag: ROSSA, language: rossa },
+];
 
 const settings: AnnouncementSettings = {
   kinds: [
-    { kind: 'month', enabled: true },
-    { kind: 'war', enabled: false },
-    { kind: 'raid', enabled: true },
+    { kind: 'month', enabled: true, autoPublish: auto(null, null) },
+    { kind: 'war', enabled: false, autoPublish: auto(null, null) },
+    { kind: 'raid', enabled: true, autoPublish: [{ clanTag: ROSSA, language: 'es-ES' }] },
   ],
 };
 const ok = <T>(result: T, messages: unknown[] = []) => ({
@@ -45,8 +53,10 @@ describe('AnnouncementSettingsForm', () => {
 
   const toggles = (el: HTMLElement) =>
     Array.from(el.querySelectorAll<HTMLButtonElement>('.kind__toggle button[role="switch"]'));
+  const autoToggles = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.kind__toggle-auto button[role="switch"]'));
   const saveButton = (el: HTMLElement) =>
-    el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    el.querySelector<HTMLButtonElement>('button.save')!;
 
   afterEach(() => httpMock.verify());
 
@@ -91,17 +101,17 @@ describe('AnnouncementSettingsForm', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body).toEqual({
       kinds: [
-        { kind: 'war', enabled: true },
-        { kind: 'raid', enabled: false },
+        { kind: 'war', enabled: true, autoPublish: [] },
+        { kind: 'raid', enabled: false, autoPublish: [] },
       ],
     });
     req.flush(
       ok(
         {
           kinds: [
-            { kind: 'month', enabled: true },
-            { kind: 'war', enabled: true },
-            { kind: 'raid', enabled: false },
+            { kind: 'month', enabled: true, autoPublish: auto(null, null) },
+            { kind: 'war', enabled: true, autoPublish: auto(null, null) },
+            { kind: 'raid', enabled: false, autoPublish: auto(null, 'es-ES') },
           ],
         },
         [{ key: 'SUCCESS.ANNOUNCEMENT_SETTINGS_UPDATED' }],
@@ -115,6 +125,49 @@ describe('AnnouncementSettingsForm', () => {
       'false',
     ]);
     expect(saveButton(el).disabled).toBe(true);
+  });
+
+  it('has a switch per clan for what publishes by itself, off limits without drafts', async () => {
+    const { fixture, el } = await render();
+    // Month and war for both clans, the Raid Weekend for Rossa only.
+    const autos = autoToggles(el);
+    expect(autos.map((t) => t.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'false',
+      'false',
+      'false',
+      'true',
+    ]);
+    expect(autos.map((t) => t.disabled)).toEqual([false, false, true, true, false]);
+    expect(autos[1]!.getAttribute('aria-label')).toBe('Pubblica da solo: Mese per Crociata Rossa');
+    const lines = () =>
+      Array.from(el.querySelectorAll('.kind__auto')).map((line) => line.textContent?.trim());
+    // The language saved when it was turned on, not the page's.
+    expect(lines()).toEqual(['Esce da solo in spagnolo: Crociata Rossa.']);
+
+    autos[0]!.click();
+    toggles(el)[1]!.click();
+    await fixture.whenStable();
+    expect(lines()[0]).toBe("Esce da solo in italiano: Crociata d'Oro.");
+    expect(autoToggles(el)[2]!.disabled).toBe(false);
+
+    saveButton(el).click();
+    const req = httpMock.expectOne(SETTINGS_URL);
+    // Only the clan changed.
+    expect(req.request.body).toEqual({
+      kinds: [
+        { kind: 'month', enabled: true, autoPublish: [{ clanTag: ORO, language: 'it-IT' }] },
+        { kind: 'war', enabled: true, autoPublish: [] },
+      ],
+    });
+    req.flush(
+      { result: null, messages: [{ key: 'ERROR.GENERIC' }] },
+      { status: 500, statusText: 'x' },
+    );
+    await fixture.whenStable();
+    // A failed save keeps the choices.
+    expect(autoToggles(el)[0]!.getAttribute('aria-checked')).toBe('true');
+    expect(saveButton(el).disabled).toBe(false);
   });
 
   it('goes back to the saved settings', async () => {
