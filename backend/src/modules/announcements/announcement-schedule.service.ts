@@ -9,7 +9,7 @@ import { AnnouncementView, findDraft, publishAnnouncement, viewOf } from './anno
 
 /**
  * Automatic publication of drafts: an administrator sets when a draft goes out (and in which
- * language); a timer of the backend publishes the drafts due ({@link publishDueAnnouncements}). A
+ * language), or turns it on for a whole kind (`announcement-settings.service.ts`); a timer of the backend publishes the drafts due ({@link publishDueAnnouncements}). A
  * publication that fails leaves a draft with the error and no schedule, as a publication by hand.
  */
 
@@ -49,7 +49,8 @@ export async function scheduleAnnouncement(
 /**
  * Publishes the drafts whose time has come, oldest first. Each is taken off the schedule before it
  * goes out, so it is tried once (two timers never publish it twice); one whose time was set by a user
- * no longer an administrator stays a draft, with the error. Returns the ids published.
+ * no longer an administrator stays a draft, with the error (not those of a kind that publishes by itself:
+ * a setting of the site, which outlives whoever turned it on). Returns the ids published.
  */
 export async function publishDueAnnouncements(now = new Date()): Promise<string[]> {
   const published: string[] = [];
@@ -61,13 +62,13 @@ export async function publishDueAnnouncements(now = new Date()): Promise<string[
       { sort: { 'schedule.at': 1 }, returnDocument: 'before' },
     );
     if (!doc?.schedule) return published;
-    const { at, language, by } = doc.schedule;
+    const { at, language, by, automatic } = doc.schedule;
     if (now.getTime() - at.getTime() > SCHEDULE_MISSED_AFTER_MS) {
       await failed(doc._id, `scheduled publication missed (due ${at.toISOString()}, the server was not running)`);
       console.warn(`[announcements] ${doc.key} not published: its time (${at.toISOString()}) passed long ago`);
       continue;
     }
-    if (!(await isAdministrator(by))) {
+    if (!automatic && !(await isAdministrator(by))) {
       // Whoever set the time is no longer an administrator: the draft waits for one who is.
       await failed(doc._id, 'scheduled publication cancelled: who set its time is no longer an administrator');
       console.warn(`[announcements] ${doc.key} not published: user ${by} is no longer an administrator`);

@@ -342,7 +342,9 @@ When a skill and the code disagree, the code wins: fix the skill in the same cha
   discarded by administrators on `/admin/announcements` (site only, no Telegram buttons;
   views `?view=`: drafts and history as backend tables, a draft opened in a dialog, bulk discard, settings),
   where a switch per kind turns its drafts on or off (`AnnouncementSettings`, `announcement-settings.service.ts`:
-  what closes while a kind is off is not announced later, records beaten meanwhile become the baseline). War calls (`warCall`, `war-call.service.ts`) are written by
+  what closes while a kind is off is not announced later, records beaten meanwhile become the baseline), and a switch per
+  kind and clan publishes the clan's new drafts by themselves (`autoPublish`: scheduled at creation, 10 minutes later,
+  in the language of the page when it was turned on). War calls (`warCall`, `war-call.service.ts`) are written by
   administrators ("New war announcement": clan, day and time of the war, kind, opponent, words), never prepared, so no
   switch; their post may carry "I'm in / I'm out" buttons (bot `callback_query`, one answer per Telegram user, counts
   on the buttons, on/off also once published). Any draft can publish by itself at a time (`schedule`,

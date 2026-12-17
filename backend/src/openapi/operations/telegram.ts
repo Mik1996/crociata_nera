@@ -312,11 +312,11 @@ export const TELEGRAM_OPERATIONS: ApiOperation[] = [
     tag: 'Admin',
     summary: 'Turn kinds of announcement on or off',
     description:
-      'Turns the drafts of the kinds listed on or off (the kinds left out stay as they are). A kind turned off gets no new drafts (those already prepared stay); what closes while it is off is not announced once it is on again, and a record beaten meanwhile becomes the starting point.',
+      'Turns the drafts of the kinds listed on or off (the kinds left out stay as they are). A kind turned off gets no new drafts (those already prepared stay); what closes while it is off is not announced once it is on again, and a record beaten meanwhile becomes the starting point. With `autoPublish` the new drafts of a kind publish by themselves, for the clans given a language, 10 minutes after they are prepared (a failed publication leaves the draft, with the error); the drafts already prepared wait for an administrator. Turned off, the drafts it had scheduled wait too.',
     access: 'admin',
     rateLimit: ApiName.ADMIN,
     body: requestPart(updateAnnouncementSettingsSchema, {
-      kinds: { description: 'Kinds to change: `{ kind, enabled }`.', example: [{ kind: 'war', enabled: false }] },
+      kinds: { description: 'Kinds to change: `{ kind, enabled, autoPublish? }`.', example: [{ kind: 'war', enabled: true, autoPublish: [{ clanTag: '#2J8JVVCLC', language: 'it-IT' }] }] },
     }),
     responses: {
       200: { description: 'Every kind and whether it is on.', result: AnnouncementSettings, messages: [K.ANNOUNCEMENT_SETTINGS_UPDATED] },

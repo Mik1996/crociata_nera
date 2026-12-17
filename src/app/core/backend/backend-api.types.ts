@@ -631,7 +631,17 @@ export type AnnouncementState = 'draft' | 'publishing' | 'published' | 'discarde
 /** Kinds of announcement whose drafts the backend prepares (`GET /admin/announcements/settings`). */
 export interface AnnouncementSettings {
   /** Every kind, on by default. */
-  kinds: { kind: AnnouncementKind; enabled: boolean }[];
+  kinds: AnnouncementKindSetting[];
+}
+
+export interface AnnouncementKindSetting {
+  kind: AnnouncementKind;
+  enabled: boolean;
+  /**
+   * Every clan the kind has drafts for: the language its new drafts publish by themselves in; `null`:
+   * they wait for an administrator. In a change, the clans left out stay as they are.
+   */
+  autoPublish: { clanTag: string; language: LanguageCode | null }[];
 }
 
 /** A live alert of the alerts chat (`GET /admin/alerts/settings`), in the order of the settings. */

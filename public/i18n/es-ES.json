@@ -1941,7 +1941,11 @@
   "announcementsAdmin": {
     "settings": {
       "title": "Borradores automáticos",
-      "lead": "Elige para qué eventos el sitio prepara un borrador de anuncio.",
+      "lead": "Elige para qué eventos el sitio prepara un borrador de anuncio y qué anuncios salen solos, sin esperar tu confirmación.",
+      "draft": "Borrador",
+      "auto": "Publicar solo",
+      "autoOn": "Sale solo en {{language}}: {{clans}}.",
+      "autoOf": "Publicar solo: {{kind}} para {{clan}}",
       "when": {
         "month": "Se cierra un mes: guerras, Raid Weekends y distinciones del mes.",
         "cwl": "Termina una temporada de la CWL.",
@@ -1955,6 +1959,7 @@
         "clanLevel": "Un clan {{allianceOf}} sube de nivel."
       },
       "note": "Un tipo desactivado no recibe nuevos borradores (los ya preparados se quedan) y, al volver a activarlo, lo ocurrido mientras tanto no se recupera: un récord batido mientras estaba desactivado pasa a ser el nuevo punto de partida.",
+      "autoNote": "Con «Publicar solo», clan por clan, los nuevos borradores salen en el canal de anuncios 10 minutos después de prepararse, en el idioma que tiene la página cuando lo activas: en esos minutos aún puedes editarlos, programarlos para otra hora o descartarlos. Si el envío falla, queda el borrador con el error. Los borradores ya preparados te esperan.",
       "save": "Guardar",
       "revert": "Descartar cambios"
     },

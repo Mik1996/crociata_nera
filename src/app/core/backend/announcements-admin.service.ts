@@ -130,7 +130,10 @@ export class AnnouncementsAdminService {
       .pipe(map((response) => response.result!));
   }
 
-  /** Turns kinds on or off (the others stay as they are); answers every kind. */
+  /**
+   * Turns kinds, and their automatic publication per clan, on or off (the others stay as they are);
+   * answers every kind.
+   */
   updateSettings(kinds: AnnouncementSettings['kinds']): Observable<AnnouncementSettings> {
     return this.http
       .put<BaseResult<AnnouncementSettings>>(`${this.url}/settings`, { kinds })

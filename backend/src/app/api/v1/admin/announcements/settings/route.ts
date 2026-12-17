@@ -13,13 +13,13 @@ export const GET = apiHandler({ apiName: ApiName.ADMIN, roles: [UserRole.ADMIN] 
 }));
 
 /**
- * `PUT /api/v1/admin/announcements/settings` `{ kinds: [{ kind, enabled }] }` (ADMIN only): turns kinds
- * of announcement on or off.
+ * `PUT /api/v1/admin/announcements/settings` `{ kinds: [{ kind, enabled, autoPublish?: [{ clanTag, language }] }] }`
+ * (ADMIN only): turns kinds of announcement, and their automatic publication per clan, on or off.
  */
-export const PUT = apiHandler({ apiName: ApiName.ADMIN, roles: [UserRole.ADMIN] }, async ({ request }) => {
+export const PUT = apiHandler<Record<string, never>, unknown, true>({ apiName: ApiName.ADMIN, roles: [UserRole.ADMIN] }, async ({ request, user }) => {
   const { kinds } = await parseBody(request, updateAnnouncementSettingsSchema);
   return {
-    result: await updateAnnouncementSettings(kinds),
+    result: await updateAnnouncementSettings(kinds, user.id),
     messages: [{ key: MessageKey.ANNOUNCEMENT_SETTINGS_UPDATED }],
   };
 });

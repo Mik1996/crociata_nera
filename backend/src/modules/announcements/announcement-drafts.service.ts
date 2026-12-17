@@ -29,7 +29,7 @@ import {
   AnnouncementState,
   PlayerLeagueBestModel,
 } from './announcement.model';
-import { KindGate, kindGate, laterOf } from './announcement-settings.service';
+import { automaticSchedule, KindGate, kindGate, laterOf } from './announcement-settings.service';
 
 /**
  * Prepares the drafts of the announcements from what the syncs saved, for every clan of the alliance:
@@ -51,7 +51,8 @@ import { KindGate, kindGate, laterOf } from './announcement-settings.service';
  * Only periods closed after the clan was first seen get a draft (no drafts for the past). Idempotent.
  * A kind turned off by the administrators (`announcement-settings.service.ts`) gets no drafts, and
  * what closed while it was off is not announced once it is on again (records beaten meanwhile become
- * the new starting point).
+ * the new starting point). The drafts of a kind that publishes by itself for the clan are scheduled as they are
+ * created; those already open when it was turned on wait for an administrator.
  */
 
 /** Leagues whose promotions are announced (`leagueTier` ids): Electro League 31 … Legend League I. */
@@ -163,10 +164,14 @@ function buildPeriodData(kind: 'month' | 'cwl' | 'donations', clanTag: string, p
   }
 }
 
-/** `false` when another run created it first. */
+/**
+ * Creates a draft, due to publish by itself when its kind does for the clan; `false` when another run created it
+ * first.
+ */
 async function createDraft(key: string, kind: AnnouncementKind, clanTag: string, subject: string, data: AnnouncementData): Promise<boolean> {
   try {
-    await AnnouncementModel.create({ key, kind, clanTag, subject, state: AnnouncementState.DRAFT, data });
+    const schedule = await automaticSchedule(kind, clanTag);
+    await AnnouncementModel.create({ key, kind, clanTag, subject, state: AnnouncementState.DRAFT, data, schedule });
     return true;
   } catch (error) {
     if ((error as { code?: number }).code === 11000) return false;

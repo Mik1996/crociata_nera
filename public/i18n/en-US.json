@@ -1941,7 +1941,11 @@
   "announcementsAdmin": {
     "settings": {
       "title": "Automatic drafts",
-      "lead": "Choose which events make the site prepare an announcement draft.",
+      "lead": "Choose which events make the site prepare an announcement draft and which announcements go out by themselves, without waiting for your confirmation.",
+      "draft": "Draft",
+      "auto": "Publish by itself",
+      "autoOn": "Goes out by itself in {{language}}: {{clans}}.",
+      "autoOf": "Publish by itself: {{kind}} for {{clan}}",
       "when": {
         "month": "A month closes: wars, Raid Weekends and commendations of the month.",
         "cwl": "A CWL season ends.",
@@ -1955,6 +1959,7 @@
         "clanLevel": "A clan {{allianceOf}} reaches a new level."
       },
       "note": "A kind turned off gets no new drafts (those already prepared stay) and, when you turn it on again, what happened meanwhile is not recovered: a record beaten while it was off becomes the new starting point.",
+      "autoNote": "With \"Publish by itself\", clan by clan, the new drafts go out in the announcements channel 10 minutes after they are prepared, in the language the page has when you turn it on: in those minutes you can still edit them, schedule them for another time or discard them. If the sending fails, the draft stays with the error. The drafts already prepared wait for you.",
       "save": "Save",
       "revert": "Discard changes"
     },
