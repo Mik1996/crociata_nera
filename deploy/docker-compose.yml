@@ -108,7 +108,7 @@ services:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/.env}
 
   archive-tools:
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     profiles: [tools]
     network_mode: none
     volumes:
